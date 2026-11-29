@@ -41,11 +41,31 @@ tasks:
     silent: true
 
   serve:
-    desc: Serve the atlas at http://127.0.0.1:8000/network-map.html
+    desc: Serve the atlas, or report the existing server
     cmds:
       - >-
         "{{.EXECUTABLE}}" serve --root "{{.ROOT_DIR}}"
         --port "{{.PORT | default "8000"}}"
+    silent: true
+
+  restart:
+    desc: Restart the atlas server
+    cmds:
+      - >-
+        "{{.EXECUTABLE}}" restart --root "{{.ROOT_DIR}}"
+        --port "{{.PORT | default "8000"}}"
+    silent: true
+
+  stop:
+    desc: Stop the atlas server
+    cmds:
+      - '"{{.EXECUTABLE}}" stop --root "{{.ROOT_DIR}}"'
+    silent: true
+
+  status:
+    desc: Show the atlas server status
+    cmds:
+      - '"{{.EXECUTABLE}}" status --root "{{.ROOT_DIR}}"'
     silent: true
 
   clean:

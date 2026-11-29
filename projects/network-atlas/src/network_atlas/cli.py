@@ -1,14 +1,13 @@
 import argparse
 import json
 import sys
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import __version__
 from .collector import collect
 from .generator import generate, latest_run
 from .schema import SchemaError, schema_document, validate_file
+from .server import serve, status, stop
 
 
 def parser() -> argparse.ArgumentParser:
@@ -35,10 +34,19 @@ def parser() -> argparse.ArgumentParser:
 
     commands.add_parser("schema", help="Print the packaged JSON Schema")
 
-    serve_parser = commands.add_parser("serve", help="Serve the atlas over loopback HTTP")
-    serve_parser.add_argument("--root", type=Path, default=Path.cwd())
-    serve_parser.add_argument("--bind", default="127.0.0.1")
-    serve_parser.add_argument("--port", type=int, default=8000)
+    for name, help_text in [
+        ("serve", "Serve the atlas over loopback HTTP"),
+        ("restart", "Stop any managed server and serve the atlas"),
+    ]:
+        serve_parser = commands.add_parser(name, help=help_text)
+        serve_parser.add_argument("--root", type=Path, default=Path.cwd())
+        serve_parser.add_argument("--bind", default="127.0.0.1")
+        serve_parser.add_argument("--port", type=int, default=8000)
+
+    stop_parser = commands.add_parser("stop", help="Stop the managed atlas server")
+    stop_parser.add_argument("--root", type=Path, default=Path.cwd())
+    status_parser = commands.add_parser("status", help="Show the managed atlas server status")
+    status_parser.add_argument("--root", type=Path, default=Path.cwd())
     return result
 
 
@@ -63,17 +71,12 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command == "schema":
             print(json.dumps(schema_document(), indent=2))
-        elif args.command == "serve":
-            root = args.root.resolve()
-            handler = partial(SimpleHTTPRequestHandler, directory=str(root))
-            server = ThreadingHTTPServer((args.bind, args.port), handler)
-            print(f"Serving {root} at http://{args.bind}:{args.port}/network-map.html")
-            try:
-                server.serve_forever()
-            except KeyboardInterrupt:
-                pass
-            finally:
-                server.server_close()
+        elif args.command in {"serve", "restart"}:
+            serve(args.root.resolve(), args.bind, args.port, args.command == "restart")
+        elif args.command == "stop":
+            stop(args.root.resolve())
+        elif args.command == "status":
+            status(args.root.resolve())
         return 0
     except (OSError, ValueError, SchemaError, json.JSONDecodeError) as error:
         print(f"network-atlas: {error}", file=sys.stderr)
