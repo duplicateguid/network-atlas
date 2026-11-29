@@ -1,4 +1,5 @@
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -8,8 +9,16 @@ from pathlib import Path
 
 import pytest
 
+from network_atlas import server
 from network_atlas.cli import main
-from network_atlas.server import ServerError, running_server
+from network_atlas.server import (
+    ServerError,
+    process_identity,
+    process_running,
+    remove_own_pid,
+    running_server,
+    write_pid,
+)
 
 
 def free_port() -> int:
@@ -91,3 +100,99 @@ def test_invalid_pid_file_is_rejected(tmp_path):
     path.write_text("[]")
     with pytest.raises(ServerError, match="Invalid server PID file"):
         running_server(path)
+
+
+def test_running_server_rejects_malformed_pid_files(tmp_path):
+    path = tmp_path / "server.pid"
+    for content in ["{", '{"pid": 0}']:
+        path.write_text(content)
+        with pytest.raises(ServerError, match="Invalid server PID file"):
+            running_server(path)
+
+
+def test_running_server_removes_stale_pid_file(tmp_path, monkeypatch):
+    path = tmp_path / "server.pid"
+    path.write_text('{"pid": 123}')
+    monkeypatch.setattr(server, "process_running", lambda _pid: False)
+
+    assert running_server(path) is None
+    assert not path.exists()
+
+
+def test_running_server_refuses_unrelated_process(tmp_path, monkeypatch):
+    path = tmp_path / "server.pid"
+    path.write_text('{"pid": 123, "executable": "/expected", "argv0": "atlas"}')
+    monkeypatch.setattr(server, "process_running", lambda _pid: True)
+    monkeypatch.setattr(server, "process_identity", lambda _pid: ("/other", ["other"]))
+
+    with pytest.raises(ServerError, match="Refusing to manage unrelated process"):
+        running_server(path)
+
+
+def test_running_server_accepts_matching_process(tmp_path, monkeypatch):
+    record = {"pid": 123, "executable": "/atlas", "argv0": "atlas"}
+    path = tmp_path / "server.pid"
+    path.write_text(json.dumps(record))
+    monkeypatch.setattr(server, "process_running", lambda _pid: True)
+    monkeypatch.setattr(server, "process_identity", lambda _pid: ("/atlas", ["atlas", "serve"]))
+
+    assert running_server(path) == record
+
+
+def test_process_helpers_handle_live_and_zombie_processes(monkeypatch):
+    executable, arguments = process_identity(os.getpid())
+    assert executable
+    assert arguments
+    assert process_running(os.getpid())
+    assert not process_running(99999999)
+    monkeypatch.setattr(server.Path, "read_text", lambda *_args, **_kwargs: "1 (test) Z")
+    assert not process_running(1)
+
+
+def test_write_and_remove_own_pid(tmp_path):
+    path = tmp_path / "network-data" / "server.pid"
+    write_pid(path, tmp_path, "127.0.0.1", 8000, "serve")
+    assert json.loads(path.read_text())["port"] == 8000
+
+    remove_own_pid(path)
+    assert not path.exists()
+    remove_own_pid(path)
+    path.write_text("not-json")
+    remove_own_pid(path)
+
+
+def test_stop_reports_missing_server(tmp_path, capsys):
+    server.stop(tmp_path)
+    assert "not running" in capsys.readouterr().out
+
+
+def test_stop_rejects_process_that_does_not_exit(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "running_server", lambda _path: {"pid": 123})
+    monkeypatch.setattr(server, "process_running", lambda _pid: True)
+    monkeypatch.setattr(server.os, "kill", lambda *_args: None)
+    monkeypatch.setattr(server.time, "monotonic", iter([0, 6]).__next__)
+
+    with pytest.raises(ServerError, match="did not stop within 5 seconds"):
+        server.stop(tmp_path)
+
+
+def test_serve_closes_server_and_restores_signal_handler(tmp_path, monkeypatch):
+    closed = []
+
+    class FakeServer:
+        def __init__(self, _address, _handler):
+            pass
+
+        def serve_forever(self):
+            raise KeyboardInterrupt
+
+        def server_close(self):
+            closed.append(True)
+
+    monkeypatch.setattr(server, "ThreadingHTTPServer", FakeServer)
+    monkeypatch.setattr(server.signal, "signal", lambda *_args: "previous")
+    monkeypatch.setattr(server, "write_pid", lambda *_args: None)
+    monkeypatch.setattr(server, "remove_own_pid", lambda _path: None)
+
+    server.serve(tmp_path, "127.0.0.1", 8000)
+    assert closed == [True]

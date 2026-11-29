@@ -1,6 +1,6 @@
 [project]
 name = "network-atlas"
-version = "0.1.0"
+version = "0.1.1"
 description = "Collect local network evidence and generate versioned Network Atlas snapshots"
 requires-python = ">=3.12"
 dependencies = []
@@ -16,11 +16,21 @@ build-backend = "uv_build"
 dev = [
     "pyinstaller>=6.22.3",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--cov=network_atlas", "--cov-report=term-missing", "--cov-report=xml"]
+
+[tool.coverage.run]
+branch = true
+source = ["network_atlas"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
 
 [tool.ruff]
 target-version = "py312"

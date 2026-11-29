@@ -176,4 +176,8 @@ uv run --directory projects/network-atlas ruff check src tests
 uv run --directory projects/network-atlas pytest
 ```
 
-`task test` and `task build` are the reproducible entry points intended for future CI/CD. Build the executable on the target platform; no CI workflow or release pipeline is included yet.
+`task test` and `task build` are the reproducible CI/CD entry points. Tests enforce at least 85% branch-aware coverage of `network_atlas`; the terminal report lists uncovered lines and `coverage.xml` is generated under `projects/network-atlas/`. Build the executable on the target platform.
+
+Every pull request must use [Conventional Commits](https://www.conventionalcommits.org/) for its commit messages (for example, `feat: add USB device details`) and strictly increase the version in `projects/network-atlas/pyproject.toml`. CI runs Ruff, tests with coverage, the version check, a PyInstaller build, and executable smoke checks.
+
+After a successful push to `main`, CI creates GitHub Release `v<version>` at that commit and attaches the tested Linux executable as `network-atlas`. Releases are never overwritten: a repeated or older version fails the release job, so each pull request must bump the version even for CI-only changes.
