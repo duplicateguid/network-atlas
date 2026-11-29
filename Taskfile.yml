@@ -2,28 +2,54 @@
 
 version: '3'
 
+vars:
+  PROJECT: '{{.ROOT_DIR}}/projects/network-atlas'
+  EXECUTABLE: '{{.ROOT_DIR}}/artifacts/network-atlas'
+
 tasks:
   default:
-    - build
-    - test
+    cmds:
+      - task: build
+      - task: test
 
   build:
-    desc: Build the project
+    desc: Build the standalone network-atlas executable
     deps:
       - clean
     cmds:
-      - echo "Building the project..."
+      - >-
+        uv run --directory "{{.PROJECT}}" pyinstaller
+        "{{.PROJECT}}/network-atlas.spec"
+        --distpath "{{.ROOT_DIR}}/artifacts"
+        --workpath "{{.ROOT_DIR}}/artifacts/pyinstaller"
+        --noconfirm
     silent: true
 
   test:
-    desc: Run tests
+    desc: Run Python lint checks and tests
     cmds:
-      - echo "Running tests..."
+      - uv run --directory "{{.PROJECT}}" ruff check src tests
+      - uv run --directory "{{.PROJECT}}" pytest
+    silent: true
+
+  snapshot:
+    desc: Collect a fresh snapshot and publish latest.json
+    deps:
+      - build
+    cmds:
+      - '"{{.EXECUTABLE}}" collect --output-root "{{.ROOT_DIR}}/network-data"'
+    silent: true
+
+  serve:
+    desc: Serve the atlas at http://127.0.0.1:8000/network-map.html
+    cmds:
+      - >-
+        "{{.EXECUTABLE}}" serve --root "{{.ROOT_DIR}}"
+        --port "{{.PORT | default "8000"}}"
     silent: true
 
   clean:
     desc: Clean build artifacts
     cmds:
-      - echo "Cleaning build artifacts..."
-      - rm -rf artifacts/
+      - rm -rf "{{.ROOT_DIR}}/artifacts/"
     silent: true

@@ -1,13 +1,17 @@
 from pathlib import Path
 
-project = Path(SPEC_DIR)
-root = project.parent.parent
+project = Path(SPECPATH)
 
 analysis = Analysis(
     [str(project / "src/network_atlas/__main__.py")],
     pathex=[str(project / "src")],
     binaries=[],
-    datas=[(str(project / "src/network_atlas/resources/network-snapshot.schema.json"), "network_atlas/resources")],
+    datas=[
+        (
+            str(project / "src/network_atlas/resources/network-snapshot.schema.json"),
+            "network_atlas/resources",
+        )
+    ],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
