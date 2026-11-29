@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://network-atlas.local/schemas/network-snapshot.schema.json",
+  "title": "Network Atlas snapshot",
+  "type": "object",
+  "required": ["schemaVersion", "snapshotId", "collectedAt", "generatedAt", "host", "status", "collectors", "warnings", "nodes"],
+  "properties": {
+    "schemaVersion": {"const": "1.0.0"},
+    "snapshotId": {"type": "string", "minLength": 1},
+    "collectedAt": {"type": "string", "format": "date-time"},
+    "generatedAt": {"type": "string", "format": "date-time"},
+    "host": {
+      "type": "object",
+      "required": ["hostname", "kernel"],
+      "properties": {
+        "hostname": {"type": "string"},
+        "kernel": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "status": {"enum": ["complete", "partial"]},
+    "collectors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "sourceFile", "status"],
+        "properties": {
+          "name": {"type": "string"},
+          "sourceFile": {"type": "string"},
+          "status": {"enum": ["ok", "failed", "timeout", "unavailable", "missing"]},
+          "exitCode": {"type": ["integer", "null"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["collector", "message"],
+        "properties": {
+          "collector": {"type": "string"},
+          "message": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": ["collector", "sourceFile"],
+      "properties": {
+        "collector": {"type": "string"},
+        "sourceFile": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "service": {
+      "type": "object",
+      "required": ["name", "label", "source"],
+      "properties": {
+        "name": {"type": "string"},
+        "label": {"type": "string"},
+        "protocol": {"enum": ["tcp", "udp", "unknown"]},
+        "port": {"type": ["integer", "null"], "minimum": 0, "maximum": 65535},
+        "scope": {"enum": ["network-facing", "loopback", "unknown"]},
+        "source": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "category", "kind", "title", "subtitle", "status", "statusLabel", "address", "graphLabel", "description", "facts", "services", "addresses", "evidence"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$"},
+        "category": {"enum": ["network", "usb", "internal", "bluetooth", "service"]},
+        "kind": {"type": "string"},
+        "title": {"type": "string"},
+        "subtitle": {"type": "string"},
+        "status": {"enum": ["online", "advertised", "cached", "connected", "listening", "unknown"]},
+        "statusLabel": {"type": "string"},
+        "address": {"type": "string"},
+        "graphLabel": {"type": "string"},
+        "description": {"type": "string"},
+        "facts": {"type": "object", "additionalProperties": {"type": "string"}},
+        "services": {"type": "array", "items": {"$ref": "#/$defs/service"}},
+        "addresses": {
+          "type": "object",
+          "properties": {
+            "ipv4": {"type": "array", "items": {"type": "string"}},
+            "ipv6": {"type": "array", "items": {"type": "string"}},
+            "mac": {"type": "array", "items": {"type": "string"}}
+          },
+          "additionalProperties": false
+        },
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+      },
+      "additionalProperties": false
+    }
+  }
+}
