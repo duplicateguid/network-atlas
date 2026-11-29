@@ -3,8 +3,11 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
+import urllib.error
 import urllib.request
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -65,8 +68,40 @@ def wait_for_server(root: Path, process: subprocess.Popen, previous_pid: int = 0
     raise AssertionError("Server did not become ready")
 
 
+def test_http_routes_serve_packaged_page_and_latest_snapshot(tmp_path, snapshot):
+    handler = partial(server.AtlasRequestHandler, root=tmp_path)
+    httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{httpd.server_port}"
+    try:
+        with urllib.request.urlopen(f"{base}/network-map.html?reload=1") as response:
+            assert response.status == 200
+            assert response.headers["Cache-Control"] == "no-store"
+            assert b"Network Atlas" in response.read()
+        with urllib.request.urlopen(f"{base}/") as response:
+            assert b"Device constellation" in response.read()
+
+        for route in ["/README.md", "/network-data/raw.txt", "/network-data/latest.json"]:
+            with pytest.raises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(f"{base}{route}")
+            assert error.value.code == 404
+
+        (tmp_path / "network-data").mkdir()
+        (tmp_path / "network-data" / "latest.json").write_text(json.dumps(snapshot))
+        with urllib.request.urlopen(f"{base}/network-data/latest.json") as response:
+            assert json.load(response)["snapshotId"] == "test"
+        request = urllib.request.Request(f"{base}/network-map.html", method="HEAD")
+        with urllib.request.urlopen(request) as response:
+            assert int(response.headers["Content-Length"]) > 0
+            assert response.read() == b""
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join(timeout=5)
+
+
 def test_server_lifecycle_commands(tmp_path, capsys):
-    (tmp_path / "network-map.html").write_text("Network Atlas")
     port = free_port()
     original = start_server(tmp_path, port)
     replacement = None

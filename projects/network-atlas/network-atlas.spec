@@ -13,6 +13,10 @@ analysis = Analysis(
         (
             str(project / "src/network_atlas/resources/network-snapshot.schema.json"),
             "network_atlas/resources",
+        ),
+        (
+            str(project / "src/network_atlas/resources/network-map.html"),
+            "network_atlas/resources",
         )
     ],
     hiddenimports=[],
