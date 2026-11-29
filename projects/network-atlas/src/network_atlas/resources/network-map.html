@@ -342,7 +342,7 @@
       showNotice("");
       try {
         if (window.location.protocol === "file:") {
-          throw new Error("Open this page over loopback HTTP instead of file://. Run artifacts/network-atlas serve --root . from the repository, then open http://127.0.0.1:8000/network-map.html.");
+          throw new Error("Open this page over loopback HTTP instead of file://. Run network-atlas serve --root . from the directory containing network-data, then open http://127.0.0.1:8000/network-map.html.");
         }
         const response = await fetch("network-data/latest.json", { cache: "no-store" });
         if (!response.ok) throw new Error(`Could not load network-data/latest.json (HTTP ${response.status}). Run artifacts/network-atlas collect to create a snapshot.`);

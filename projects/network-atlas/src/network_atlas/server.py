@@ -4,13 +4,54 @@ import signal
 import sys
 import time
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 
 class ServerError(ValueError):
     pass
+
+
+def network_map() -> bytes:
+    return files("network_atlas").joinpath("resources/network-map.html").read_bytes()
+
+
+class AtlasRequestHandler(BaseHTTPRequestHandler):
+    def __init__(self, *args, root: Path, **kwargs):
+        self.root = root
+        super().__init__(*args, **kwargs)
+
+    def do_GET(self):
+        self.respond(send_body=True)
+
+    def do_HEAD(self):
+        self.respond(send_body=False)
+
+    def respond(self, send_body: bool):
+        route = urlsplit(self.path).path
+        if route in {"/", "/network-map.html"}:
+            content = network_map()
+            content_type = "text/html; charset=utf-8"
+        elif route == "/network-data/latest.json":
+            content_type = "application/json; charset=utf-8"
+            try:
+                content = (self.root / "network-data" / "latest.json").read_bytes()
+            except OSError:
+                self.send_error(404, "Snapshot not found")
+                return
+        else:
+            self.send_error(404, "Not found")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if send_body:
+            self.wfile.write(content)
 
 
 def pid_path(root: Path) -> Path:
@@ -129,7 +170,7 @@ def serve(root: Path, bind: str, port: int, restart: bool = False) -> None:
             )
             return
         stop(root)
-    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    handler = partial(AtlasRequestHandler, root=root)
     server = ThreadingHTTPServer((bind, port), handler)
     write_pid(path, root, bind, port, "restart" if restart else "serve")
 

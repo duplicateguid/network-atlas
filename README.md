@@ -55,7 +55,7 @@ artifacts/network-atlas status [--root .]
 - `generate --publish` also replaces `latest.json`, which is useful when regenerating an older collection.
 - `validate` checks the snapshot version, required fields, node categories, statuses, unique IDs, facts, services, and evidence.
 - `schema` prints the packaged JSON Schema.
-- `serve` hosts the repository over HTTP and defaults to loopback only. Its PID record is `network-data/server.pid` under the served root. Repeating `serve` reports the existing instance instead of starting another.
+- `serve` serves the packaged UI and `network-data/latest.json` over HTTP, defaulting to loopback only. No repository files or raw captures are exposed. Its PID record is `network-data/server.pid` under `--root`. Repeating `serve` reports the existing instance instead of starting another.
 - `restart` stops the managed instance, if any, and starts a replacement.
 - `stop` stops only a process whose executable and command line match the PID record; unrelated processes are refused.
 - `status` reports the managed server's URL and process ID.
@@ -70,7 +70,7 @@ A run without `collection-complete.txt` is rejected. Generation and validation h
 
 ## Viewing the atlas
 
-`network-map.html` fetches `network-data/latest.json` with browser caching disabled. It supports:
+The packaged `network-map.html` fetches `network-data/latest.json` with browser caching disabled. Its source is stored under `projects/network-atlas/src/network_atlas/resources/` and embedded in the executable, so no separate HTML file is required at runtime. The page supports:
 
 - all observed nodes in one graph, with additional rings as the inventory grows;
 - category cards that filter the graph;
