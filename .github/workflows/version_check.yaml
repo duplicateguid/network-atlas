@@ -1,0 +1,47 @@
+name: version
+on:
+  workflow_call:
+
+jobs:
+  version:
+    name: Version bump
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          working-directory: projects/network-atlas
+          enable-cache: true
+      - name: Install locked dependencies
+        run: uv sync --directory projects/network-atlas --locked
+      - name: Require a newer project version
+        run: |
+          uv run --directory projects/network-atlas python - <<'PY'
+          import subprocess
+          import tomllib
+          from pathlib import Path
+
+          from packaging.version import Version
+
+          repository_project = "projects/network-atlas/pyproject.toml"
+          base = subprocess.run(
+              ["git", "show", f"origin/main:{repository_project}"],
+              check=True,
+              capture_output=True,
+              text=True,
+          ).stdout
+          base_version = Version(tomllib.loads(base)["project"]["version"])
+          current = Path("pyproject.toml").read_text(encoding="utf-8")
+          current_version = Version(tomllib.loads(current)["project"]["version"])
+          if current_version <= base_version:
+              raise SystemExit(
+                  f"Version must be newer than main ({base_version}); found {current_version}"
+              )
+          print(f"Version bump: {base_version} -> {current_version}")
+          PY

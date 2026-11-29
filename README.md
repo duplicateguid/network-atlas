@@ -1,3 +1,5 @@
+[![CI](https://github.com/duplicateguid/network-atlas/actions/workflows/ci.yaml/badge.svg)](https://github.com/duplicateguid/network-atlas/actions/workflows/ci.yaml)
+
 # network-atlas
 
 The local network, at a glance.
