@@ -1,12 +1,15 @@
 from pathlib import Path
 
+from PyInstaller.utils.hooks import copy_metadata
+
 project = Path(SPECPATH)
 
 analysis = Analysis(
     [str(project / "src/network_atlas/__main__.py")],
     pathex=[str(project / "src")],
     binaries=[],
-    datas=[
+    datas=copy_metadata("network-atlas")
+    + [
         (
             str(project / "src/network_atlas/resources/network-snapshot.schema.json"),
             "network_atlas/resources",
