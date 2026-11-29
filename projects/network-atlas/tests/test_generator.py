@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from network_atlas.generator import generate_snapshot, parse_mdns, parse_nmap
+from network_atlas.generator import generate, generate_snapshot, parse_mdns, parse_nmap
 from network_atlas.schema import SchemaError
 
 
@@ -79,3 +79,13 @@ def test_failed_collector_marks_snapshot_partial(tmp_path):
     snapshot = generate_snapshot(run)
     assert snapshot["status"] == "partial"
     assert snapshot["warnings"][0]["collector"] == "bluetooth-controller"
+
+
+def test_failed_generation_preserves_published_snapshot(tmp_path):
+    run = write_run(tmp_path)
+    latest = tmp_path / "latest.json"
+    latest.write_text('{"valid": true}\n')
+    (run / "collection-complete.txt").unlink()
+    with pytest.raises(SchemaError, match="incomplete"):
+        generate(run, publish=True)
+    assert latest.read_text() == '{"valid": true}\n'
