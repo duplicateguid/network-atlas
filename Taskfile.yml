@@ -1,10 +1,16 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
-
 version: '3'
 
 vars:
   PROJECT: '{{.ROOT_DIR}}/projects/network-atlas'
   EXECUTABLE: '{{.ROOT_DIR}}/artifacts/network-atlas'
+  MODULES: 'projects/network-atlas projects/base-cli projects/auto-updater'
+  VERSION:
+    sh: awk '$1 == "version:" {print $2}' '{{.ROOT_DIR}}/projects/network-atlas/version.yaml'
+  COMMIT:
+    sh: git rev-parse --short HEAD
+  BUILD_DATE:
+    sh: date -u +%Y-%m-%dT%H:%M:%SZ
 
 tasks:
   default:
@@ -13,63 +19,63 @@ tasks:
       - task: test
 
   build:
-    desc: Build the standalone network-atlas executable
-    deps:
-      - clean
+    desc: Build the standalone Go executable
+    deps: [clean]
     cmds:
+      - mkdir -p '{{.ROOT_DIR}}/artifacts'
       - >-
-        uv run --directory "{{.PROJECT}}" pyinstaller
-        "{{.PROJECT}}/network-atlas.spec"
-        --distpath "{{.ROOT_DIR}}/artifacts"
-        --workpath "{{.ROOT_DIR}}/artifacts/pyinstaller"
-        --noconfirm
+        cd '{{.PROJECT}}' && CGO_ENABLED=0 go build -trimpath
+        -ldflags '-s -w
+        -X github.com/duplicateguid/network-atlas/projects/network-atlas/cmd.Version={{.VERSION}}
+        -X github.com/duplicateguid/network-atlas/projects/network-atlas/cmd.GitCommit={{.COMMIT}}
+        -X github.com/duplicateguid/network-atlas/projects/network-atlas/cmd.BuildDate={{.BUILD_DATE}}'
+        -o '{{.EXECUTABLE}}' .
     silent: true
 
   test:
-    desc: Run Python lint checks and tests
+    desc: Check formatting, vet, race tests, and coverage for all Go modules
     cmds:
-      - uv run --directory "{{.PROJECT}}" ruff check src tests
-      - uv run --directory "{{.PROJECT}}" pytest
+      - mkdir -p '{{.ROOT_DIR}}/artifacts'
+      - >-
+        for module in {{.MODULES}}; do
+        (cd "{{.ROOT_DIR}}/$module" &&
+        test -z "$(gofmt -l .)" &&
+        go vet ./... &&
+        go test -race ./...) || exit 1; done
+      - cd '{{.PROJECT}}' && go test -coverprofile='{{.ROOT_DIR}}/artifacts/coverage.out' ./...
+      - >-
+        cd '{{.PROJECT}}' && go tool cover -func='{{.ROOT_DIR}}/artifacts/coverage.out' |
+        awk 'END {gsub("%", "", $3); printf "Network Atlas statement coverage: %s%%\n", $3;
+        if ($3 + 0 < 85) {print "Coverage must be at least 85%" > "/dev/stderr"; exit 1}}'
     silent: true
 
   snapshot:
     desc: Collect a fresh snapshot and publish latest.json
-    deps:
-      - build
+    deps: [build]
     cmds:
       - '"{{.EXECUTABLE}}" collect --output-root "{{.ROOT_DIR}}/network-data"'
     silent: true
 
   serve:
-    desc: Serve the atlas, or report the existing server
+    desc: Serve the atlas in the foreground
     cmds:
-      - >-
-        "{{.EXECUTABLE}}" serve --root "{{.ROOT_DIR}}"
-        --port "{{.PORT | default "8000"}}"
+      - '"{{.EXECUTABLE}}" serve --root "{{.ROOT_DIR}}" --port "{{.PORT | default "8000"}}"'
     silent: true
 
   restart:
-    desc: Restart the atlas server
-    cmds:
-      - >-
-        "{{.EXECUTABLE}}" restart --root "{{.ROOT_DIR}}"
-        --port "{{.PORT | default "8000"}}"
+    cmds: ['"{{.EXECUTABLE}}" restart']
     silent: true
 
   stop:
-    desc: Stop the atlas server
-    cmds:
-      - '"{{.EXECUTABLE}}" stop --root "{{.ROOT_DIR}}"'
+    cmds: ['"{{.EXECUTABLE}}" stop']
     silent: true
 
   status:
-    desc: Show the atlas server status
-    cmds:
-      - '"{{.EXECUTABLE}}" status --root "{{.ROOT_DIR}}"'
+    cmds: ['"{{.EXECUTABLE}}" status']
     silent: true
 
   clean:
     desc: Clean build artifacts
     cmds:
-      - rm -rf "{{.ROOT_DIR}}/artifacts/"
+      - rm -rf '{{.ROOT_DIR}}/artifacts/'
     silent: true
