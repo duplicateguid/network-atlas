@@ -1,0 +1,126 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"gopkg.in/yaml.v3"
+)
+
+type Config struct {
+	DataRoot      string    `yaml:"data_root"`
+	ListenAddress string    `yaml:"listen_address"`
+	ServerPort    int       `yaml:"server_port"`
+	TLS           TLSConfig `yaml:"tls"`
+	AutoUpdate    *bool     `yaml:"auto_update,omitempty"`
+}
+
+type TLSConfig struct {
+	Enabled  *bool  `yaml:"enabled,omitempty"`
+	CertFile string `yaml:"cert_file,omitempty"`
+	KeyFile  string `yaml:"key_file,omitempty"`
+}
+
+func Default() *Config {
+	return &Config{DataRoot: "network-data", ListenAddress: "127.0.0.1", ServerPort: 8000}
+}
+
+func (c *Config) Validate() error {
+	if c.ListenAddress == "" {
+		return fmt.Errorf("listen_address cannot be empty")
+	}
+	if c.ServerPort < 1 || c.ServerPort > 65535 {
+		return fmt.Errorf("server_port must be between 1 and 65535")
+	}
+	if c.DataRoot == "" {
+		return fmt.Errorf("data_root cannot be empty")
+	}
+	if (c.TLS.CertFile == "") != (c.TLS.KeyFile == "") {
+		return fmt.Errorf("tls cert_file and key_file must be set together")
+	}
+	return nil
+}
+
+func (t TLSConfig) ResolveEnabled(isWSL bool) bool {
+	if t.Enabled != nil {
+		return *t.Enabled
+	}
+	return !isWSL
+}
+
+func (c *Config) IsAutoUpdateEnabled() bool {
+	return c.AutoUpdate == nil || *c.AutoUpdate
+}
+
+func ConfigDir() string {
+	return filepath.Join(xdgDir("XDG_CONFIG_HOME", ".config"), "network-atlas")
+}
+
+func StateDir() string {
+	return filepath.Join(xdgDir("XDG_STATE_HOME", filepath.Join(".local", "state")), "network-atlas")
+}
+
+func TLSDir() string { return filepath.Join(ConfigDir(), "tls") }
+
+func Path() string { return filepath.Join(ConfigDir(), "config.yaml") }
+
+func xdgDir(name, fallback string) string {
+	if value := os.Getenv(name); filepath.IsAbs(value) {
+		return value
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		home = "."
+	}
+	return filepath.Join(home, fallback)
+}
+
+func Load() (*Config, error) { return LoadFrom(Path()) }
+
+func LoadFrom(path string) (*Config, error) {
+	cfg := Default()
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return cfg, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("loading config: %w", err)
+	}
+	if err := yaml.Unmarshal(data, cfg); err != nil {
+		return nil, fmt.Errorf("loading config: %w", err)
+	}
+	if cfg.ListenAddress == "" {
+		cfg.ListenAddress = "127.0.0.1"
+	}
+	if cfg.ServerPort == 0 {
+		cfg.ServerPort = 8000
+	}
+	if cfg.DataRoot == "" {
+		cfg.DataRoot = "network-data"
+	}
+	if err := cfg.Validate(); err != nil {
+		return nil, fmt.Errorf("loading config: %w", err)
+	}
+	return cfg, nil
+}
+
+func Save(cfg *Config) error { return SaveTo(cfg, Path()) }
+
+func SaveTo(cfg *Config, path string) error {
+	if err := cfg.Validate(); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	data, err := yaml.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
+}
+
+func (c *Config) AbsoluteDataRoot() (string, error) {
+	return filepath.Abs(c.DataRoot)
+}
