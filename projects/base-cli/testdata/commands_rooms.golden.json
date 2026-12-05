@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "name": "rooms",
+  "path": "mycli rooms",
+  "aliases": [
+    "r"
+  ],
+  "short": "Manage rooms",
+  "long": "",
+  "usage": "mycli rooms [flags]",
+  "example": "",
+  "args": "",
+  "deprecated": "",
+  "dynamicCompletion": false,
+  "flags": [],
+  "subcommands": [
+    {
+      "name": "leave",
+      "path": "mycli rooms leave",
+      "aliases": [],
+      "short": "Leave a room",
+      "long": "Leave a room for good.",
+      "usage": "mycli rooms leave <room> [flags]",
+      "example": "",
+      "args": "<room>",
+      "deprecated": "use rooms exit",
+      "dynamicCompletion": false,
+      "flags": [],
+      "subcommands": []
+    },
+    {
+      "name": "list",
+      "path": "mycli rooms list",
+      "aliases": [],
+      "short": "List rooms",
+      "long": "",
+      "usage": "mycli rooms list [flags]",
+      "example": "  mycli rooms list --max 5",
+      "args": "",
+      "deprecated": "",
+      "dynamicCompletion": true,
+      "flags": [
+        {
+          "name": "max",
+          "shorthand": "m",
+          "type": "int",
+          "default": "50",
+          "usage": "maximum rooms",
+          "required": false,
+          "persistent": false,
+          "dynamicCompletion": false
+        },
+        {
+          "name": "title",
+          "shorthand": "",
+          "type": "string",
+          "default": "",
+          "usage": "title filter",
+          "required": true,
+          "persistent": false,
+          "dynamicCompletion": true
+        }
+      ],
+      "subcommands": []
+    }
+  ],
+  "persistentFlags": [
+    {
+      "name": "org",
+      "shorthand": "",
+      "type": "string",
+      "default": "",
+      "usage": "organisation id",
+      "required": false,
+      "persistent": true,
+      "dynamicCompletion": false
+    },
+    {
+      "name": "token",
+      "shorthand": "",
+      "type": "string",
+      "default": "",
+      "usage": "API token",
+      "required": false,
+      "persistent": true,
+      "dynamicCompletion": false
+    }
+  ]
+}
