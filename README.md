@@ -4,9 +4,9 @@
 
 The local network, at a glance.
 
-Network Atlas collects a point-in-time inventory of the current Linux machine, its private local network, attached USB and PCI hardware, advertised network services, and selected listening sockets. A single HTML page loads the resulting JSON and presents every observation in an interactive graph.
+Network Atlas is a native Go CLI and local web dashboard. It collects a point-in-time inventory of the current Linux machine, its private local network, attached USB and PCI hardware, advertised network services, and selected listening sockets. The embedded HTML page presents the resulting JSON as an interactive graph.
 
-Collection is manual. There is no scheduler, polling loop, backend API, or embedded fallback snapshot.
+Collection remains manual: there is no scheduler, polling loop, backend mutation API, or embedded fallback snapshot.
 
 ![Network Atlas overview with fictional demonstration data](docs/images/network-atlas-overview.png)
 
@@ -14,7 +14,7 @@ The screenshots in this README use entirely fictional hostnames, addresses, hard
 
 ## Quick start
 
-Requirements for building are Linux, [`uv`](https://docs.astral.sh/uv/), and [Task](https://taskfile.dev/). The collector also uses the system tools listed below.
+Building requires Linux, [Go](https://go.dev/) 1.27.1 or newer, and [Task](https://taskfile.dev/). The collector uses the system tools listed below when available.
 
 ```bash
 # Build artifacts/network-atlas
@@ -23,23 +23,41 @@ task build
 # Collect raw evidence, generate a snapshot, and publish latest.json
 artifacts/network-atlas collect
 
-# Serve the page on loopback HTTP
-task serve
+# Serve the page on loopback HTTPS
+artifacts/network-atlas serve
 ```
 
-Open <http://127.0.0.1:8000/network-map.html>. After another collection, click **Reload snapshot** to fetch the new data without restarting the server or editing the HTML.
+Open <https://127.0.0.1:8000/network-map.html>. The first HTTPS start creates a local certificate authority and server certificate. To trust that CA in the system and supported browser stores, run `artifacts/network-atlas tls trust` interactively; this can request `sudo` access and may install `mkcert` and NSS tools on apt-based systems. Alternatively, use `tls export-ca` and import the certificate yourself. The CLI's health checks always verify TLS against the local CA; they never disable certificate verification.
 
-`task snapshot` is a shortcut that builds the executable and collects a fresh snapshot. Use a different serving port with `task serve PORT=8080`. The server runs in the foreground; stop it from another terminal with `task stop`, or use Ctrl+C in the serving terminal.
+TLS defaults to enabled on native Linux and disabled on WSL. Set `tls.enabled` explicitly in the configuration to override either default. Certificate generation itself needs no elevated privileges and the background daemon never invokes `sudo`.
+
+### Background service
+
+Install Network Atlas as a systemd **user** service:
 
 ```bash
-task status   # Report the URL and process ID
-task restart # Stop the managed server and start a replacement
-task stop    # Stop the managed server
+artifacts/network-atlas daemon install --root .
+artifacts/network-atlas daemon status
+artifacts/network-atlas daemon logs --follow
+artifacts/network-atlas daemon restart
+artifacts/network-atlas daemon stop
+artifacts/network-atlas daemon remove
 ```
 
-## Commands
+`install` persists an absolute data root, writes and enables `network-atlas.service`, starts it, and waits for a verified `/api/health` response. It also attempts login lingering so the service can survive logout. `remove` only removes the user unit; captures, configuration, certificates, and logs remain.
 
-The executable provides eight commands:
+The daemon serves both the configured high port and the bare hostname **<https://network-atlas>** when the hostname and privileged-port setup are present. The configured high-port URL remains available. If setup is incomplete, `daemon install` prints the one-time root commands to add `127.0.0.1 network-atlas` to `/etc/hosts` and permit an unprivileged user service to bind ports 80 and 443; run `network-atlas daemon restart` afterwards. The daemon itself never modifies `/etc/hosts`, sysctl settings, or system trust stores.
+
+The service files are:
+
+- configuration: `$XDG_CONFIG_HOME/network-atlas/config.yaml` (normally `~/.config/network-atlas/config.yaml`);
+- user unit: `$XDG_CONFIG_HOME/systemd/user/network-atlas.service`;
+- certificates: `$XDG_CONFIG_HOME/network-atlas/tls/`;
+- rotating logs: `$XDG_STATE_HOME/network-atlas/logs/` (normally `~/.local/state/network-atlas/logs/`).
+
+Logs rotate at 10 MiB, with four gzip archives. `daemon foreground` is the systemd entry point and can also be used for manual service testing. The top-level `restart`, `stop`, and `status` commands remain compatibility aliases for their `daemon` equivalents.
+
+## Commands
 
 ```bash
 artifacts/network-atlas collect [--output-root network-data]
@@ -47,20 +65,19 @@ artifacts/network-atlas generate [RUN] [--output-root network-data] [--publish]
 artifacts/network-atlas validate SNAPSHOT
 artifacts/network-atlas schema
 artifacts/network-atlas serve [--root .] [--bind 127.0.0.1] [--port 8000]
-artifacts/network-atlas restart [--root .] [--bind 127.0.0.1] [--port 8000]
-artifacts/network-atlas stop [--root .]
-artifacts/network-atlas status [--root .]
+artifacts/network-atlas daemon install|remove|start|stop|restart|status|logs|foreground
+artifacts/network-atlas tls status|trust|regenerate|export-ca
+artifacts/network-atlas update
 ```
 
-- `collect` creates a timestamped raw run, generates its `snapshot.json`, and atomically publishes `network-data/latest.json`.
-- `generate` converts an existing raw run into JSON. With no `RUN`, it selects the newest complete run under `--output-root`.
-- `generate --publish` also replaces `latest.json`, which is useful when regenerating an older collection.
+- `collect` creates a timestamped raw run, generates its `snapshot.json`, and atomically publishes `latest.json`.
+- `generate` converts an existing raw run into JSON. With no `RUN`, it selects the newest complete run under `--output-root`; `--publish` also replaces `latest.json`.
 - `validate` checks the snapshot version, required fields, node categories, statuses, unique IDs, facts, services, and evidence.
 - `schema` prints the packaged JSON Schema.
-- `serve` serves the packaged UI and `network-data/latest.json` over HTTP, defaulting to loopback only. No repository files or raw captures are exposed. Its PID record is `network-data/server.pid` under `--root`. Repeating `serve` reports the existing instance instead of starting another.
-- `restart` stops the managed instance, if any, and starts a replacement.
-- `stop` stops only a process whose executable and command line match the PID record; unrelated processes are refused.
-- `status` reports the managed server's URL and process ID.
+- `serve` runs in the foreground and serves only `/`, `/network-map.html`, `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed.
+- `tls status` shows configuration and certificate expiry, `trust` performs interactive CA trust setup, `regenerate` replaces the CA and server certificate, and `export-ca [PATH]` writes the CA to a file or standard output.
+
+The configuration supports `data_root`, `listen_address`, `server_port`, `tls.enabled`, `tls.cert_file`, and `tls.key_file`. Custom certificate and key paths must be supplied together. Set `auto_update: false` to disable release update checks and omit the `update` command.
 
 For example, to regenerate and publish an existing collection:
 
@@ -72,7 +89,7 @@ A run without `collection-complete.txt` is rejected. Generation and validation h
 
 ## Viewing the atlas
 
-The packaged `network-map.html` fetches `network-data/latest.json` with browser caching disabled. Its source is stored under `projects/network-atlas/src/network_atlas/resources/` and embedded in the executable, so no separate HTML file is required at runtime. The page supports:
+The packaged `network-map.html` fetches `network-data/latest.json` with browser caching disabled. Its source is stored under `projects/network-atlas/internal/resources/` and embedded in the executable, so no separate HTML file is required at runtime. The page supports:
 
 - all observed nodes in one graph, with additional rings as the inventory grows;
 - category cards that filter the graph;
@@ -81,7 +98,7 @@ The packaged `network-map.html` fetches `network-data/latest.json` with browser 
 - manual snapshot reload;
 - collection-time, snapshot-ID, and partial-collection status displays.
 
-Serve the page over HTTP rather than opening it with `file://`. Missing JSON, malformed JSON, unsupported schema major versions, and incomplete snapshots produce visible error messages. If a reload fails after a successful load, the last valid graph remains visible.
+Missing JSON, malformed JSON, unsupported schema major versions, and incomplete snapshots produce visible error messages. If a reload fails after a successful load, the last valid graph remains visible.
 
 ![Filtered network graph and fictional device details](docs/images/network-atlas-device-details.png)
 
@@ -124,21 +141,13 @@ Each collection gets a new directory and earlier raw runs are never overwritten.
 
 ### Snapshot schema
 
-Snapshots use schema version `1.0.0`. The canonical JSON Schema is stored at `projects/network-atlas/src/network_atlas/resources/network-snapshot.schema.json` and is also embedded in the executable.
+Snapshots retain schema version `1.0.0`. The canonical JSON Schema is at `projects/network-atlas/internal/resources/network-snapshot.schema.json` and is embedded in the executable.
 
-Top-level fields are:
-
-- `schemaVersion`, `snapshotId`, `collectedAt`, and `generatedAt`;
-- `host` metadata;
-- `status`, either `complete` or `partial`;
-- `collectors` and `warnings`, which preserve command health;
-- `nodes`, containing network, USB, internal-hardware, and local-service observations.
-
-Every node has a stable ID within the snapshot, display fields, status, facts, structured services, addresses, and evidence references back to raw files. Unknown roles remain unknown rather than being inferred from incomplete evidence.
+Top-level fields are `schemaVersion`, `snapshotId`, `collectedAt`, `generatedAt`, `host`, `status`, `collectors`, `warnings`, and `nodes`. Every node has a stable ID within the snapshot, display fields, status, facts, structured services, addresses, and evidence references back to raw files. Unknown roles remain unknown rather than being inferred from incomplete evidence.
 
 ## Collection requirements and scope
 
-The Python executable does not require a separate Python installation, but collection uses these Linux commands when available:
+The standalone Go executable does not require Go at runtime. Collection uses these Linux commands when available:
 
 | Tool | Used for |
 | --- | --- |
@@ -157,29 +166,26 @@ Raw snapshots can contain hostnames, IP and MAC addresses, usernames, service na
 
 ## Development and CI entry points
 
-The `uv` project is under `projects/network-atlas/`. It uses only the Python standard library at runtime. PyInstaller builds the one-file executable from the tracked `network-atlas.spec`; pytest and Ruff provide tests and lint checks.
+The repository contains three local Go modules: the application in `projects/network-atlas`, plus the vendored `projects/base-cli` and `projects/auto-updater`. The application has no Python runtime or PyInstaller dependency.
 
 ```bash
-task test     # Ruff + pytest
-task build    # clean PyInstaller build into artifacts/
+task test     # gofmt, go vet, race tests, and 85% statement-coverage gate
+task build    # native CGO-disabled build into artifacts/
 task          # build, then test
-task serve    # start or report the managed server
-task restart  # restart the managed server
-task status   # show server status
-task stop     # stop the managed server
-task clean    # remove artifacts/
+task snapshot # build and collect
+task serve    # foreground server
+task status   # daemon status
 ```
 
-For direct development commands:
+Direct development commands:
 
 ```bash
-uv sync --directory projects/network-atlas
-uv run --directory projects/network-atlas ruff check src tests
-uv run --directory projects/network-atlas pytest
+cd projects/network-atlas
+go test ./...
+go vet ./...
+go build .
 ```
 
-`task test` and `task build` are the reproducible CI/CD entry points. Tests enforce at least 85% branch-aware coverage of `network_atlas`; the terminal report lists uncovered lines and `coverage.xml` is generated under `projects/network-atlas/`. Build the executable on the target platform.
+Every pull request must use [Conventional Commits](https://www.conventionalcommits.org/) and strictly increase the semantic version in `projects/network-atlas/version.yaml`. CI checks all three Go modules, builds the native executable, and runs CLI smoke tests.
 
-Every pull request must use [Conventional Commits](https://www.conventionalcommits.org/) for its commit messages (for example, `feat: add USB device details`) and strictly increase the version in `projects/network-atlas/pyproject.toml`. CI runs Ruff, tests with coverage, the version check, a PyInstaller build, and executable smoke checks.
-
-After a successful push to `main`, CI creates GitHub Release `v<version>` at that commit and attaches the tested Linux executable as `network-atlas`. Releases are never overwritten: a repeated or older version fails the release job, so each pull request must bump the version even for CI-only changes.
+After a successful push to `main`, CI creates GitHub Release `v<version>` at that commit and attaches the tested Linux executable as `network-atlas`. Releases are immutable: an existing tag or release fails the job rather than being overwritten.
