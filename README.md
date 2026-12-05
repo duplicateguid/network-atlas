@@ -14,17 +14,17 @@ The screenshots in this README use entirely fictional hostnames, addresses, hard
 
 ## Quick start
 
-Building requires Linux, [Go](https://go.dev/) 1.27.1 or newer, and [Task](https://taskfile.dev/). The collector uses the system tools listed below when available.
+Building requires Linux, [Go](https://go.dev/) 1.27.4 or newer, and [Task](https://taskfile.dev/). The collector uses the system tools listed below when available.
 
 ```bash
 # Build artifacts/network-atlas
 task build
 
 # Collect raw evidence, generate a snapshot, and publish latest.json
-artifacts/network-atlas collect
+network-atlas collect
 
 # Serve the page on loopback HTTPS
-artifacts/network-atlas serve
+network-atlas serve
 ```
 
 Open <https://127.0.0.1:8000/network-map.html>. The first HTTPS start creates a local certificate authority and server certificate. To trust that CA in the system and supported browser stores, run `artifacts/network-atlas tls trust` interactively; this can request `sudo` access and may install `mkcert` and NSS tools on apt-based systems. Alternatively, use `tls export-ca` and import the certificate yourself. The CLI's health checks always verify TLS against the local CA; they never disable certificate verification.
@@ -36,17 +36,17 @@ TLS defaults to enabled on native Linux and disabled on WSL. Set `tls.enabled` e
 Install Network Atlas as a systemd **user** service:
 
 ```bash
-artifacts/network-atlas daemon install --root .
-artifacts/network-atlas daemon status
-artifacts/network-atlas daemon logs --follow
-artifacts/network-atlas daemon restart
-artifacts/network-atlas daemon stop
-artifacts/network-atlas daemon remove
+network-atlas daemon install --root .
+network-atlas daemon status
+network-atlas daemon logs --follow
+network-atlas daemon restart
+network-atlas daemon stop
+network-atlas daemon remove
 ```
 
 `install` persists an absolute data root, writes and enables `network-atlas.service`, starts it, and waits for a verified `/api/health` response. It also attempts login lingering so the service can survive logout. `remove` only removes the user unit; captures, configuration, certificates, and logs remain.
 
-The daemon serves both the configured high port and the bare hostname **<https://network-atlas>** when the hostname and privileged-port setup are present. The configured high-port URL remains available. If setup is incomplete, `daemon install` prints the one-time root commands to add `127.0.0.1 network-atlas` to `/etc/hosts` and permit an unprivileged user service to bind ports 80 and 443; run `network-atlas daemon restart` afterwards. The daemon itself never modifies `/etc/hosts`, sysctl settings, or system trust stores.
+The daemon serves both the configured `server_port` and a hostname URL at `https://network-atlas:<bare_port>`. During installation, it selects an available random `bare_port` and saves it in the configuration; set that top-level value yourself to override it, then run `network-atlas daemon restart`. If `127.0.0.1 network-atlas` is absent from `/etc/hosts`, installation runs `sudo` to add it and prompts for elevation when necessary. No privileged ports or sysctl changes are used. The daemon itself never modifies `/etc/hosts` or system trust stores.
 
 The service files are:
 
@@ -60,14 +60,14 @@ Logs rotate at 10 MiB, with four gzip archives. `daemon foreground` is the syste
 ## Commands
 
 ```bash
-artifacts/network-atlas collect [--output-root network-data]
-artifacts/network-atlas generate [RUN] [--output-root network-data] [--publish]
-artifacts/network-atlas validate SNAPSHOT
-artifacts/network-atlas schema
-artifacts/network-atlas serve [--root .] [--bind 127.0.0.1] [--port 8000]
-artifacts/network-atlas daemon install|remove|start|stop|restart|status|logs|foreground
-artifacts/network-atlas tls status|trust|regenerate|export-ca
-artifacts/network-atlas update
+network-atlas collect [--output-root network-data]
+network-atlas generate [RUN] [--output-root network-data] [--publish]
+network-atlas validate SNAPSHOT
+network-atlas schema
+network-atlas serve [--root .] [--bind 127.0.0.1] [--port 8000]
+network-atlas daemon install|remove|start|stop|restart|status|logs|foreground
+network-atlas tls status|trust|regenerate|export-ca
+network-atlas update
 ```
 
 - `collect` creates a timestamped raw run, generates its `snapshot.json`, and atomically publishes `latest.json`.
@@ -77,12 +77,12 @@ artifacts/network-atlas update
 - `serve` runs in the foreground and serves only `/`, `/network-map.html`, `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed.
 - `tls status` shows configuration and certificate expiry, `trust` performs interactive CA trust setup, `regenerate` replaces the CA and server certificate, and `export-ca [PATH]` writes the CA to a file or standard output.
 
-The configuration supports `data_root`, `listen_address`, `server_port`, `tls.enabled`, `tls.cert_file`, and `tls.key_file`. Custom certificate and key paths must be supplied together. Set `auto_update: false` to disable release update checks and omit the `update` command.
+The configuration supports `data_root`, `listen_address`, `server_port`, `bare_port`, `tls.enabled`, `tls.cert_file`, and `tls.key_file`. Custom certificate and key paths must be supplied together. Set `auto_update: false` to disable release update checks and omit the `update` command.
 
 For example, to regenerate and publish an existing collection:
 
 ```bash
-artifacts/network-atlas generate network-data/20261121-160233 --publish
+network-atlas generate network-data/20261121-160233 --publish
 ```
 
 A run without `collection-complete.txt` is rejected. Generation and validation happen before publication, and a failed generation does not replace a valid `latest.json`.

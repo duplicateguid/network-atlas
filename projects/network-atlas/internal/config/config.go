@@ -12,6 +12,7 @@ type Config struct {
 	DataRoot      string    `yaml:"data_root"`
 	ListenAddress string    `yaml:"listen_address"`
 	ServerPort    int       `yaml:"server_port"`
+	BarePort      int       `yaml:"bare_port,omitempty"`
 	TLS           TLSConfig `yaml:"tls"`
 	AutoUpdate    *bool     `yaml:"auto_update,omitempty"`
 }
@@ -32,6 +33,12 @@ func (c *Config) Validate() error {
 	}
 	if c.ServerPort < 1 || c.ServerPort > 65535 {
 		return fmt.Errorf("server_port must be between 1 and 65535")
+	}
+	if c.BarePort < 0 || c.BarePort > 65535 {
+		return fmt.Errorf("bare_port must be between 1 and 65535 when set")
+	}
+	if c.BarePort != 0 && c.BarePort == c.ServerPort {
+		return fmt.Errorf("bare_port must differ from server_port")
 	}
 	if c.DataRoot == "" {
 		return fmt.Errorf("data_root cannot be empty")
