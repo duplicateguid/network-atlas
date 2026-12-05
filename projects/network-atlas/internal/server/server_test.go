@@ -164,17 +164,33 @@ func TestRejectsMethodsAndServeErrors(t *testing.T) {
 func TestBareHostnameListener(t *testing.T) {
 	originalListen, originalCheck := listenBareFn, hostCheckFn
 	t.Cleanup(func() { listenBareFn, hostCheckFn = originalListen, originalCheck })
-	hostCheckFn = func(bool) hostsetup.Result {
-		return hostsetup.Result{HostsEntryPresent: true, CanBindPrivileged: true, PrivilegedPort: 443}
+	hostCheckFn = func() hostsetup.Result { return hostsetup.Result{HostsEntryPresent: true} }
+	var bareListener net.Listener
+	listenBareFn = func(_, address string) (net.Listener, error) {
+		if address != "127.0.0.1:45678" {
+			t.Fatalf("bare listener address=%q", address)
+		}
+		var err error
+		bareListener, err = net.Listen("tcp", "127.0.0.1:0")
+		return bareListener, err
 	}
-	listenBareFn = func(string, string) (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }
 	httpServer := &http.Server{Handler: Handler(t.TempDir(), "test")}
 	var log bytes.Buffer
-	options := Options{ListenAddress: "127.0.0.1", Port: 8000, BareHostname: hostsetup.Hostname, Log: &log}
+	options := Options{ListenAddress: "127.0.0.1", Port: 8000, BareHostname: hostsetup.Hostname, BarePort: 45678, Log: &log}
 	startBareListener(httpServer, options, "", "", "http", &log)
-	if !strings.Contains(log.String(), "http://network-atlas/network-map.html") {
+	if !strings.Contains(log.String(), "http://network-atlas:45678/network-map.html") {
 		t.Fatalf("bare URL not reported: %s", log.String())
 	}
+	request, err := http.NewRequest(http.MethodGet, "http://"+bareListener.Addr().String()+"/api/health", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Host = hostsetup.Hostname
+	response, err := http.DefaultClient.Do(request)
+	if err != nil || response.StatusCode != http.StatusOK {
+		t.Fatalf("hostname listener request failed: response=%v err=%v", response, err)
+	}
+	response.Body.Close()
 	if err := httpServer.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -184,16 +200,18 @@ func TestBareHostnameListener(t *testing.T) {
 	if !strings.Contains(log.String(), "could not bind") {
 		t.Fatalf("bind failure not reported: %s", log.String())
 	}
-	options.Port = 443
+	options.Port = 45678
 	log.Reset()
 	startBareListener(httpServer, options, "", "", "http", &log)
 	if !strings.Contains(log.String(), "also serving") {
-		t.Fatal("existing port 443 listener was not reported")
+		t.Fatal("existing hostname-port listener was not reported")
 	}
-	options.ListenAddress = "192.168.1.2"
-	log.Reset()
-	startBareListener(httpServer, options, "", "", "http", &log)
-	if log.Len() != 0 {
-		t.Fatal("bare listener enabled for non-loopback address")
+	for _, address := range []string{"192.168.1.2", "::1"} {
+		options.ListenAddress = address
+		log.Reset()
+		startBareListener(httpServer, options, "", "", "http", &log)
+		if log.Len() != 0 {
+			t.Fatalf("bare listener enabled for incompatible address %q", address)
+		}
 	}
 }

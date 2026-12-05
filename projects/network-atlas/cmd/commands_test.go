@@ -84,10 +84,12 @@ func TestDaemonCommandsWithServiceBoundariesStubbed(t *testing.T) {
 	originalStart, originalStop, originalRestart := daemonStart, daemonStop, daemonRestart
 	originalStatus, originalRemove, originalLogs := daemonStatus, daemonRemove, daemonLogs
 	originalInstall, originalLinger, originalBootstrap := daemonInstall, daemonLinger, tlsBootstrap
+	originalHostEnsure, originalBarePort := hostEnsure, barePortFn
 	t.Cleanup(func() {
 		daemonStart, daemonStop, daemonRestart = originalStart, originalStop, originalRestart
 		daemonStatus, daemonRemove, daemonLogs = originalStatus, originalRemove, originalLogs
 		daemonInstall, daemonLinger, tlsBootstrap = originalInstall, originalLinger, originalBootstrap
+		hostEnsure, barePortFn = originalHostEnsure, originalBarePort
 	})
 	daemonStart = func() error { return nil }
 	daemonStop = func() error { return nil }
@@ -101,6 +103,12 @@ func TestDaemonCommandsWithServiceBoundariesStubbed(t *testing.T) {
 	installedRoot := ""
 	daemonInstall = func(root string) error { installedRoot = root; return nil }
 	daemonLinger = func() bool { return true }
+	hostEnsure = func() error { return nil }
+	barePortCalls := 0
+	barePortFn = func(int) (int, error) {
+		barePortCalls++
+		return 45678, nil
+	}
 	tlsBootstrap = func(string) (*localtls.BootstrapResult, error) {
 		return &localtls.BootstrapResult{Trust: &localtls.TrustResult{LinuxTrusted: true}}, nil
 	}
@@ -120,7 +128,27 @@ func TestDaemonCommandsWithServiceBoundariesStubbed(t *testing.T) {
 	if output := execute(t, newDaemonInstallCmd(), "--root", "."); !strings.Contains(output, "Network Atlas is active") || installedRoot != "." {
 		t.Fatalf("unexpected install output %q root %q", output, installedRoot)
 	}
+	cfg, err := config.Load()
+	if err != nil || cfg.BarePort != 45678 || barePortCalls != 1 {
+		t.Fatalf("random bare port not saved: cfg=%#v calls=%d err=%v", cfg, barePortCalls, err)
+	}
+	cfg.BarePort = 49001
+	if err := config.Save(cfg); err != nil {
+		t.Fatal(err)
+	}
+	_ = execute(t, newDaemonInstallCmd(), "--root", ".")
+	cfg, err = config.Load()
+	if err != nil || cfg.BarePort != 49001 || barePortCalls != 1 {
+		t.Fatalf("configured bare port was replaced: cfg=%#v calls=%d err=%v", cfg, barePortCalls, err)
+	}
 	printTrustResult(io.Discard, &localtls.BootstrapResult{Trust: &localtls.TrustResult{WindowsTrusted: true, Errors: []string{"warning"}}})
+}
+
+func TestRandomBarePort(t *testing.T) {
+	port, err := randomBarePort(8000)
+	if err != nil || port <= 0 || port == 8000 {
+		t.Fatalf("randomBarePort()=%d, err=%v", port, err)
+	}
 }
 
 func TestTLSCommands(t *testing.T) {

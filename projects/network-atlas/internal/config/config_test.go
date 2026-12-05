@@ -15,14 +15,14 @@ func TestLoadDefaultsAndOverrides(t *testing.T) {
 		t.Fatalf("unexpected defaults: %#v", cfg)
 	}
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	if err := os.WriteFile(path, []byte("data_root: /tmp/atlas\nlisten_address: 0.0.0.0\nserver_port: 9443\ntls:\n  enabled: true\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("data_root: /tmp/atlas\nlisten_address: 0.0.0.0\nserver_port: 9443\nbare_port: 18443\ntls:\n  enabled: true\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err = LoadFrom(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.DataRoot != "/tmp/atlas" || cfg.ServerPort != 9443 || !cfg.TLS.ResolveEnabled(true) {
+	if cfg.DataRoot != "/tmp/atlas" || cfg.ServerPort != 9443 || cfg.BarePort != 18443 || !cfg.TLS.ResolveEnabled(true) {
 		t.Fatalf("unexpected config: %#v", cfg)
 	}
 }
@@ -92,6 +92,9 @@ func TestHelpersAndLoadErrors(t *testing.T) {
 func TestValidate(t *testing.T) {
 	for _, mutate := range []func(*Config){
 		func(c *Config) { c.ServerPort = -1 },
+		func(c *Config) { c.BarePort = -1 },
+		func(c *Config) { c.BarePort = 70000 },
+		func(c *Config) { c.BarePort = c.ServerPort },
 		func(c *Config) { c.DataRoot = "" },
 		func(c *Config) { c.TLS.CertFile = "cert.pem" },
 	} {

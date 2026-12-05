@@ -48,14 +48,13 @@ func TestClientProbeAndRoutes(t *testing.T) {
 func TestDisplayPrefersVerifiedBareHostname(t *testing.T) {
 	originalCheck, originalProbe := hostCheckFn, probeURLFn
 	t.Cleanup(func() { hostCheckFn, probeURLFn = originalCheck, originalProbe })
-	hostCheckFn = func(bool) hostsetup.Result {
-		return hostsetup.Result{HostsEntryPresent: true, CanBindPrivileged: true, PrivilegedPort: 443}
-	}
-	probeURLFn = func(_ *config.Config, base string) bool { return base == "https://network-atlas" }
+	hostCheckFn = func() hostsetup.Result { return hostsetup.Result{HostsEntryPresent: true} }
+	probeURLFn = func(_ *config.Config, base string) bool { return base == "https://network-atlas:45678" }
 	cfg := config.Default()
+	cfg.BarePort = 45678
 	enabled := true
 	cfg.TLS.Enabled = &enabled
-	if DisplayURL(cfg) != "https://network-atlas/network-map.html" {
+	if DisplayURL(cfg) != "https://network-atlas:45678/network-map.html" {
 		t.Fatalf("unexpected display URL: %s", DisplayURL(cfg))
 	}
 	cfg.ListenAddress = "192.168.1.2"
