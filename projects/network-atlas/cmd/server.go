@@ -65,6 +65,6 @@ func runServer(cmd *cobra.Command, cfg *config.Config, dataRoot string, log io.W
 	return server.Serve(cmd.Context(), server.Options{
 		DataRoot: dataRoot, ListenAddress: cfg.ListenAddress, Port: cfg.ServerPort, Version: Version,
 		TLSEnabled: cfg.TLS.ResolveEnabled(localtls.IsWSL()), TLSDir: config.TLSDir(),
-		CertFile: cfg.TLS.CertFile, KeyFile: cfg.TLS.KeyFile, BareHostname: bareHostname, Log: log,
+		CertFile: cfg.TLS.CertFile, KeyFile: cfg.TLS.KeyFile, BareHostname: bareHostname, BarePort: cfg.BarePort, Log: log,
 	})
 }

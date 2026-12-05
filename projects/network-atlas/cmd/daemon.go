@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"net"
 
 	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
 	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/daemon"
@@ -23,6 +24,8 @@ var (
 	daemonLinger  = daemon.EnableLinger
 	tlsBootstrap  = localtls.Bootstrap
 	tlsRegenerate = localtls.Regenerate
+	hostEnsure    = hostsetup.EnsureHostsEntry
+	barePortFn    = randomBarePort
 )
 
 func newDaemonCmd() *cobra.Command {
@@ -65,9 +68,18 @@ func newDaemonInstallCmd() *cobra.Command {
 		}
 		if port != 0 {
 			cfg.ServerPort = port
-			if err := config.Save(cfg); err != nil {
-				return err
+		}
+		if cfg.BarePort == 0 {
+			cfg.BarePort, err = barePortFn(cfg.ServerPort)
+			if err != nil {
+				return fmt.Errorf("selecting hostname port: %w", err)
 			}
+		}
+		if err := config.Save(cfg); err != nil {
+			return err
+		}
+		if err := hostEnsure(); err != nil {
+			return err
 		}
 		if cfg.TLS.ResolveEnabled(localtls.IsWSL()) {
 			result, err := tlsBootstrap(config.TLSDir())
@@ -86,7 +98,6 @@ func newDaemonInstallCmd() *cobra.Command {
 		}
 		fmt.Fprintf(cmd.OutOrStdout(), "Network Atlas is active at %s\n", health.DisplayURL(cfg))
 		fmt.Fprintf(cmd.OutOrStdout(), "Logs: %s\n", daemon.LogPath())
-		reportHostSetup(cmd.OutOrStdout(), hostsetup.Check(cfg.TLS.ResolveEnabled(localtls.IsWSL())))
 		if daemonLinger() {
 			fmt.Fprintln(cmd.OutOrStdout(), "Login lingering enabled.")
 		} else {
@@ -130,19 +141,20 @@ func newLifecycleCmd(action string) *cobra.Command {
 	return cmd
 }
 
-func reportHostSetup(out io.Writer, result hostsetup.Result) {
-	if len(result.ManualSteps) == 0 {
-		return
+func randomBarePort(serverPort int) (int, error) {
+	for {
+		listener, err := net.Listen("tcp", net.JoinHostPort(hostsetup.LoopbackAddress, "0"))
+		if err != nil {
+			return 0, err
+		}
+		port := listener.Addr().(*net.TCPAddr).Port
+		if err := listener.Close(); err != nil {
+			return 0, err
+		}
+		if port != serverPort {
+			return port, nil
+		}
 	}
-	scheme := "http"
-	if result.PrivilegedPort == 443 {
-		scheme = "https"
-	}
-	fmt.Fprintf(out, "To enable %s://%s, run these one-time commands:\n", scheme, hostsetup.Hostname)
-	for _, step := range result.ManualSteps {
-		fmt.Fprintf(out, "  %s\n", step)
-	}
-	fmt.Fprintln(out, "Then run 'network-atlas daemon restart'.")
 }
 
 func printTrustResult(out io.Writer, result *localtls.BootstrapResult) {

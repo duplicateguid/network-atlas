@@ -98,15 +98,15 @@ func Host(cfg *config.Config) string {
 func DisplayURL(cfg *config.Config) string {
 	fallback := fmt.Sprintf("%s/network-map.html", BaseURL(cfg))
 	enabled := cfg.TLS.ResolveEnabled(localtls.IsWSL())
-	host := hostCheckFn(enabled)
-	if !host.Ready() || !ServesLoopback(cfg.ListenAddress) {
+	host := hostCheckFn()
+	if !host.Ready() || cfg.BarePort == 0 || !ServesLoopback(cfg.ListenAddress) {
 		return fallback
 	}
 	scheme := "http"
 	if enabled {
 		scheme = "https"
 	}
-	bare := scheme + "://" + hostsetup.Hostname
+	bare := scheme + "://" + net.JoinHostPort(hostsetup.Hostname, strconv.Itoa(cfg.BarePort))
 	if probeURLFn(cfg, bare) {
 		return bare + "/network-map.html"
 	}
@@ -115,7 +115,7 @@ func DisplayURL(cfg *config.Config) string {
 
 func ServesLoopback(address string) bool {
 	switch strings.TrimSpace(address) {
-	case "", "0.0.0.0", "::", "[::]", "127.0.0.1", "localhost", "::1", "[::1]":
+	case "", "0.0.0.0", "::", "[::]", "127.0.0.1", "localhost":
 		return true
 	}
 	return false

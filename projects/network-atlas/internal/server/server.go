@@ -29,6 +29,7 @@ type Options struct {
 	CertFile      string
 	KeyFile       string
 	BareHostname  string
+	BarePort      int
 	Log           io.Writer
 }
 
@@ -137,20 +138,21 @@ func Serve(ctx context.Context, options Options) error {
 }
 
 func startBareListener(httpServer *http.Server, options Options, certFile, keyFile, scheme string, log io.Writer) {
-	host := hostCheckFn(options.TLSEnabled)
-	if !host.Ready() || !servesLoopback(options.ListenAddress) {
+	host := hostCheckFn()
+	if !host.Ready() || options.BarePort == 0 || !servesLoopback(options.ListenAddress) {
 		return
 	}
-	if options.Port == host.PrivilegedPort {
-		fmt.Fprintf(log, "Network Atlas also serving at %s://%s/network-map.html\n", scheme, options.BareHostname)
+	bareHost := net.JoinHostPort(options.BareHostname, strconv.Itoa(options.BarePort))
+	if options.Port == options.BarePort {
+		fmt.Fprintf(log, "Network Atlas also serving at %s://%s/network-map.html\n", scheme, bareHost)
 		return
 	}
-	listener, err := listenBareFn("tcp", net.JoinHostPort(options.ListenAddress, strconv.Itoa(host.PrivilegedPort)))
+	listener, err := listenBareFn("tcp", net.JoinHostPort(hostsetup.LoopbackAddress, strconv.Itoa(options.BarePort)))
 	if err != nil {
-		fmt.Fprintf(log, "Bare URL unavailable; could not bind port %d: %v\n", host.PrivilegedPort, err)
+		fmt.Fprintf(log, "Bare URL unavailable; could not bind port %d: %v\n", options.BarePort, err)
 		return
 	}
-	fmt.Fprintf(log, "Network Atlas also serving at %s://%s/network-map.html\n", scheme, options.BareHostname)
+	fmt.Fprintf(log, "Network Atlas also serving at %s://%s/network-map.html\n", scheme, bareHost)
 	go func() {
 		var serveErr error
 		if options.TLSEnabled {
@@ -166,7 +168,7 @@ func startBareListener(httpServer *http.Server, options Options, certFile, keyFi
 
 func servesLoopback(address string) bool {
 	switch strings.TrimSpace(address) {
-	case "", "0.0.0.0", "::", "[::]", "127.0.0.1", "localhost", "::1", "[::1]":
+	case "", "0.0.0.0", "::", "[::]", "127.0.0.1", "localhost":
 		return true
 	}
 	return false
