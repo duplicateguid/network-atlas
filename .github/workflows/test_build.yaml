@@ -12,28 +12,29 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          working-directory: projects/network-atlas
-          enable-cache: true
+          go-version-file: projects/network-atlas/go.mod
+          cache-dependency-path: |
+            projects/network-atlas/go.sum
+            projects/base-cli/go.sum
+            projects/auto-updater/go.sum
       - name: Install Task
         uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
           version: 3.54.0
-      - name: Install locked dependencies
-        run: uv sync --directory projects/network-atlas --locked
-      - name: Run lint, tests, and coverage gate
+      - name: Run formatting, vet, race tests, and coverage gate
         run: task test
       - name: Build executable
         run: task build
       - name: Smoke-test executable
         run: |
-          version="$(uv run --directory projects/network-atlas python -c \
-            'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          version="$(awk '$1 == "version:" {print $2}' projects/network-atlas/version.yaml)"
           test "$(artifacts/network-atlas --version)" = "network-atlas ${version}"
-          artifacts/network-atlas schema | uv run --directory projects/network-atlas python -c \
-            'import json, sys; json.load(sys.stdin)'
+          artifacts/network-atlas schema | jq -e . >/dev/null
+          artifacts/network-atlas commands --json | jq -e . >/dev/null
+          artifacts/network-atlas completion bash >/dev/null
       - name: Upload tested executable
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
