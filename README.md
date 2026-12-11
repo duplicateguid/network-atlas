@@ -166,7 +166,7 @@ Raw snapshots can contain hostnames, IP and MAC addresses, usernames, service na
 
 ## Development and CI entry points
 
-The repository contains three local Go modules: the application in `projects/network-atlas`, plus the vendored `projects/base-cli` and `projects/auto-updater`. The application has no Python runtime or PyInstaller dependency.
+The repository contains one Go module, the application in `projects/network-atlas`. It builds on the shared `github.com/duplicateguid/base-cli/projects/base-cli` module for the command scaffolding and self-update. The application has no Python runtime or PyInstaller dependency.
 
 ```bash
 task test     # gofmt, go vet, race tests, and 85% statement-coverage gate
