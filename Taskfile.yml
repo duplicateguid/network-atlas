@@ -4,7 +4,7 @@ version: '3'
 vars:
   PROJECT: '{{.ROOT_DIR}}/projects/network-atlas'
   EXECUTABLE: '{{.ROOT_DIR}}/artifacts/network-atlas'
-  MODULES: 'projects/network-atlas projects/base-cli projects/auto-updater'
+  MODULES: 'projects/network-atlas'
   VERSION:
     sh: awk '$1 == "version:" {print $2}' '{{.ROOT_DIR}}/projects/network-atlas/version.yaml'
   COMMIT:

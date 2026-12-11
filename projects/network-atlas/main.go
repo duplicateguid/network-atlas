@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/duplicateguid/network-atlas/projects/base-cli"
+	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
 	"github.com/duplicateguid/network-atlas/projects/network-atlas/cmd"
 )
 

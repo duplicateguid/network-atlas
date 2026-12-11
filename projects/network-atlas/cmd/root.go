@@ -5,7 +5,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/duplicateguid/network-atlas/projects/base-cli"
+	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
 	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
 	"github.com/spf13/cobra"
 )

@@ -3,7 +3,7 @@ module github.com/duplicateguid/network-atlas/projects/network-atlas
 go 1.27.4
 
 require (
-	github.com/duplicateguid/network-atlas/projects/base-cli v0.0.0
+	github.com/duplicateguid/base-cli/projects/base-cli v0.1.1
 	github.com/spf13/cobra v1.10.2
 	gopkg.in/yaml.v3 v3.0.1
 )
@@ -27,10 +27,8 @@ require (
 	github.com/charmbracelet/x/windows v0.2.2 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
-	github.com/duplicateguid/network-atlas/projects/auto-updater v0.0.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
-	github.com/kr/pretty v0.3.1 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/mitchellh/hashstructure/v2 v2.0.2 // indirect
@@ -46,9 +44,4 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
-)
-
-replace (
-	github.com/duplicateguid/network-atlas/projects/auto-updater => ../auto-updater
-	github.com/duplicateguid/network-atlas/projects/base-cli => ../base-cli
 )
