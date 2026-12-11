@@ -16,10 +16,7 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: projects/network-atlas/go.mod
-          cache-dependency-path: |
-            projects/network-atlas/go.sum
-            projects/base-cli/go.sum
-            projects/auto-updater/go.sum
+          cache-dependency-path: projects/network-atlas/go.sum
       - name: Install Task
         uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
