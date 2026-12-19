@@ -8,7 +8,7 @@ description: Collect a point-in-time inventory of this machine, its private netw
 
 btn_primary:
   label: Get started
-  url: /docs/getting-started/
+  url: docs/getting-started/
 
 btn_secondary:
   label: GitHub
