@@ -1,0 +1,32 @@
+header:
+  title: Where to go next
+  description: Build it, collect a snapshot, and read what it found.
+
+items:
+  - icon: build/terminal
+    title: Commands
+    description: Every command and what it does.
+    link:
+      label: Read
+      url: docs/commands/
+
+  - icon: menu_book
+    title: Viewing the atlas
+    description: The graph, the filters and the device details.
+    link:
+      label: Read
+      url: docs/viewing-the-atlas/
+
+  - icon: science
+    title: Data layout
+    description: Raw captures and the snapshot schema.
+    link:
+      label: Read
+      url: docs/data-layout/
+
+  - icon: build/web
+    title: Collection and scope
+    description: The tools used and what is probed.
+    link:
+      label: Read
+      url: docs/collection/

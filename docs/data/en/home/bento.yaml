@@ -1,0 +1,28 @@
+items:
+  - col: col-7
+    icon: bento/rocket_launch
+    title: One command to collect
+    description: "`network-atlas collect` captures interfaces, routes, neighbors, USB and PCI devices, Bluetooth, mDNS services and listening sockets, then publishes a validated `latest.json`."
+    badges: [ ip, ss, nmap, avahi, lsusb, lspci ]
+    link: docs/commands/
+
+  - col: col-5
+    icon: bento/palette
+    title: An interactive map
+    description: The embedded page draws every observed node as a graph, with category filters, text search and device details.
+    badges: [ Filters, Search, Details ]
+    link: docs/viewing-the-atlas/
+
+  - col: col-5
+    icon: bento/shield
+    title: Local and scoped
+    description: Discovery is limited to private, directly connected IPv4 subnets, with host probes only. The server listens on loopback HTTPS and never exposes raw captures.
+    badges: [ Private subnets, Loopback, TLS ]
+    link: docs/collection/
+
+  - col: col-7
+    icon: bento/extension
+    title: Runs as a user service
+    description: Install it as a systemd user service with rotating logs, a local certificate authority and a hostname URL. No privileged ports, and the daemon never calls sudo.
+    badges: [ systemd, Logs, Certificates ]
+    link: docs/background-service/

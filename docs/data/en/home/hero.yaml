@@ -1,0 +1,15 @@
+badge: Go CLI · Local dashboard · Linux
+
+svg: hero.svg
+
+title: The local network, <br/> at a glance
+
+description: Collect a point-in-time inventory of this machine, its private network, attached hardware and advertised services, then explore it as an interactive graph.
+
+btn_primary:
+  label: Get started
+  url: docs/getting-started/
+
+btn_secondary:
+  label: GitHub
+  url: https://github.com/duplicateguid/network-atlas
