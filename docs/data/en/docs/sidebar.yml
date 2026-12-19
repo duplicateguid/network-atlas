@@ -1,0 +1,28 @@
+# Sidebar of the docs section. `page` is the content path of each page; the
+# order here is the order of the sidebar and of the previous/next links.
+- title: Documentation
+  pages:
+    - title: Overview
+      page: /docs
+    - title: Getting started
+      page: /docs/getting-started
+    - title: Background service
+      page: /docs/background-service
+
+- title: Reference
+  pages:
+    - title: Commands
+      page: /docs/commands
+    - title: Configuration
+      page: /docs/configuration
+    - title: Viewing the atlas
+      page: /docs/viewing-the-atlas
+    - title: Data layout
+      page: /docs/data-layout
+    - title: Collection and scope
+      page: /docs/collection
+
+- title: Project
+  pages:
+    - title: Contributing
+      page: /docs/contributing

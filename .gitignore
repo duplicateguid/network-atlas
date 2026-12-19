@@ -3,3 +3,8 @@
 network-data/
 artifacts/
 logs/
+# Hugo documentation site build output
+docs/public/
+docs/resources/_gen/
+docs/.hugo_build.lock
+!docs/layouts/**/*.html

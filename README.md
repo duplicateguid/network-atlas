@@ -12,6 +12,11 @@ Collection remains manual: there is no scheduler, polling loop, backend mutation
 
 The screenshots in this README use entirely fictional hostnames, addresses, hardware, and services.
 
+## Documentation
+
+The full documentation is a Hugo site in [`docs/`](docs/content/docs/_index.md). Run `task docs:serve` to read it locally at
+http://localhost:1313.
+
 ## Quick start
 
 Building requires Linux, [Go](https://go.dev/) 1.27.4 or newer, and [Task](https://taskfile.dev/). The collector uses the system tools listed below when available.
