@@ -1,11 +1,11 @@
-module github.com/duplicateguid/network-atlas/projects/network-atlas
+module udit.ca/network-atlas
 
 go 1.27.4
 
 require (
-	github.com/duplicateguid/base-cli/projects/base-cli v0.1.2
 	github.com/spf13/cobra v1.10.2
 	gopkg.in/yaml.v3 v3.0.1
+	udit.ca/base-cli v0.2.0
 )
 
 require (

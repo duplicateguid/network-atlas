@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/schema"
+	"udit.ca/network-atlas/internal/schema"
 )
 
 var coreFiles = []string{

@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/resources"
+	"udit.ca/network-atlas/internal/resources"
 )
 
 var (

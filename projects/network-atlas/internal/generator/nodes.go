@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/schema"
+	"udit.ca/network-atlas/internal/schema"
 )
 
 func networkNodes(run, primaryIP, hostname string) ([]schema.Node, schema.Node) {

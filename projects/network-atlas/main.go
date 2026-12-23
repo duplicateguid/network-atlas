@@ -3,8 +3,8 @@ package main
 import (
 	"os"
 
-	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/cmd"
+	basecli "udit.ca/base-cli"
+	"udit.ca/network-atlas/cmd"
 )
 
 func main() {

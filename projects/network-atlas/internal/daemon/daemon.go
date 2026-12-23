@@ -11,8 +11,8 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/health"
+	"udit.ca/network-atlas/internal/config"
+	"udit.ca/network-atlas/internal/health"
 )
 
 const ServiceName = "network-atlas"

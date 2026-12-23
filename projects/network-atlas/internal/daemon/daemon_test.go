@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
+	"udit.ca/network-atlas/internal/config"
 )
 
 func isolateDaemon(t *testing.T) {

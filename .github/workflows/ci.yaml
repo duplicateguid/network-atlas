@@ -18,31 +18,27 @@ permissions:
   contents: read
 
 jobs:
-  commitlint:
-    name: Conventional commits
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/commitlint.yaml
+  # `gol build projects`, which runs build-projects in Taskfile.yml. On main it
+  # also publishes the release of the version in version.yaml.
+  ci:
+    uses: duplicateguid/golem/.github/workflows/golem-ci.yaml@v1
+    # GitHub wants the full list. Each job inside takes only what it needs.
     permissions:
-      contents: read
-      pull-requests: read
+      actions: write
+      contents: write
+      packages: write
+      pages: write
+      id-token: write
+    with:
+      docs: false # docs.yaml builds the site
+      # `network-atlas update` downloads this name.
+      release-files: artifacts/projects/network-atlas/network-atlas
 
-  version:
-    name: Version bump
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/version_check.yaml
-    permissions:
-      contents: read
-
-  test:
-    name: Test and build
-    uses: ./.github/workflows/test_build.yaml
-    permissions:
-      contents: read
-
-  publish_release:
-    name: Publish release
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/publish_release.yaml
+  # Last, so that every job above has a time. It also runs after a failure.
+  stats:
+    needs: ci
+    if: ${{ !cancelled() }}
+    uses: duplicateguid/golem/.github/workflows/golem-stats.yaml@v1
     permissions:
       contents: write
+      actions: read
