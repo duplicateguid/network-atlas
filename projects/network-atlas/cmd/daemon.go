@@ -5,12 +5,12 @@ import (
 	"io"
 	"net"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/daemon"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/health"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/hostsetup"
-	localtls "github.com/duplicateguid/network-atlas/projects/network-atlas/internal/tls"
 	"github.com/spf13/cobra"
+	"udit.ca/network-atlas/internal/config"
+	"udit.ca/network-atlas/internal/daemon"
+	"udit.ca/network-atlas/internal/health"
+	"udit.ca/network-atlas/internal/hostsetup"
+	localtls "udit.ca/network-atlas/internal/tls"
 )
 
 var (

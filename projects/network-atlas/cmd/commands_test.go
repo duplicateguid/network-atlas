@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
-	localtls "github.com/duplicateguid/network-atlas/projects/network-atlas/internal/tls"
 	"github.com/spf13/cobra"
+	"udit.ca/network-atlas/internal/config"
+	localtls "udit.ca/network-atlas/internal/tls"
 )
 
 func execute(t *testing.T, cmd *cobra.Command, args ...string) string {

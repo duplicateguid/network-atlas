@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/hostsetup"
-	localtls "github.com/duplicateguid/network-atlas/projects/network-atlas/internal/tls"
+	"udit.ca/network-atlas/internal/config"
+	"udit.ca/network-atlas/internal/hostsetup"
+	localtls "udit.ca/network-atlas/internal/tls"
 )
 
 const Path = "/api/health"

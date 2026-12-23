@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/collector"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/generator"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/schema"
 	"github.com/spf13/cobra"
+	"udit.ca/network-atlas/internal/collector"
+	"udit.ca/network-atlas/internal/generator"
+	"udit.ca/network-atlas/internal/schema"
 )
 
 func newCollectCmd() *cobra.Command {

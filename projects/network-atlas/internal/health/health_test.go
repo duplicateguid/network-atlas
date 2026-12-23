@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/hostsetup"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/server"
-	localtls "github.com/duplicateguid/network-atlas/projects/network-atlas/internal/tls"
+	"udit.ca/network-atlas/internal/config"
+	"udit.ca/network-atlas/internal/hostsetup"
+	"udit.ca/network-atlas/internal/server"
+	localtls "udit.ca/network-atlas/internal/tls"
 )
 
 func TestClientProbeAndRoutes(t *testing.T) {

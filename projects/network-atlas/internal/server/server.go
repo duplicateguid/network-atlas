@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/hostsetup"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/resources"
-	localtls "github.com/duplicateguid/network-atlas/projects/network-atlas/internal/tls"
+	"udit.ca/network-atlas/internal/hostsetup"
+	"udit.ca/network-atlas/internal/resources"
+	localtls "udit.ca/network-atlas/internal/tls"
 )
 
 type Options struct {

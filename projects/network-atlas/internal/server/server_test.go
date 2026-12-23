@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/hostsetup"
-	localtls "github.com/duplicateguid/network-atlas/projects/network-atlas/internal/tls"
+	"udit.ca/network-atlas/internal/hostsetup"
+	localtls "udit.ca/network-atlas/internal/tls"
 )
 
 func TestRoutes(t *testing.T) {

@@ -6,11 +6,14 @@ vars:
   EXECUTABLE: '{{.ROOT_DIR}}/artifacts/network-atlas'
   MODULES: 'projects/network-atlas'
   VERSION:
-    sh: awk '$1 == "version:" {print $2}' '{{.ROOT_DIR}}/projects/network-atlas/version.yaml'
+    sh: awk '/^(major|minor|patch):/ {v = v sep $2; sep = "."} END {print v}' '{{.ROOT_DIR}}/version.yaml'
   COMMIT:
     sh: git rev-parse --short HEAD
   BUILD_DATE:
     sh: date -u +%Y-%m-%dT%H:%M:%SZ
+  # Set by gol: `--skip-validation` and `--verbose`.
+  SKIP_VALIDATION_ARG: '{{.SKIP_VALIDATION_ARG | default ""}}'
+  VERBOSE_ARG: '{{.VERBOSE_ARG | default ""}}'
 
 tasks:
   default:
@@ -26,11 +29,37 @@ tasks:
       - >-
         cd '{{.PROJECT}}' && CGO_ENABLED=0 go build -trimpath
         -ldflags '-s -w
-        -X github.com/duplicateguid/network-atlas/projects/network-atlas/cmd.Version={{.VERSION}}
-        -X github.com/duplicateguid/network-atlas/projects/network-atlas/cmd.GitCommit={{.COMMIT}}
-        -X github.com/duplicateguid/network-atlas/projects/network-atlas/cmd.BuildDate={{.BUILD_DATE}}'
+        -X udit.ca/network-atlas/cmd.Version={{.VERSION}}
+        -X udit.ca/network-atlas/cmd.GitCommit={{.COMMIT}}
+        -X udit.ca/network-atlas/cmd.BuildDate={{.BUILD_DATE}}'
         -o '{{.EXECUTABLE}}' .
     silent: true
+
+  build-projects:
+    desc: Build and check every project; `gol build projects` runs this
+    deps: [build-network-atlas]
+
+  build-network-atlas:
+    # `task test` is stricter than the tests of `gol build go`, so gol only builds.
+    desc: Test Network Atlas, build the release file with gol and smoke-test it
+    vars:
+      CHECKS: '{{if not .SKIP_VALIDATION_ARG}}test{{end}}'
+    cmds:
+      - for: { var: CHECKS }
+        task: '{{.ITEM}}'
+      - gol build go network-atlas --platforms linux/amd64 --skip-validation {{.VERBOSE_ARG}}
+      - task: smoke
+        vars: { PROGRAM: '{{.ROOT_DIR}}/artifacts/projects/network-atlas/network-atlas' }
+
+  smoke:
+    desc: Run a few commands of a built program
+    vars:
+      PROGRAM: '{{.PROGRAM | default .EXECUTABLE}}'
+    cmds:
+      - test "$('{{.PROGRAM}}' --version)" = 'network-atlas {{.VERSION}}'
+      - "'{{.PROGRAM}}' schema | jq -e . >/dev/null"
+      - "'{{.PROGRAM}}' commands --json | jq -e . >/dev/null"
+      - "'{{.PROGRAM}}' completion bash >/dev/null"
 
   test:
     desc: Check formatting, vet, race tests, and coverage for all Go modules

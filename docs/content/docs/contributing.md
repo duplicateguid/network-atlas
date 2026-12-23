@@ -2,11 +2,12 @@
 title: "Contributing"
 ---
 
-The repository contains one Go module, the application in `projects/network-atlas`. It builds on the shared `github.com/duplicateguid/base-cli/projects/base-cli` module for the command scaffolding and self-update. The application has no Python runtime or PyInstaller dependency.
+The repository contains one Go module, the application in `projects/network-atlas`. It builds on the shared `udit.ca/base-cli` module for the command scaffolding and self-update. The application has no Python runtime or PyInstaller dependency.
 
 ```bash
 task test     # gofmt, go vet, race tests, and 85% statement-coverage gate
 task build    # native CGO-disabled build into artifacts/
+gol build projects # what CI runs: test, release build, smoke test
 task          # build, then test
 task snapshot # build and collect
 task serve    # foreground server
@@ -22,9 +23,9 @@ go vet ./...
 go build .
 ```
 
-Every pull request must use [Conventional Commits](https://www.conventionalcommits.org/) and strictly increase the semantic version in `projects/network-atlas/version.yaml`. CI checks all three Go modules, builds the native executable, and runs CLI smoke tests.
+Every pull request must use [Conventional Commits](https://www.conventionalcommits.org/) and strictly increase the semantic version in the root `version.yaml`. CI runs [golem](https://github.com/duplicateguid/golem)'s shared workflow: `gol build projects` runs `task test`, builds the executable, and runs CLI smoke tests.
 
-After a successful push to `main`, CI creates GitHub Release `v<version>` at that commit and attaches the tested Linux executable as `network-atlas`. Releases are immutable: an existing tag or release fails the job rather than being overwritten.
+After a successful push to `main`, CI creates GitHub Release `v<version>` at that commit and attaches the tested Linux executable as `network-atlas`. Releases are immutable: if the tag exists, the job warns and publishes nothing.
 
 ## Documentation
 

@@ -5,9 +5,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	basecli "github.com/duplicateguid/base-cli/projects/base-cli"
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
 	"github.com/spf13/cobra"
+	basecli "udit.ca/base-cli"
+	"udit.ca/network-atlas/internal/config"
 )
 
 var (

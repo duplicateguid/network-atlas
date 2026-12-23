@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/schema"
+	"udit.ca/network-atlas/internal/schema"
 )
 
 var exitStatusPattern = regexp.MustCompile(`Exit status: (\d+)`)

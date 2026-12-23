@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/duplicateguid/network-atlas/projects/network-atlas/internal/config"
-	localtls "github.com/duplicateguid/network-atlas/projects/network-atlas/internal/tls"
 	"github.com/spf13/cobra"
+	"udit.ca/network-atlas/internal/config"
+	localtls "udit.ca/network-atlas/internal/tls"
 )
 
 func newTLSCmd() *cobra.Command {
