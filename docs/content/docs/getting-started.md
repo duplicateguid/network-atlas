@@ -2,7 +2,7 @@
 title: "Getting started"
 ---
 
-Building requires Linux, [Go](https://go.dev/) 1.27.4 or newer, and [Task](https://taskfile.dev/). The collector uses the system tools listed below when available.
+Building requires Linux, [Go](https://go.dev/) 1.27.5 or newer, and [Task](https://taskfile.dev/). The collector uses the system tools listed below when available.
 
 ```bash
 # Build artifacts/network-atlas
