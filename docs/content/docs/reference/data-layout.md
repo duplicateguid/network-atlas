@@ -1,5 +1,8 @@
 ---
 title: "Data layout"
+description: "The raw captures of a collection run and the snapshot schema"
+icon: "folder"
+weight: 340
 ---
 
 Both `network-data/` and `artifacts/` are intentionally excluded from Git.
