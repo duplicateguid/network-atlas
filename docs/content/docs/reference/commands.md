@@ -1,5 +1,8 @@
 ---
 title: "Commands"
+description: "Every command of the network-atlas CLI and what it does"
+icon: "terminal"
+weight: 310
 ---
 
 ```bash
