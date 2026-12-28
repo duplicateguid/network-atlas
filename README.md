@@ -12,7 +12,7 @@ Network Atlas is a native Go CLI and local web dashboard. It collects a point-in
 
 Collection remains manual: there is no scheduler, polling loop, backend mutation API, or embedded fallback snapshot.
 
-![Network Atlas overview with fictional demonstration data](docs/images/network-atlas-overview.png)
+![Network Atlas overview with fictional demonstration data](docs/static/images/network-atlas-overview.png)
 
 The screenshots in this README use entirely fictional hostnames, addresses, hardware, and services.
 
@@ -109,7 +109,7 @@ The packaged `network-map.html` fetches `network-data/latest.json` with browser 
 
 Missing JSON, malformed JSON, unsupported schema major versions, and incomplete snapshots produce visible error messages. If a reload fails after a successful load, the last valid graph remains visible.
 
-![Filtered network graph and fictional device details](docs/images/network-atlas-device-details.png)
+![Filtered network graph and fictional device details](docs/static/images/network-atlas-device-details.png)
 
 ## Data layout
 

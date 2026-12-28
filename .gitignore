@@ -7,4 +7,4 @@ logs/
 docs/public/
 docs/resources/_gen/
 docs/.hugo_build.lock
-!docs/layouts/**/*.html
+docs/go.sum

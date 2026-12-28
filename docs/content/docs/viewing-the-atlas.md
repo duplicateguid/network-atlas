@@ -13,4 +13,4 @@ The packaged `network-map.html` fetches `network-data/latest.json` with browser 
 
 Missing JSON, malformed JSON, unsupported schema major versions, and incomplete snapshots produce visible error messages. If a reload fails after a successful load, the last valid graph remains visible.
 
-![Filtered network graph and fictional device details](images/network-atlas-device-details.png)
+![Filtered network graph and fictional device details](/images/network-atlas-device-details.png)
