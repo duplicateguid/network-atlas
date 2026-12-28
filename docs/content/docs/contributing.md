@@ -1,5 +1,8 @@
 ---
 title: "Contributing"
+description: "Build, test and release Network Atlas, and work on this site"
+icon: "handshake"
+weight: 400
 ---
 
 The repository contains one Go module, the application in `projects/network-atlas`. It builds on the shared `udit.ca/base-cli` module for the command scaffolding and self-update. The application has no Python runtime or PyInstaller dependency.

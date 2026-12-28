@@ -1,5 +1,8 @@
 ---
 title: "Viewing the atlas"
+description: "What the map page shows and how to find your way around it"
+icon: "hub"
+weight: 330
 ---
 
 The packaged `network-map.html` fetches `network-data/latest.json` with browser caching disabled. Its source is stored under `projects/network-atlas/internal/resources/` and embedded in the executable, so no separate HTML file is required at runtime. The page supports:

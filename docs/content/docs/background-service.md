@@ -1,5 +1,8 @@
 ---
 title: "Background service"
+description: "Run the dashboard as a systemd user service"
+icon: "dns"
+weight: 200
 ---
 
 Install Network Atlas as a systemd **user** service:

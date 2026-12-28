@@ -1,5 +1,8 @@
 ---
 title: "Getting started"
+description: "Build Network Atlas, collect a snapshot and open the map"
+icon: "rocket_launch"
+weight: 100
 ---
 
 Building requires Linux, [Go](https://go.dev/) 1.27.5 or newer, and [Task](https://taskfile.dev/). The collector uses the system tools listed below when available.
@@ -19,4 +22,4 @@ Open <https://127.0.0.1:8000/network-map.html>. The first HTTPS start creates a 
 
 TLS defaults to enabled on native Linux and disabled on WSL. Set `tls.enabled` explicitly in the configuration to override either default. Certificate generation itself needs no elevated privileges and the background daemon never invokes `sudo`.
 
-To keep the dashboard running in the background, see [Background service](background-service.md). The [commands](commands.md) page lists everything else the CLI does.
+To keep the dashboard running in the background, see [Background service](background-service.md). The [commands](reference/commands.md) page lists everything else the CLI does.

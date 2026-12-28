@@ -1,9 +1,12 @@
 ---
 title: "Configuration"
+description: "The settings for the data root, ports, TLS and release update checks"
+icon: "settings"
+weight: 320
 ---
 
 Network Atlas reads `$XDG_CONFIG_HOME/network-atlas/config.yaml` (normally `~/.config/network-atlas/config.yaml`).
-`network-atlas daemon install` writes it; see [Background service](background-service.md).
+`network-atlas daemon install` writes it; see [Background service](../background-service.md).
 
 The configuration supports `data_root`, `listen_address`, `server_port`, `bare_port`, `tls.enabled`, `tls.cert_file`, and `tls.key_file`. Custom certificate and key paths must be supplied together. Set `auto_update: false` to disable release update checks and omit the `update` command.
 

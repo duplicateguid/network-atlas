@@ -1,5 +1,8 @@
 ---
 title: "Overview"
+description: "A native Go CLI and local web dashboard that maps the current Linux machine and its private local network"
+icon: "home"
+weight: 10
 ---
 
 The local network, at a glance.
@@ -25,9 +28,9 @@ The screenshots on these pages use entirely fictional hostnames, addresses, hard
 | --- | --- |
 | [Getting started](getting-started.md) | build Network Atlas, collect a snapshot and open the map |
 | [Background service](background-service.md) | run the dashboard as a systemd user service |
-| [Commands](commands.md) | see every command |
-| [Configuration](configuration.md) | change ports, TLS and the data root |
-| [Viewing the atlas](viewing-the-atlas.md) | find your way around the map |
-| [Data layout](data-layout.md) | read the raw captures and the snapshot schema |
-| [Collection and scope](collection.md) | see which tools are used and what is probed |
+| [Commands](reference/commands.md) | see every command |
+| [Configuration](reference/configuration.md) | change ports, TLS and the data root |
+| [Viewing the atlas](reference/viewing-the-atlas.md) | find your way around the map |
+| [Data layout](reference/data-layout.md) | read the raw captures and the snapshot schema |
+| [Collection and scope](reference/collection.md) | see which tools are used and what is probed |
 | [Contributing](contributing.md) | build, test and release |

@@ -1,5 +1,8 @@
 ---
 title: "Collection and scope"
+description: "Which tools collection uses and what network discovery probes"
+icon: "radar"
+weight: 350
 ---
 
 The standalone Go executable does not require Go at runtime. Collection uses these Linux commands when available:
