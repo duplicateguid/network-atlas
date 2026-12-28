@@ -8,10 +8,16 @@ Network Atlas is a native Go CLI and local web dashboard. It collects a point-in
 
 Collection remains manual: there is no scheduler, polling loop, backend mutation API, or embedded fallback snapshot.
 
-![Network Atlas overview with fictional demonstration data](images/network-atlas-overview.png)
+![Network Atlas overview with fictional demonstration data](/images/network-atlas-overview.png)
 
 The screenshots on these pages use entirely fictional hostnames, addresses, hardware, and services.
 
+## What it does
+
+- **One command to collect.** `network-atlas collect` captures interfaces, routes, neighbors, USB and PCI devices, Bluetooth, mDNS services and listening sockets, then publishes a validated `latest.json`.
+- **An interactive map.** The page draws every observed node as a graph, with category filters, text search and device details.
+- **Local and scoped.** Discovery is limited to private, directly connected IPv4 subnets, with host probes only. The server listens on loopback HTTPS and never exposes raw captures.
+- **Runs as a user service.** It can be installed as a systemd user service with rotating logs, a local certificate authority and a hostname URL. It uses no privileged ports, and the daemon never calls `sudo`.
 
 ## Where to go next
 
