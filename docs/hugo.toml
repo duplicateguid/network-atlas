@@ -1,100 +1,35 @@
-# Hugo site for the network-atlas documentation, built on the E25DX theme
-# (https://github.com/dumindu/E25DX), imported as a Hugo module (see go.mod).
-#
-# Theme templates that do not build on current Hugo are overridden in layouts/;
-# see README.md.
-
-baseURL = 'https://duplicateguid.github.io/network-atlas/'
+baseURL = '/'
+locale = 'en-us'
 title = 'network-atlas'
-enableGitInfo = true
-enableRobotsTXT = true
-disableKinds = ['taxonomy', 'term', 'rss']
-defaultContentLanguage = 'en'
+
+# Take the theme's settings for anything this file leaves out. Its README lists
+# them: https://github.com/duplicateguid/arcane-docs
+_merge = "deep"
 
 [module]
-  [module.hugoVersion]
-    extended = false
-    min = '0.172.0'
-  [[module.imports]]
-    path = 'github.com/dumindu/E25DX'
-  # The screenshots stay in docs/images/ for the README; mount them as assets
-  # so pages can use them too. Listing a mount replaces the defaults, so the
-  # standard folders are listed as well.
-  [[module.mounts]]
-    source = 'content'
-    target = 'content'
-  [[module.mounts]]
-    source = 'data'
-    target = 'data'
-  [[module.mounts]]
-    source = 'layouts'
-    target = 'layouts'
-  [[module.mounts]]
-    source = 'static'
-    target = 'static'
-  [[module.mounts]]
-    source = 'assets'
-    target = 'assets'
-  [[module.mounts]]
-    source = 'images'
-    target = 'assets/images'
-
-[languages]
-  [languages.en]
-    label = 'English'
-    locale = 'en-US'
-    contentDir = 'content'
-    title = 'network-atlas'
-    weight = 1
-    [languages.en.params]
-      description = 'A local network inventory and interactive map for Linux'
-
-[markup]
-  [markup.highlight]
-    noClasses = false
-  [markup.goldmark.renderer]
-    unsafe = true
-  [markup.goldmark.parser.attribute]
-    block = true
-    title = true
-  [markup.tableOfContents]
-    startLevel = 2
-    endLevel = 3
-    pre = '<nav id="TableOfContents" aria-label="Table of Contents">'
-    post = '</nav>'
+# Hugo fetches modules without Go's public proxy unless told to use it.
+proxy = "https://proxy.golang.org,direct"
+[[module.imports]]
+path = "udit.ca/arcane-docs"
 
 [params]
-  enableOGXSEO = false
-  # Search: docs:build runs `pagefind --site public` after `hugo build`.
-  enablePageFind = true
-  [params.project]
-    startYear = 2026
-    presentYear = 2026
-    [params.project.repo]
-      main = 'https://github.com/duplicateguid/network-atlas'
-    [params.project.themeColor]
-      light = '#ffffff'
-      dark = '#101010'
-  [params.author]
-    name = 'duplicateguid'
-    url = 'https://github.com/duplicateguid'
-  [params.services]
-    umami = false
+description = "A local network inventory and interactive map for Linux"
 
-[services.googleAnalytics]
-  ID = ''
+[params.footer]
+copyright = "© :YEAR: network-atlas. Built with [**Lotus Docs**](https://github.com/colinwilson/lotusdocs)"
 
-[[menus.main]]
-  identifier = 'home'
-  name = 'Home'
-  pageRef = '/'
-  weight = 1
-  [menus.main.params]
-    icon = 'home'
-[[menus.main]]
-  identifier = 'docs'
-  name = 'Documentation'
-  pageRef = '/docs'
-  weight = 2
-  [menus.main.params]
-    icon = 'menu_book'
+[params.social]
+github = "duplicateguid/network-atlas"
+
+[params.docs]
+title = "network-atlas"
+editPage = true
+repoURL = "https://github.com/duplicateguid/network-atlas"
+repoBranch = "main"
+
+[menu]
+[[menu.primary]]
+name = "Docs"
+url = "docs/"
+identifier = "docs"
+weight = 10
