@@ -9,12 +9,13 @@ import (
 )
 
 type Config struct {
-	DataRoot      string    `yaml:"data_root"`
-	ListenAddress string    `yaml:"listen_address"`
-	ServerPort    int       `yaml:"server_port"`
-	BarePort      int       `yaml:"bare_port,omitempty"`
-	TLS           TLSConfig `yaml:"tls"`
-	AutoUpdate    *bool     `yaml:"auto_update,omitempty"`
+	DataRoot      string     `yaml:"data_root"`
+	ListenAddress string     `yaml:"listen_address"`
+	ServerPort    int        `yaml:"server_port"`
+	BarePort      int        `yaml:"bare_port,omitempty"`
+	TLS           TLSConfig  `yaml:"tls"`
+	AutoUpdate    *bool      `yaml:"auto_update,omitempty"`
+	Scan          ScanConfig `yaml:"scan"`
 }
 
 type TLSConfig struct {
@@ -24,7 +25,7 @@ type TLSConfig struct {
 }
 
 func Default() *Config {
-	return &Config{DataRoot: "network-data", ListenAddress: "127.0.0.1", ServerPort: 8000}
+	return &Config{DataRoot: "network-data", ListenAddress: "127.0.0.1", ServerPort: 8000, Scan: defaultScan()}
 }
 
 func (c *Config) Validate() error {
@@ -46,7 +47,7 @@ func (c *Config) Validate() error {
 	if (c.TLS.CertFile == "") != (c.TLS.KeyFile == "") {
 		return fmt.Errorf("tls cert_file and key_file must be set together")
 	}
-	return nil
+	return c.Scan.Validate()
 }
 
 func (t TLSConfig) ResolveEnabled(isWSL bool) bool {
