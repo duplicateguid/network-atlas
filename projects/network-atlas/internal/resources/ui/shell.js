@@ -1,7 +1,7 @@
 // The frame around the views: masthead, routing, live link and notices.
 
 import * as api from './api.js';
-import { button, el, failure, loading, panel } from './components.js';
+import { button, el, failure, loading, panel, redraw } from './components.js';
 import * as events from './events.js';
 import { ago, clock, now, pad2, setServerTime } from './format.js';
 import { matchRoute, tabs } from './routes.js';
@@ -27,12 +27,15 @@ function notify(message, tone) {
   setTimeout(() => note.remove(), noticeTime);
 }
 
-/** Runs an action of the user and says so when it fails. Resolves with its result, or undefined. */
+/**
+ * Runs an action of the user and says so when it fails, unless it was aborted
+ * because the view was left. Resolves with its result, or undefined.
+ */
 async function attempt(action) {
   try {
     return await action();
   } catch (error) {
-    notify(error.message, 'red');
+    if (error.name !== 'AbortError') notify(error.message, 'red');
     return undefined;
   }
 }
@@ -54,7 +57,7 @@ function linkText() {
 
 function renderTabs() {
   const count = network?.recentChanges;
-  byId('tabs').replaceChildren(...tabs.map((tab) => el('a', {
+  redraw(byId('tabs'), tabs.map((tab) => el('a', {
     class: 'tab', href: tab.href, 'aria-current': tab.id === current?.tab ? 'page' : undefined,
   }, tab.id === 'changes' && count ? `${tab.label} ${pad2(count)}` : tab.label)));
 }

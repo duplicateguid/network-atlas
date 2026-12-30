@@ -19,7 +19,9 @@ const longestRetry = 60_000;
 const handlers = new Map();
 let source = null;
 let retry = firstRetry;
-let missed = false; // events may have been missed since the last fetch
+// Events may have been missed since the last fetch. True from the start: what a
+// view fetched before the stream first opened may already be out of date.
+let missed = true;
 let live = false;
 
 export const isLive = () => live;
