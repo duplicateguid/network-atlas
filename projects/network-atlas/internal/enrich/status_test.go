@@ -129,7 +129,7 @@ func TestNextDevicesOrder(t *testing.T) {
 	for _, device := range nextDevices(devices, known, []string{"out"}) {
 		got = append(got, device.ID)
 	}
-	if want := []string{"failed", "early", "late", "new"}; !slices.Equal(got, want) {
+	if want := []string{"early", "late", "failed", "new"}; !slices.Equal(got, want) {
 		t.Errorf("order = %v, want %v", got, want)
 	}
 }
