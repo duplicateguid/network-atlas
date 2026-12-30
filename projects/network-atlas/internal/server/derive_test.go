@@ -174,17 +174,24 @@ func TestRecentRunsShowTheRunningScan(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var ids []string
-			for _, run := range runs {
-				ids = append(ids, run.ID)
-				if run.ID == running.ID && run.DurationMS != running.DurationMS {
-					t.Errorf("stale progress: %+v", run)
-				}
-			}
-			if !slices.Equal(ids, test.want) {
-				t.Fatalf("runs %v", ids)
-			}
+			assertRuns(t, runs, running, test.want)
 		})
+	}
+}
+
+// assertRuns checks which runs are listed, and that the running one is as it
+// stands now.
+func assertRuns(t *testing.T, runs []model.ScanRun, running model.ScanRun, want []string) {
+	t.Helper()
+	var ids []string
+	for _, run := range runs {
+		ids = append(ids, run.ID)
+		if run.ID == running.ID && run.DurationMS != running.DurationMS {
+			t.Errorf("stale progress: %+v", run)
+		}
+	}
+	if !slices.Equal(ids, want) {
+		t.Fatalf("runs %v", ids)
 	}
 }
 
@@ -238,5 +245,33 @@ func TestRawCaptureBytes(t *testing.T) {
 	}
 	if got := rawCaptureBytes(filepath.Join(root, "missing")); got != 0 {
 		t.Errorf("missing data root = %d", got)
+	}
+}
+
+// The week of sightings is read only when nothing was heard today.
+func TestListenTierLooksBackOnlyWhenTodayIsQuiet(t *testing.T) {
+	data := loadFixture(t)
+	now := data.Devices.Network.GeneratedAt
+	for _, test := range []struct {
+		name    string
+		at      time.Time
+		today   int
+		queries int
+	}{
+		{"heard today", now, 1, 1},
+		{"heard two days ago", now.Add(-48 * time.Hour), 0, 2},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			fake := newFakes(data)
+			fake.store.sightings = []model.Sighting{{Tier: model.TierListen, At: test.at}}
+			h, _ := newTestHandler(t, data, fake)
+			status, err := h.listenTier(t.Context(), now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if status.EventsToday != test.today || !status.LastAt.Equal(test.at) || len(fake.store.heard) != test.queries {
+				t.Errorf("status %+v after %d queries", status, len(fake.store.heard))
+			}
+		})
 	}
 }

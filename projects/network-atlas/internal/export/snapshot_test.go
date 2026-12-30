@@ -25,6 +25,8 @@ type fakeSource struct {
 	states   []model.CollectorState
 	runs     []model.ScanRun
 	failures map[string]error
+	// forgotten are devices that are listed but gone when asked about.
+	forgotten []string
 }
 
 func (s fakeSource) Devices(context.Context) ([]model.Device, error) {
@@ -32,6 +34,9 @@ func (s fakeSource) Devices(context.Context) ([]model.Device, error) {
 }
 
 func (s fakeSource) Evidence(_ context.Context, id string) ([]model.Evidence, error) {
+	if slices.Contains(s.forgotten, id) {
+		return nil, model.ErrNotFound
+	}
 	return s.evidence[id], s.failures["Evidence"]
 }
 
@@ -41,8 +46,17 @@ func (s fakeSource) CollectorStates(context.Context) ([]model.CollectorState, er
 	return s.states, s.failures["CollectorStates"]
 }
 
-func (s fakeSource) ScanRuns(context.Context, model.ScanFilter) ([]model.ScanRun, error) {
-	return s.runs, s.failures["ScanRuns"]
+func (s fakeSource) ScanRuns(_ context.Context, filter model.ScanFilter) ([]model.ScanRun, error) {
+	var result []model.ScanRun
+	for _, run := range s.runs {
+		if (filter.Tier == "" || run.Tier == filter.Tier) && !run.StartedAt.Before(filter.Since) {
+			result = append(result, run)
+		}
+	}
+	if filter.Limit > 0 && len(result) > filter.Limit {
+		result = result[:filter.Limit]
+	}
+	return result, s.failures["ScanRuns"]
 }
 
 // fixtureSource holds the devices and collectors of the API fixture.
@@ -137,6 +151,19 @@ func TestSnapshotNodes(t *testing.T) {
 	if len(host.Services) != 0 {
 		t.Errorf("listening sockets on the host node: %+v", host.Services)
 	}
+	display := node(t, snapshot, "net-d3")
+	if display.Title != "Living Room Display" || display.Kind != "display" || display.Status != statusOnline ||
+		!slices.Equal(display.Addresses.IPv4, []string{"192.168.50.21"}) || display.Evidence[0].SourceFile != "mdns-services.txt" {
+		t.Errorf("network node %+v", display)
+	}
+	encoded, err := json.Marshal(snapshot)
+	if err != nil || strings.Contains(string(encoded), "raw text") {
+		t.Errorf("raw evidence text is exported: %v", err)
+	}
+}
+
+func TestSnapshotLocalNodes(t *testing.T) {
+	snapshot := exported(t, fixtureSource(t))
 	sockets := node(t, snapshot, "svc-jellyfin")
 	if sockets.Category != categoryService || sockets.Address != "TCP 8096" || sockets.StatusLabel != exposureNetwork ||
 		sockets.Facts["Sockets"] != "0.0.0.0:8096" || sockets.Evidence[0].SourceFile != "local-sockets.txt" {
@@ -151,15 +178,6 @@ func TestSnapshotNodes(t *testing.T) {
 	}
 	if chip := node(t, snapshot, "pci-04-00-0"); chip.StatusLabel != "Present" {
 		t.Errorf("internal peripheral %+v", chip)
-	}
-	display := node(t, snapshot, "net-d3")
-	if display.Title != "Living Room Display" || display.Kind != "display" || display.Status != statusOnline ||
-		!slices.Equal(display.Addresses.IPv4, []string{"192.168.50.21"}) || display.Evidence[0].SourceFile != "mdns-services.txt" {
-		t.Errorf("network node %+v", display)
-	}
-	encoded, err := json.Marshal(snapshot)
-	if err != nil || strings.Contains(string(encoded), "raw text") {
-		t.Errorf("raw evidence text is exported: %v", err)
 	}
 }
 
@@ -269,5 +287,41 @@ func TestMappings(t *testing.T) {
 	used := ids{}
 	if first, second := used.take("..."), used.take(""); first != "node" || second != "node-2" {
 		t.Errorf("ids = %q, %q", first, second)
+	}
+}
+
+func TestSnapshotTakesItsTimeFromTheNewestSuccess(t *testing.T) {
+	seen := testNow.Add(-48 * time.Hour)
+	failed := slices.Repeat([]model.ScanRun{{ID: "bad", Status: model.ScanFailed}}, 25)
+	for _, test := range []struct {
+		name string
+		runs []model.ScanRun
+		id   string
+	}{
+		{"a success behind many failures", append(slices.Clone(failed), model.ScanRun{ID: "good", Status: model.ScanOK, FinishedAt: seen}), "good"},
+		{"no success", failed, "20261227-133200"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			source := fakeSource{
+				devices: []model.Device{{ID: "a", LastSeen: seen.Add(-time.Hour)}, {ID: "b", LastSeen: seen}},
+				runs:    test.runs,
+			}
+			snapshot := exported(t, source)
+			if snapshot.SnapshotID != test.id || snapshot.CollectedAt != seen.Format(time.RFC3339) {
+				t.Errorf("header %s %s", snapshot.SnapshotID, snapshot.CollectedAt)
+			}
+		})
+	}
+}
+
+func TestSnapshotSkipsDevicesForgottenWhileExporting(t *testing.T) {
+	source := fakeSource{devices: []model.Device{{ID: "a"}, {ID: "b"}}, forgotten: []string{"a"}}
+	snapshot := exported(t, source)
+	if len(snapshot.Nodes) != 1 || snapshot.Nodes[0].ID != "net-b" {
+		t.Errorf("nodes %+v", snapshot.Nodes)
+	}
+	source.forgotten = []string{"a", "b"}
+	if _, err := Snapshot(t.Context(), source, testNow); !errors.Is(err, ErrEmpty) {
+		t.Errorf("every device forgotten: %v", err)
 	}
 }

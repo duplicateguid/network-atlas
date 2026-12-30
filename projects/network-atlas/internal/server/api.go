@@ -68,12 +68,16 @@ var errorStatuses = []struct {
 	{model.ErrInvalid, http.StatusBadRequest},
 }
 
-// fail answers with an ErrorResponse. The detail of a fault of the server is
-// logged and not sent.
+// fail answers with an ErrorResponse. The model's errors are sent as their own
+// message without what wraps them, and the detail of a fault of the server is
+// logged and not sent. A request that the client gave up on gets no answer.
 func (h *handler) fail(w http.ResponseWriter, r *http.Request, err error) {
+	if r.Context().Err() != nil {
+		return
+	}
 	for _, known := range errorStatuses {
 		if errors.Is(err, known.err) {
-			h.writeJSON(w, r, known.status, model.ErrorResponse{Error: err.Error()})
+			h.writeJSON(w, r, known.status, model.ErrorResponse{Error: known.err.Error()})
 			return
 		}
 	}
