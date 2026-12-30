@@ -50,7 +50,7 @@ type mdnsRecord struct {
 	lines       []string
 }
 
-// MDNS reads the services that `avahi-browse -art` resolved, giving one
+// MDNS reads the services that `avahi-browse -artk` resolved, giving one
 // observation for each.
 func MDNS(text string, c Capture) []model.Observation {
 	var result []model.Observation
