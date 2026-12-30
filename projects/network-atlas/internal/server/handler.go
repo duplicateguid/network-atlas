@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -49,9 +50,13 @@ type handler struct {
 	endStreams context.CancelFunc
 	// streamSlots holds one value for each open event stream.
 	streamSlots chan struct{}
-	// editing is held from an edit until its event is published, so that the
-	// last event about a device holds the last edit.
+	// editing serialises the edit routes, each until its events are published, so
+	// that of two edits the later one is published last. The merger publishes
+	// without it, so the events of a scan may come between or after those of an
+	// edit.
 	editing sync.Mutex
+	// testing is true while a test of the CLI runs.
+	testing atomic.Bool
 }
 
 // Handler serves the dashboard, the health check and the snapshot file in

@@ -130,6 +130,7 @@ func TestBodiesAreRefused(t *testing.T) {
 		{"no body", "", jsonMediaType, errBody},
 		{"not JSON", "{", jsonMediaType, errBody},
 		{"two values", "{}{}", jsonMediaType, errBody},
+		{"null", "null", jsonMediaType, errBody},
 		{"wrong shape", "[]", jsonMediaType, errBody},
 		{"unknown field", `{"fullMac":true}`, jsonMediaType, errBody},
 	} {
@@ -292,4 +293,24 @@ func TestEditsOverTLS(t *testing.T) {
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("status %s", response.Status)
 	}
+}
+
+// A dual stack listener gives an IPv4 client an IPv4-mapped address.
+func TestEditsFromMappedLoopback(t *testing.T) {
+	e := newEditing(t)
+	request := pageRequest(http.MethodPatch, editedPath, `{}`)
+	request.RemoteAddr = "[::ffff:127.0.0.1]:50000"
+	send(t, e.h, request, http.StatusOK)
+}
+
+// A chunked body has no length, and must be JSON too.
+func TestAChunkedBodyMustBeJSON(t *testing.T) {
+	data := loadFixture(t)
+	fake := newFakes(data)
+	h, _ := newTestHandler(t, data, fake)
+	request := pageRequest(http.MethodPatch, editedPath, `{}`)
+	request.ContentLength = -1
+	request.Header.Set(contentTypeHeader, "text/plain")
+	expectError(t, send(t, h, request, errMediaType.status), errMediaType)
+	expectUntouched(t, fake, len(data.Devices.Devices))
 }

@@ -38,11 +38,16 @@ func (h *handler) updateSettings(r *http.Request) (model.Settings, error) {
 	if patch.AI != nil {
 		h.publishAIStatus(ctx)
 	}
-	return settings, h.reload(ctx)
+	if err := h.reload(ctx); err != nil {
+		h.log.Printf("applying the saved settings: %v", err)
+		return model.Settings{}, errNotApplied
+	}
+	return settings, nil
 }
 
 // approveSubnet answers POST /api/subnets. It does not start a scan: the subnet
-// is probed from the next run on, which POST /api/scans can start.
+// is probed from the next run on, which POST /api/scans can start. Each run
+// reads the stored approval, so a failed reload does not fail the request.
 func (h *handler) approveSubnet(r *http.Request) (model.Settings, error) {
 	approval, err := decode[model.SubnetApproval](r)
 	if err != nil {
@@ -57,7 +62,10 @@ func (h *handler) approveSubnet(r *http.Request) (model.Settings, error) {
 	if err != nil {
 		return model.Settings{}, err
 	}
-	return settings, h.reload(ctx)
+	if err := h.reload(ctx); err != nil {
+		h.log.Printf("reloading after approving %s: %v", cidr, err)
+	}
+	return settings, nil
 }
 
 // eligibleSubnet returns the usual spelling of a subnet that may be approved.

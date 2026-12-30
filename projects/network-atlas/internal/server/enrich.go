@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -32,9 +33,12 @@ func awaitCLI(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// models answers GET /api/ai/models?cli=&refresh=. A refresh runs the CLI, so
-// another site may not ask for one.
+// models answers GET /api/ai/models?cli=&refresh=. Listing may run the CLI, so
+// another site may not ask.
 func (h *handler) models(r *http.Request) (model.ModelList, error) {
+	if !fromThisSite(r) {
+		return model.ModelList{}, errOrigin
+	}
 	query := r.URL.Query()
 	refresh := false
 	if value := query.Get("refresh"); value != "" {
@@ -43,12 +47,39 @@ func (h *handler) models(r *http.Request) (model.ModelList, error) {
 			return model.ModelList{}, model.ErrInvalid
 		}
 	}
-	if refresh && fromOtherSite(r) {
-		return model.ModelList{}, errOrigin
+	if refresh {
+		if err := h.allowRefresh(r); err != nil {
+			return model.ModelList{}, err
+		}
 	}
 	list, err := h.backend.CLI.Models(r.Context(), query.Get("cli"), refresh)
 	list.Models = orEmpty(list.Models)
-	return list, err
+	return list, cliError(err)
+}
+
+// allowRefresh refuses to read the models again unless a client on this machine
+// asks and AI is on.
+func (h *handler) allowRefresh(r *http.Request) error {
+	if !fromLoopback(r) {
+		return errRemote
+	}
+	if r.Header.Get(clientHeader) != clientHeaderValue {
+		return errClient
+	}
+	return h.requireAI(r.Context())
+}
+
+// requireAI returns ErrDisabled while AI is off, when nothing may connect
+// outward.
+func (h *handler) requireAI(ctx context.Context) error {
+	settings, err := h.backend.Settings.Settings(ctx)
+	if err != nil {
+		return err
+	}
+	if !settings.AI.Enabled {
+		return model.ErrDisabled
+	}
+	return nil
 }
 
 // enrich answers POST /api/enrich with an AIStatus after starting a request, or
@@ -62,10 +93,31 @@ func (h *handler) enrich(r *http.Request) (any, error) {
 	case model.EnrichRun:
 		return h.enrichNow(r.Context())
 	case model.EnrichTest:
-		return h.backend.CLI.Check(r.Context())
+		return h.testCLI(r.Context())
 	default:
 		return nil, model.ErrInvalid
 	}
+}
+
+// testCLI runs one test of the CLI at a time.
+func (h *handler) testCLI(ctx context.Context) (model.CLICheck, error) {
+	if err := h.requireAI(ctx); err != nil {
+		return model.CLICheck{}, err
+	}
+	if !h.testing.CompareAndSwap(false, true) {
+		return model.CLICheck{}, model.ErrBusy
+	}
+	defer h.testing.Store(false)
+	check, err := h.backend.CLI.Check(ctx)
+	return check, cliError(err)
+}
+
+// cliError says that the CLI took longer than a request may wait for it.
+func cliError(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return errCLITimeout
+	}
+	return err
 }
 
 func (h *handler) enrichNow(ctx context.Context) (model.AIStatus, error) {

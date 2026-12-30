@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"strings"
+	"time"
 
 	"udit.ca/network-atlas/internal/model"
 )
@@ -14,7 +14,6 @@ const (
 	devicePath        = apiPrefix + "devices/{" + deviceIDParameter + "}"
 	suggestionsPath   = apiPrefix + "suggestions"
 	factIDParameter   = "factId"
-	tagSeparator      = ","
 	patchRoute        = http.MethodPatch + " "
 	postRoute         = http.MethodPost + " "
 	deleteRoute       = http.MethodDelete + " "
@@ -48,41 +47,13 @@ func (h *handler) editDevice(r *http.Request) (model.DeviceResponse, error) {
 	ctx, id := r.Context(), r.PathValue(deviceIDParameter)
 	h.editing.Lock()
 	defer h.editing.Unlock()
-	if _, err := h.backend.Store.EditDevice(ctx, id, edit, h.now()); err != nil {
+	at := h.now()
+	if _, err := h.backend.Store.EditDevice(ctx, id, edit, at); err != nil {
 		return model.DeviceResponse{}, err
 	}
 	h.publishDevice(ctx, id)
+	h.publishEdits(ctx, id, at)
 	return h.deviceResponse(ctx, id, h.now())
-}
-
-// cleanEdit trims what the user typed, so that a blank value removes an edit as
-// an empty one does. The tags are stored as one comma separated list, which a
-// tag that is blank or holds a comma would not survive.
-func cleanEdit(edit model.DeviceEdit) (model.DeviceEdit, error) {
-	edit.Name, edit.Type, edit.Note = trimmed(edit.Name), trimmed(edit.Type), trimmed(edit.Note)
-	if edit.Tags == nil {
-		return edit, nil
-	}
-	tags := make([]string, 0, len(*edit.Tags))
-	for _, tag := range *edit.Tags {
-		tag = strings.TrimSpace(tag)
-		if tag == "" || strings.Contains(tag, tagSeparator) {
-			return edit, model.ErrInvalid
-		}
-		if !slices.Contains(tags, tag) {
-			tags = append(tags, tag)
-		}
-	}
-	edit.Tags = &tags
-	return edit, nil
-}
-
-func trimmed[T ~string](value *T) *T {
-	if value == nil {
-		return nil
-	}
-	result := T(strings.TrimSpace(string(*value)))
-	return &result
 }
 
 // forgetDevice answers DELETE /api/devices/{id}. The DeviceRemover publishes
@@ -111,11 +82,13 @@ func (h *handler) decideSuggestion(r *http.Request) (model.DeviceResponse, error
 	ctx, id := r.Context(), r.PathValue(deviceIDParameter)
 	h.editing.Lock()
 	defer h.editing.Unlock()
-	_, err = h.backend.Store.ResolveSuggestion(ctx, id, r.PathValue(factIDParameter), decision.Action, h.now())
+	at := h.now()
+	_, err = h.backend.Store.ResolveSuggestion(ctx, id, r.PathValue(factIDParameter), decision.Action, at)
 	if err != nil {
 		return model.DeviceResponse{}, err
 	}
 	h.publishDevice(ctx, id)
+	h.publishEdits(ctx, id, at)
 	h.publishAIStatus(ctx)
 	return h.deviceResponse(ctx, id, h.now())
 }
@@ -159,6 +132,23 @@ func (h *handler) publishDevice(ctx context.Context, id string) {
 	h.backend.Events.Publish(model.Event{
 		Type: model.EventDeviceChanged, At: h.now(), DeviceID: device.ID, Device: &device,
 	})
+}
+
+// publishEdits reports the history that an edit made at a time recorded, oldest
+// first. Like publishDevice, it does not fail the request.
+func (h *handler) publishEdits(ctx context.Context, id string, at time.Time) {
+	changes, err := h.backend.Store.Changes(context.WithoutCancel(ctx), model.ChangeFilter{
+		DeviceID: id, Kinds: []model.ChangeKind{model.ChangeEdited}, Since: at, Until: at,
+	})
+	if err != nil {
+		h.log.Printf("reading the changes of device %s to publish them: %v", id, err)
+		return
+	}
+	for _, change := range slices.Backward(changes) {
+		h.backend.Events.Publish(model.Event{
+			Type: model.EventChangeRecorded, At: h.now(), DeviceID: id, Change: &change,
+		})
+	}
 }
 
 // publishAIStatus reports the standing of enrichment after an edit changed it.
