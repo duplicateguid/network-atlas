@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 
-import { acceptAll, reviewItem, suggestionsOf } from '../ui/suggestions.js';
+import { acceptAll, listed, replacesSentence, reviewItem, suggestionsOf } from '../ui/suggestions.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -11,6 +11,14 @@ const fact = (id, field, value, confidence = 'high', rationale = 'Why') => ({
 });
 const yours = (field, value = 'Mine') => ({ id: `y-${field}`, field, value, level: 'yours' });
 const device = (facts, rest = {}) => ({ id: 'd1', hostname: 'host.local', facts, ...rest });
+
+test('what would be replaced reads as a sentence, in lower case', () => {
+  const cases = [
+    [['a'], 'a'], [['a', 'b'], 'a and b'], [['a', 'b', 'c'], 'a, b and c'],
+  ];
+  for (const [words, want] of cases) assert.equal(listed(words), want);
+  assert.equal(replacesSentence({ replaces: ['Name', 'Model'] }), 'Replaces your name and model.');
+});
 
 test('only suggested facts with an id count', () => {
   const facts = [fact('f1', 'name', 'A'), fact(undefined, 'model', 'B'), yours('type')];

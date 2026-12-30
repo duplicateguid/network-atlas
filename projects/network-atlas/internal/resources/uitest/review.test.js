@@ -52,7 +52,7 @@ test('a row says what is proposed, with a labelled checkbox', () => {
   assert.match(text, /New anow old-a, \.31Peripheral · Plug\+ smart-homeWhyHigh/);
   assert.match(text, /old-bname unchangedLow/);
   assert.match(text, /old-cname unchanged, \.31.*Medium/);
-  assert.match(text, /New dnow unnamed, \.31.*Replaces your Name and Type\./);
+  assert.match(text, /New dnow unnamed, \.31.*Replaces your name and type\./);
   assert.deepEqual(boxes().map((box) => box.checked), [true, false, true, false]);
   for (const box of boxes()) {
     const label = review.node.querySelectorAll('label').find((node) => node.getAttribute('for') === box.getAttribute('id'));
@@ -101,6 +101,10 @@ test('the strip offers accept all for any suggestion, also with enrichment off',
   let asked = 0;
   const strip = createEnrichmentStrip(() => { asked += 1; });
   const accept = strip.node.querySelectorAll('button')[0];
+  // The button and the link wrap as one, apart from the sentences.
+  const [link] = strip.node.querySelectorAll('a');
+  assert.equal(link.parentNode, accept.parentNode);
+  assert.equal(accept.parentNode.getAttribute('class'), 'row strip-actions');
   const off = { enabled: false, waiting: 0, enriched: 0, suggestionsWaiting: 0, callsToday: 0, dailyLimit: 5 };
   strip.update(off, false);
   assert.deepEqual([strip.node.hidden, accept.hidden], [true, true]);

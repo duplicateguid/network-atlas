@@ -164,6 +164,24 @@ test('the filter and the search are kept in place', async () => {
   again.leave();
 });
 
+test('Esc leaves the search and keeps its text, until the view is left', async () => {
+  const page = await open();
+  const search = page.all('input').find((node) => node.getAttribute('type') === 'search');
+  search.value = 'eero';
+  search.focus();
+  const event = search.dispatch('keydown', { key: 'Escape' });
+  assert.ok(event.defaultPrevented); // or the browser would empty the field
+  assert.deepEqual([document.activeElement, search.value, location.hash], [page.main, 'eero', '']);
+  page.main.dispatch('keydown', { key: 'Escape' });
+  assert.equal(location.hash, '');
+  page.leave();
+  const field = document.createElement('input');
+  document.body.append(field);
+  field.focus();
+  assert.equal(field.dispatch('keydown', { key: 'Escape' }).defaultPrevented, false);
+  assert.equal(document.activeElement, field);
+});
+
 test('coming back restores the scroll position, and marks and focuses the row', async () => {
   const first = await open();
   globalThis.scrollY = 640;

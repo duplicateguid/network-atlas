@@ -82,12 +82,14 @@ export function enrichmentSentences(ai) {
  * offers to accept them all.
  */
 export function createEnrichmentStrip(onAcceptAll) {
-  const text = el('span', { class: 'grow wrap' });
+  const text = el('span', { class: 'strip-text wrap' });
   const progress = running('Enrichment request in progress', violet);
   const acceptAll = button('Accept all AI suggestions', onAcceptAll, { kind: violet, hidden: true });
   const node = panel({ tone: violet, class: 'stack tight', hidden: true },
-    el('div', { class: 'row' }, chip('AI enrichment', violet), text, acceptAll,
-      el('a', { class: 'textlink tone-violet', href: '#/scans' }, 'Settings')),
+    el('div', { class: 'row' }, chip('AI enrichment', violet), text,
+      // Grouped, so that they wrap together and Settings is never left alone.
+      el('span', { class: 'row strip-actions' }, acceptAll,
+        el('a', { class: 'textlink tone-violet', href: '#/scans' }, 'Settings'))),
     progress);
 
   let offered = false;

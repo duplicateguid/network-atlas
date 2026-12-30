@@ -3,6 +3,7 @@
 // changed has a new key and starts again from its default.
 
 import { button, chip, el, panel } from '../../components.js';
+import { replacesSentence } from '../../suggestions.js';
 
 const violet = 'violet';
 const explanation = 'Low-confidence guesses, and any that would replace what you typed, start unticked.';
@@ -14,8 +15,8 @@ function nowText({ name, currentName, unnamed }) {
   return unnamed ? 'now unnamed' : `now ${currentName}`;
 }
 
-function replacesText({ replaces }) {
-  return replaces.length > 0 && el('div', { class: 'tone-amber' }, `Replaces your ${replaces.join(' and ')}.`);
+function replacesText(item) {
+  return item.replaces.length > 0 && el('div', { class: 'tone-amber' }, replacesSentence(item));
 }
 
 function buildRow(item, onTick) {

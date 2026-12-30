@@ -1,6 +1,6 @@
 /* Rules only the devices view uses. */
 .overview{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
-.overview>.scope-panel{flex:1 1 300px;max-width:380px}
+.overview>.scope-panel{flex:1 1 300px;max-width:360px}
 .overview>.stack{flex:2 1 420px;gap:12px}
 @media (max-width:760px){.overview>.scope-panel{max-width:none}}
 
@@ -31,6 +31,8 @@
 .devices tbody tr:hover>*{background:rgba(25,245,207,.1)}
 .devices tbody tr.selected:hover>*{background:rgba(25,245,207,.16)}
 .col-device{width:32%}.col-address{width:15%}.col-state{width:13%}.col-presence{width:18%}.col-services{width:19%}.col-open{width:3%}
+/* In a narrow table that share is too small for an IPv4 address. */
+@media (max-width:980px){.col-device{width:30%}.col-address{width:20%}.col-services{width:16%}}
 .device-name{color:inherit;font-weight:500}
 .device-name:hover{color:#fff}
 .devices tbody td.next{color:var(--aqua);font-size:18px;text-align:right}
@@ -40,6 +42,11 @@
 .enrichment{display:flex;align-items:center;gap:8px;margin-top:4px}
 .enrichment.waiting{opacity:.75}
 .enrichment .running{flex:1;max-width:120px}
+
+/* The AI strip: chip, sentences, then its button and link. */
+.strip-text{flex:1 1 170px;min-width:0}
+.strip-actions{column-gap:8px}
+@media (max-width:760px){.strip-text{flex-basis:240px}}
 
 /* The review of AI suggestions, above the search. */
 .review h2{margin-bottom:4px;color:#e6d4ff}

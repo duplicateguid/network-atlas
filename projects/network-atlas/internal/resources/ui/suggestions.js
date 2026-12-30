@@ -32,6 +32,13 @@ const unique = (values) => [...new Set(values.filter(Boolean))];
 
 const detailText = ({ field, value }) => (field === typeField ? typeLabel(value) : value);
 
+/** "a", "a and b", "a, b and c". */
+export const listed = (words) => [words.slice(0, -1).join(', '), words.at(-1)].filter(Boolean).join(' and ');
+
+/** What of the user's own a review item would replace, as a sentence. */
+export const replacesSentence = ({ replaces }) =>
+  `Replaces your ${listed(replaces.map((label) => label.toLowerCase()))}.`;
+
 /** What there is to review for a device, or null without suggestions. */
 export function reviewItem(device) {
   const facts = suggestionsOf(device).sort((a, b) => orderOf(a) - orderOf(b));
