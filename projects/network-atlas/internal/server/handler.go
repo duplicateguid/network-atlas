@@ -1,0 +1,135 @@
+package server
+
+import (
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	apiPrefix    = "/api/"
+	healthPath   = apiPrefix + "health"
+	snapshotPath = "/network-data/latest.json"
+	latestFile   = "latest.json"
+
+	jsonType          = "application/json; charset=utf-8"
+	contentTypeHeader = "Content-Type"
+)
+
+// The dashboard has no inline script or style, so neither is allowed.
+const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+
+// securityHeaders are set on every response.
+var securityHeaders = map[string]string{
+	"Cache-Control":           "no-store",
+	"X-Content-Type-Options":  "nosniff",
+	"X-Frame-Options":         "DENY",
+	"Referrer-Policy":         "no-referrer",
+	"Content-Security-Policy": contentSecurityPolicy,
+}
+
+type handler struct {
+	version  string
+	dataRoot string
+	backend  *Backend
+	now      func() time.Time
+	log      *log.Logger
+	api      *http.ServeMux
+}
+
+// Handler serves the dashboard, the health check and the snapshot file in
+// dataRoot, without a store behind it.
+func Handler(dataRoot, version string) http.Handler {
+	return newHandler(Options{DataRoot: dataRoot, Version: version})
+}
+
+// NewHandler serves what options describe. Without a Backend the /api routes
+// other than the health check are absent, and the snapshot is read from the
+// data root.
+func NewHandler(options Options) http.Handler { return newHandler(options) }
+
+func newHandler(options Options) *handler {
+	out := options.Log
+	if out == nil {
+		out = io.Discard
+	}
+	h := &handler{
+		version: options.Version, dataRoot: options.DataRoot, backend: options.Backend,
+		now: time.Now, log: log.New(out, "", log.LstdFlags),
+	}
+	h.api = h.apiRoutes()
+	return h
+}
+
+// ServeHTTP hands /api to the router and everything else to the files. Routes
+// get the server's own ResponseWriter, so one that streams can lift the write
+// timeout with http.NewResponseController(w).SetWriteDeadline.
+func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	for name, value := range securityHeaders {
+		w.Header().Set(name, value)
+	}
+	if strings.HasPrefix(r.URL.Path, apiPrefix) {
+		h.serveAPI(w, r)
+		return
+	}
+	h.serveFile(w, r)
+}
+
+// serveFile answers for the snapshot and the dashboard, which are read only.
+func (h *handler) serveFile(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if r.URL.Path == snapshotPath {
+		h.serveSnapshot(w, r)
+		return
+	}
+	content, contentType, found := dashboardFile(r.URL.Path)
+	if !found {
+		http.NotFound(w, r)
+		return
+	}
+	write(w, r, http.StatusOK, contentType, content)
+}
+
+// serveStoredSnapshot serves the snapshot file that the collector published.
+func (h *handler) serveStoredSnapshot(w http.ResponseWriter, r *http.Request) {
+	content, err := os.ReadFile(filepath.Join(h.dataRoot, latestFile))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	write(w, r, http.StatusOK, jsonType, content)
+}
+
+func (h *handler) health(w http.ResponseWriter, r *http.Request) {
+	h.writeJSON(w, r, http.StatusOK, map[string]string{"status": "ok", "service": "network-atlas", "version": h.version})
+}
+
+// write sends a whole response. A HEAD request gets the headers only.
+func write(w http.ResponseWriter, r *http.Request, status int, contentType string, content []byte) {
+	w.Header().Set(contentTypeHeader, contentType)
+	w.Header().Set("Content-Length", strconv.Itoa(len(content)))
+	w.WriteHeader(status)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(content)
+	}
+}
+
+func (h *handler) writeJSON(w http.ResponseWriter, r *http.Request, status int, value any) {
+	content, err := json.Marshal(value)
+	if err != nil {
+		h.log.Printf("%s %s: encoding the answer: %v", r.Method, r.URL.Path, err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	write(w, r, status, jsonType, append(content, '\n'))
+}
