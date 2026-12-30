@@ -19,6 +19,13 @@ type Update struct {
 	// Evidence is keyed by device ID and replaces the earlier evidence of the
 	// same source.
 	Evidence map[string][]Evidence
+	// Merged maps the ID of a device to the ID that survives it, as when a
+	// device without a MAC is later matched to one. Apply moves the old
+	// device's sightings, changes, evidence, yours and suggested facts, Known
+	// and enrichment state to the survivor, which wins where both have one, and
+	// deletes the old device. The survivor is in Devices. Whoever publishes the
+	// events sends device-removed for the old ID.
+	Merged map[string]string
 }
 
 // ChangeFilter selects changes. A zero field selects everything.
@@ -68,7 +75,8 @@ type DeviceStore interface {
 	// their IDs. Discovery calls it from one goroutine at a time.
 	Apply(ctx context.Context, update Update) ([]Change, error)
 	// EditDevice stores an edit as facts at LevelYours and records a
-	// ChangeEdited for each field that changed.
+	// ChangeEdited for each field that changed. Known is not a fact, and
+	// setting it records no change.
 	EditDevice(ctx context.Context, id string, edit DeviceEdit, at time.Time) (Device, error)
 	// DeleteDevice forgets a device, its facts and sightings. Its changes stay.
 	DeleteDevice(ctx context.Context, id string) error
@@ -101,7 +109,7 @@ type ScanStore interface {
 // EnrichmentStore keeps suggestions and the enrichment state.
 type EnrichmentStore interface {
 	// AddSuggestions stores facts at LevelSuggested, replacing the device's
-	// earlier suggestion for the same field.
+	// earlier suggestion for the same field. A new value gets a new fact ID.
 	AddSuggestions(ctx context.Context, deviceID string, facts []Fact) error
 	// ResolveSuggestion removes a suggestion. Accepting it first stores its
 	// value at LevelYours and records a ChangeEdited.

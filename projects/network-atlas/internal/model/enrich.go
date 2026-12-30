@@ -28,7 +28,9 @@ type Enrichment struct {
 	Error        string
 }
 
-// AIRun is one call to the agent CLI. The daily limit counts them.
+// AIRun is one request to the agent CLI. The daily limit counts the calls of
+// all of today's runs, by local calendar day. A test of the CLI through
+// AgentCLI.Check is not a run and does not count.
 type AIRun struct {
 	ID         string
 	SentAt     time.Time
@@ -36,7 +38,10 @@ type AIRun struct {
 	CLI        string
 	Model      string
 	DeviceIDs  []string
-	Error      string
+	// Calls is how many times the CLI was called, counting a retry. A running
+	// request counts as one.
+	Calls int
+	Error string
 }
 
 // NamedValue is a value with the source it came from, as sent to a model.
@@ -46,12 +51,22 @@ type NamedValue struct {
 }
 
 // EnrichDevice is everything about one device that may leave the machine.
+//
+// It is built from the stated and derived facts and the services, never from
+// the resolved fields of Device, which may hold what the user typed. Facts at
+// LevelYours (so notes and tags), Fact.Detail and Evidence are never included.
+// Services holds Service.Name only, never Instance, Process or Binds. Every
+// string has MAC addresses removed, whether colon separated, hyphen separated
+// or 12 bare hex digits, unless AISend.FullMAC is set, and always has the local
+// username removed. AISend.Names covers Vendor and Names, AISend.Services
+// covers Services and Probes, and AISend.FullMAC covers MAC.
 type EnrichDevice struct {
 	// Key is opaque and only matches the answer to the device.
 	Key        string `json:"key"`
 	Vendor     string `json:"vendor,omitempty"`
 	PrivateMAC bool   `json:"privateMac"`
-	MACPrefix  string `json:"macPrefix,omitempty"`
+	// MACPrefix is the vendor part of the MAC, and empty for a private one.
+	MACPrefix string `json:"macPrefix,omitempty"`
 	// MAC is filled only when the user allows the full address to be sent.
 	MAC      string       `json:"mac,omitempty"`
 	Names    []NamedValue `json:"names"`
@@ -89,6 +104,9 @@ type EnrichResult struct {
 	CLI     string                  `json:"cli"`
 	Model   string                  `json:"model"`
 	Answers map[string]EnrichAnswer `json:"answers"`
+	// Calls is how many times the CLI was called, counting a retry. It is set
+	// when Enrich returns an error too.
+	Calls int `json:"calls"`
 }
 
 // CLICheck is the outcome of testing the agent CLI.
@@ -140,17 +158,23 @@ type AIBatch struct {
 
 // AIStatus is the standing of enrichment for the devices and scans views.
 type AIStatus struct {
-	Enabled            bool      `json:"enabled"`
-	CLI                CLIInfo   `json:"cli"`
-	Analysing          *AIBatch  `json:"analysing,omitempty"`
-	Waiting            int       `json:"waiting"` // devices queued
-	Enriched           int       `json:"enriched"`
-	SuggestionsWaiting int       `json:"suggestionsWaiting"`
-	CallsToday         int       `json:"callsToday"`
-	DailyLimit         int       `json:"dailyLimit"`
-	LastRunAt          time.Time `json:"lastRunAt,omitzero"`
-	LastRunDevices     int       `json:"lastRunDevices"`
-	LastError          string    `json:"lastError,omitempty"`
+	Enabled bool `json:"enabled"`
+	// CLI is filled by the server from AgentCLI. An ai-status event leaves it
+	// out, and a client keeps the one it has.
+	CLI                *CLIInfo `json:"cli,omitempty"`
+	Analysing          *AIBatch `json:"analysing,omitempty"`
+	Waiting            int      `json:"waiting"` // devices queued
+	Enriched           int      `json:"enriched"`
+	SuggestionsWaiting int      `json:"suggestionsWaiting"`
+	// CallsToday is the sum of AIRun.Calls for today.
+	CallsToday int `json:"callsToday"`
+	// DailyLimit of zero allows no calls; there is no unlimited value. A run
+	// starts only while CallsToday is below it, so a retry may pass it by one.
+	DailyLimit int `json:"dailyLimit"`
+	// LastRunAt is when the last finished request was sent.
+	LastRunAt      time.Time `json:"lastRunAt,omitzero"`
+	LastRunDevices int       `json:"lastRunDevices"`
+	LastError      string    `json:"lastError,omitempty"`
 	// Preview is the next request, sent with the scans view only.
 	Preview *EnrichRequest `json:"preview,omitempty"`
 }

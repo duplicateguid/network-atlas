@@ -23,10 +23,13 @@ type apiFixture struct {
 	Collectors CollectorsResponse `json:"collectors"` // GET /api/collectors
 	Settings   Settings           `json:"settings"`   // GET, PATCH /api/settings
 	Models     ModelList          `json:"models"`     // GET /api/ai/models
-	Events     []Event            `json:"events"`     // GET /api/events
-	Requests   apiRequests        `json:"requests"`
-	Cleared    ClearedSuggestions `json:"cleared"` // DELETE /api/suggestions
-	Error      ErrorResponse      `json:"error"`
+	// FallbackModels is that route's answer when no list could ever be read.
+	FallbackModels ModelList          `json:"fallbackModels"`
+	Check          CLICheck           `json:"check"`  // POST /api/enrich, action "test"
+	Events         []Event            `json:"events"` // GET /api/events
+	Requests       apiRequests        `json:"requests"`
+	Cleared        ClearedSuggestions `json:"cleared"` // DELETE /api/suggestions
+	Error          ErrorResponse      `json:"error"`
 }
 
 type apiRequests struct {
@@ -164,6 +167,16 @@ func (u fieldUse) visit(value reflect.Value) {
 	}
 }
 
+// isSet reports whether a field holds something. An empty list does not count.
+func isSet(value reflect.Value) bool {
+	switch value.Kind() {
+	case reflect.Slice, reflect.Map:
+		return value.Len() > 0
+	default:
+		return !value.IsZero()
+	}
+}
+
 func (u fieldUse) visitStruct(value reflect.Value) {
 	if value.Type() == reflect.TypeFor[time.Time]() {
 		return
@@ -176,7 +189,7 @@ func (u fieldUse) visitStruct(value reflect.Value) {
 		}
 		if !field.Anonymous {
 			key := value.Type().Name() + "." + name
-			u[key] = u[key] || !value.Field(index).IsZero()
+			u[key] = u[key] || isSet(value.Field(index))
 		}
 		u.visit(value.Field(index))
 	}
@@ -251,6 +264,24 @@ func TestFixtureCountsMatchDevices(t *testing.T) {
 	}
 }
 
+// beats reports whether a fact is preferred to another of the same level.
+func beats(fact, other Fact) bool {
+	if other.Value == "" || !fact.ObservedAt.Equal(other.ObservedAt) {
+		return other.Value == "" || fact.ObservedAt.After(other.ObservedAt)
+	}
+	if rank, otherRank := sourceRank(fact.Source), sourceRank(other.Source); rank != otherRank {
+		return rank < otherRank
+	}
+	return fact.Port < other.Port
+}
+
+func sourceRank(source string) int {
+	if index := slices.Index(SourcePrecedence, source); index >= 0 {
+		return index
+	}
+	return len(SourcePrecedence)
+}
+
 // winner returns the value that LevelPrecedence picks for a field.
 func winner(facts []Fact, field Field) string {
 	for _, level := range LevelPrecedence {
@@ -259,7 +290,7 @@ func winner(facts []Fact, field Field) string {
 		}
 		var best Fact
 		for _, fact := range facts {
-			if fact.Field == field && fact.Level == level && !fact.ObservedAt.Before(best.ObservedAt) {
+			if fact.Field == field && fact.Level == level && beats(fact, best) {
 				best = fact
 			}
 		}

@@ -14,9 +14,21 @@ const (
 )
 
 // LevelPrecedence lists the levels, strongest first. Between two facts for one
-// field the stronger level wins, and within a level the later ObservedAt.
-// Suggested facts never fill a resolved field of Device; they are only offered.
+// field the stronger level wins, within a level the later ObservedAt, at equal
+// times the source earlier in SourcePrecedence, and for one source the lower
+// port. Suggested facts never fill a resolved field of Device; they are only offered.
 var LevelPrecedence = []Level{LevelYours, LevelStated, LevelDerived, LevelSuggested}
+
+// SourcePrecedence lists the sources, strongest first, to break a tie between
+// facts of one level observed at the same time. A source not listed ranks last.
+var SourcePrecedence = []string{
+	SourceUser,
+	SourceMDNS, SourceUPnP, SourceNetBIOS, SourceLLMNR, SourceDNS, SourceBanner,
+	SourceMetadata, SourceIP, SourceSockets, SourceBluetooth, SourceUSB, SourcePCI,
+	SourceNeighbour, SourceNmap,
+	SourceRules, SourceMACPrefix,
+	SourceAI,
+}
 
 // Field names what a fact is about.
 type Field string
@@ -69,7 +81,9 @@ const (
 // has at most one fact for each combination of field, source, level and port.
 type Fact struct {
 	// ID is assigned by the Store and stays the same while the combination of
-	// field, source, level and port does.
+	// field, source, level and port does. A suggested fact also gets a new ID
+	// when its value changes, so that accepting an ID can only store the value
+	// that the user saw.
 	ID         string    `json:"id,omitempty"`
 	Field      Field     `json:"field"`
 	Value      string    `json:"value"`
@@ -145,10 +159,14 @@ const (
 // LevelPrecedence. The Store fills them, Known and Enrichment when it reads a
 // device, and ignores them in Apply.
 type Device struct {
+	// ID is assigned by whoever builds the Update (internal/identity) before
+	// Apply. It is random, not derived from the MAC.
 	ID  string `json:"id"`
 	MAC string `json:"mac,omitempty"`
 	// PrivateMAC marks a locally administered address, which may change.
-	PrivateMAC  bool `json:"privateMac"`
+	PrivateMAC bool `json:"privateMac"`
+	// ThisMachine marks the one device that every observation of this machine
+	// folds into. Its MAC is that of the primary interface, Host.Interface.
 	ThisMachine bool `json:"thisMachine"`
 	Gateway     bool `json:"gateway"`
 
@@ -179,7 +197,13 @@ type Device struct {
 	Enrichment EnrichmentStatus `json:"enrichment,omitempty"`
 
 	// MissedSweeps and EvidenceHash are stored and not sent to clients.
-	MissedSweeps int    `json:"-"`
+	MissedSweeps int `json:"-"`
+	// EvidenceHash is a hash over the distinct Service.Name values and the
+	// field, port and value of the stated and derived facts for FieldName,
+	// FieldHostname, FieldVendor, FieldModel, FieldPrivateMAC, FieldUPnPType,
+	// FieldSSHBanner, FieldHTTPTitle, FieldHTTPServer and FieldTLSSubject,
+	// each sorted. Nothing else is hashed: not FieldLatency, FieldNeighbour,
+	// any time, or the yours and suggested facts.
 	EvidenceHash string `json:"-"`
 }
 
@@ -220,6 +244,7 @@ type Service struct {
 	// Instance is the name an mDNS announcement gave itself. Label is what to
 	// show, filled by a Classifier.
 	Instance string `json:"instance,omitempty"`
+	// Label falls back to Name when no rule gives a better one.
 	Label    string `json:"label"`
 	Protocol string `json:"protocol,omitempty"` // "tcp" or "udp"
 	Port     int    `json:"port,omitempty"`     // zero when there is none
@@ -252,22 +277,27 @@ type Peripheral struct {
 	Subtitle string             `json:"subtitle,omitempty"`
 	Location string             `json:"location,omitempty"`
 	// Facts are display pairs, such as "USB ID".
-	Facts      map[string]string `json:"facts,omitempty"`
-	Source     string            `json:"source"`
-	SourceFile string            `json:"sourceFile,omitempty"`
+	Facts  map[string]string `json:"facts,omitempty"`
+	Source string            `json:"source"`
+	// SourceFile may be empty; the snapshot export then substitutes one.
+	SourceFile string `json:"sourceFile,omitempty"`
 }
 
 // Evidence is the raw text behind what is known about a device. The Store keeps
-// the latest for each device and source.
+// the latest for each device and source. It never holds metadata.txt, which
+// contains the local username.
 type Evidence struct {
-	Source     string    `json:"source"`
+	Source string `json:"source"`
+	// SourceFile may be empty; the snapshot export then substitutes one.
 	SourceFile string    `json:"sourceFile,omitempty"`
 	Tier       Tier      `json:"tier"`
 	ObservedAt time.Time `json:"observedAt"`
 	Text       string    `json:"text"`
 }
 
-// Sighting records that a source noticed a device at a time.
+// Sighting records that a source noticed a device at a time. A device has at
+// most one for each At, Tier, Source and Address, so that importing a run again
+// adds none.
 type Sighting struct {
 	DeviceID string    `json:"deviceId"`
 	At       time.Time `json:"at"`

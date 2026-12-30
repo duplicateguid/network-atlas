@@ -7,8 +7,8 @@ type ScheduleSettings struct {
 	ApprovedSubnets      []string `json:"approvedSubnets"`
 }
 
-// AISend chooses what an enrichment request carries. Raw captures and usernames
-// are never sent.
+// AISend chooses what an enrichment request carries. EnrichDevice says which
+// fields each switch covers. Raw captures and usernames are never sent.
 type AISend struct {
 	Names    bool `json:"names"`
 	Services bool `json:"services"`
@@ -20,7 +20,7 @@ type AISettings struct {
 	Enabled    bool   `json:"enabled"`
 	CLI        string `json:"cli"`
 	Model      string `json:"model"`
-	DailyLimit int    `json:"dailyLimit"`
+	DailyLimit int    `json:"dailyLimit"` // see AIStatus.DailyLimit; negative is invalid
 	Send       AISend `json:"send"`
 }
 
