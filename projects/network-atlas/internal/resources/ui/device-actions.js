@@ -7,6 +7,9 @@ import * as api from './api.js';
 import { displayName } from './device-info.js';
 import { askText } from './dialog.js';
 
+/** The most characters the server takes for a name, a type or a tag. */
+export const labelLimit = 100;
+
 export async function saveEdit(context, id, change) {
   const response = await context.attempt(() => api.editDevice(id, change));
   if (response) context.setNetwork(response.network);
@@ -18,6 +21,7 @@ export async function renameDevice(context, device, ask = askText) {
   const current = device.name ?? '';
   const name = await ask({
     title: 'Rename', label: 'Name', value: current, placeholder: displayName({ ...device, name: '' }),
+    maxLength: labelLimit,
     hint: 'Your name wins over anything discovered. Leave it empty to show the discovered name again.',
   });
   if (name === null || name === current) return undefined;

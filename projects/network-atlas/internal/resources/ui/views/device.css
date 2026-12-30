@@ -1,1 +1,39 @@
-/* Rules only the device view uses. */
+/* Rules only the device view uses. .history-line is in devices.css. */
+.device-title{flex:0 1 auto;min-width:0;letter-spacing:.12em}
+.device-actions{margin-left:auto}
+.device-tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.device-tile{padding:12px 14px}
+.tag-remove{margin-left:6px;padding:2px 4px;letter-spacing:0;color:var(--dim)}
+.tone-yours{color:#c9d8ff}
+.flush{margin:0}
+.device-view [tabindex="-1"]:focus{outline:0}
+
+.device-facts,.device-services{min-width:620px;table-layout:fixed}
+.device-facts th:nth-child(1){width:16%}
+.device-facts th:nth-child(2){width:27%}
+.device-facts th:nth-child(3){width:30%}
+.device-services th:nth-child(1){width:36%}
+.device-services th:nth-child(2){width:16%}
+.device-services th:nth-child(4){width:18%}
+.device-facts .overruled td{color:var(--dim)}
+.device-facts .overruled td:nth-child(2){text-decoration:line-through}
+.fact-decision{margin:8px 0 4px}
+.fact-decision .btn{padding:0 12px}
+
+.device-evidence{max-height:420px}
+
+.heat{display:flex;gap:2px}
+.heat-day{flex:1 1 0;display:flex;flex-direction:column;gap:2px;min-width:0}
+.heat-day:first-child{justify-content:flex-end}
+.heat-day i{height:14px;background:var(--track)}
+.heat-day .seen{background:var(--aqua-mid)}
+.heat-day .before{background:none;box-shadow:inset 0 0 0 1px var(--track)}
+
+/* The side has wrapped below the tables: use the width. */
+@media (max-width:1015px){
+  .device-view .side{max-width:none}
+}
+@media (max-width:700px){
+  .device-title{font-size:28px}
+  .device-actions{margin-left:0}
+}
