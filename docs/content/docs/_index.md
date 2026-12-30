@@ -9,7 +9,7 @@ The local network, at a glance.
 
 Network Atlas is a native Go CLI and local web dashboard. It collects a point-in-time inventory of the current Linux machine, its private local network, attached USB and PCI hardware, advertised network services, and selected listening sockets. The embedded HTML page presents the resulting JSON as an interactive graph.
 
-Collection remains manual: there is no scheduler, polling loop, backend mutation API, or embedded fallback snapshot.
+While it runs, the server listens for devices and scans on a schedule, keeping what it finds in a local database. It probes only the subnets that you approve.
 
 ![Network Atlas overview with fictional demonstration data](/images/network-atlas-overview.png)
 
