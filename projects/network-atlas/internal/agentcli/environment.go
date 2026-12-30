@@ -13,8 +13,10 @@ import (
 
 // divertingPrefixes start the names of whole families of such variables.
 var divertingPrefixes = []string{
+	"ANT_", // undocumented; telemetry export
 	"CLAUDE_CODE_OTEL_",
-	"CLAUDE_CODE_USE_", // Bedrock, Vertex, Foundry and other providers
+	"CLAUDE_CODE_USE_",    // Bedrock, Vertex, Foundry and other providers
+	"CLAUDE_LOCAL_OAUTH_", // undocumented; other hosts to sign in to
 	"COPILOT_EVENTS_LOG_",
 	"COPILOT_OTEL_",
 	"COPILOT_PROVIDERS_",
@@ -30,6 +32,9 @@ var divertingNames = []string{
 	"CLAUDE_CODE_CLIENT_DATA_URL",  // undocumented
 	"CLAUDE_CODE_CUSTOM_OAUTH_URL", // undocumented
 	"CLAUDE_CODE_HOST_CREDS_FILE",  // undocumented; the file can name an endpoint
+	"CLAUDE_CODE_REMOTE_SDK_URL",   // undocumented
+	"USE_LOCAL_OAUTH",              // undocumented
+	"USE_STAGING_OAUTH",            // undocumented
 
 	// What claude records or exports.
 	"BETA_TRACING_ENDPOINT",
@@ -38,35 +43,54 @@ var divertingNames = []string{
 	"CLAUDE_CODE_ENABLE_TELEMETRY",
 	"CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
 	"CLAUDE_CODE_FORCE_SESSION_PERSISTENCE",
+	"CLAUDE_CODE_PERFETTO_TRACE",         // undocumented
+	"CLAUDE_CODE_REMOTE_RAW_EVENTS_FILE", // undocumented
+	"CLAUDE_CODE_SESSION_LOG",            // undocumented
+	"CLAUDE_CODE_TEE_SDK_STDOUT",         // undocumented
+	"CLAUDE_CODE_TERMINAL_RECORDING",     // undocumented
+	"CLAUDE_DEBUG",                       // undocumented
+	"CLAUDE_PTY_RECORD",                  // undocumented
 	"DEBUG",
+	"DEBUG_CLAUDE_AGENT_SDK", // undocumented
+	"DEBUG_SDK",              // undocumented
 	"ENABLE_BETA_TRACING_DETAILED",
 	"ENABLE_ENHANCED_TELEMETRY_BETA",
 
 	// Where copilot sends its requests.
 	"AZURE_OPENAI_API_ENDPOINT",    // undocumented
+	"COPILOT_AGENT_CALLBACK_URL",   // undocumented
+	"COPILOT_AGENT_EVENT_URL",      // undocumented
 	"COPILOT_API_URL",              // undocumented
 	"COPILOT_DEBUG_GITHUB_API_URL", // undocumented
 	"COPILOT_ENABLE_ALT_PROVIDERS", // undocumented
 	"COPILOT_GH_HOST",
-	"COPILOT_MC_BASE_URL", // undocumented
+	"COPILOT_LOKI_BASE_URL", // undocumented
+	"COPILOT_MC_BASE_URL",   // undocumented
 	"GH_HOST",
 	"GITHUB_API_URL",  // undocumented
 	"OPENAI_BASE_URL", // undocumented
 
 	// What copilot records or exports.
-	"COPILOT_CAFE_METRICS_URL", // undocumented
+	"COPILOT_AGENT_ONLINE_EVALUATION_OUTPUT_FILE", // undocumented
+	"COPILOT_CAFE_METRICS_URL",                    // undocumented
+	"COPILOT_CAPTURE_REQUEST_MESSAGES",            // undocumented
+	"COPILOT_CAPTURE_REQUEST_SETTINGS_ONLY",       // undocumented
 	"COPILOT_INSTALLATION_TELEMETRY",
 	"COPILOT_PROCESS_LOG_FILE", // undocumented
 	"COPILOT_SDK_FILE_LOG_PATH",
 	"CPD_SAVE_TRAJECTORY_OUTPUT", // undocumented
 }
 
+// baseURLOwners start the names of the variables that hold another base URL, of
+// an API of Anthropic or of a provider among others.
+var baseURLOwners = []string{"ANTHROPIC_", "CLAUDE_"}
+
 // diverts reports whether a variable is one that no CLI gets.
 func diverts(name string) bool {
+	starts := func(prefix string) bool { return strings.HasPrefix(name, prefix) }
 	return slices.Contains(divertingNames, name) ||
-		slices.ContainsFunc(divertingPrefixes, func(prefix string) bool { return strings.HasPrefix(name, prefix) }) ||
-		// The API of Anthropic and that of each provider has one of these.
-		strings.HasPrefix(name, "ANTHROPIC_") && strings.HasSuffix(name, "_BASE_URL")
+		slices.ContainsFunc(divertingPrefixes, starts) ||
+		strings.HasSuffix(name, "_BASE_URL") && slices.ContainsFunc(baseURLOwners, starts)
 }
 
 // environmentChanges are the variables a CLI is started with, with an empty
