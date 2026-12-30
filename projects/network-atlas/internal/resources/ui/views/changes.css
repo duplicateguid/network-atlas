@@ -1,1 +1,34 @@
 /* Rules only the changes view uses. */
+.changes-view [tabindex="-1"]:focus{outline:0}
+.changes-view .change:focus-visible,.changes-view .attention-item:focus-visible{outline:2px solid var(--aqua)}
+
+.comparison{padding:12px 16px}
+.moment{color:var(--text)}
+.comparison-result{margin-left:auto}
+
+.change-day h2{font-size:12px;font-weight:500;color:var(--dim)}
+.change-list,.attention{margin:0;padding:0;list-style:none}
+.change{display:grid;grid-template-columns:48px 136px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:14px 16px;border-bottom:1px solid var(--track)}
+.change:last-child{border-bottom:0}
+.change-actions{justify-content:flex-end}
+.change-actions a{padding:8px 0}
+
+.attention{display:flex;flex-direction:column;gap:14px}
+.attention-item{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.attention-item a{font-weight:600}
+
+.online{display:block;width:100%;height:72px;border-bottom:1px solid var(--track)}
+.online-target{fill:transparent}
+.online-count{fill:var(--aqua-mid)}
+.online-bar:hover .online-count{fill:var(--aqua)}
+
+/* The side has wrapped below the feed: use the width. */
+@media (max-width:1015px){
+  .changes-view .side{max-width:none}
+}
+@media (max-width:700px){
+  .change{grid-template-columns:48px minmax(0,1fr);padding:14px 4px}
+  .change-text,.change-actions{grid-column:2}
+  .change-actions{justify-content:flex-start}
+  .comparison-result{margin-left:0}
+}
