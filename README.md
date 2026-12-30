@@ -85,7 +85,7 @@ network-atlas update
 - `import` adds earlier raw runs to the store, the oldest first, so that devices keep when they were first seen. Without `RUN` it takes every complete run in the data directory that `collect` or the service did not make. It sends nothing to the network, and a run is imported once.
 - `validate` checks the snapshot version, required fields, node categories, statuses, unique IDs, facts, services, and evidence.
 - `schema` prints the packaged JSON Schema.
-- `serve` runs in the foreground. It listens for devices, scans on schedule and serves only the dashboard (`/`, `/network-map.html` and its files under `/ui/`), `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed. Only one `serve` or daemon can use a data directory at a time.
+- `serve` runs in the foreground. It listens for devices, scans on schedule and serves only the dashboard (`/`, `/network-map.html` and its files under `/ui/`), `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed. Only one `serve` or daemon can use a data directory at a time. The inventory, once a day by default, reads the service banners (ports 22, 80, 443, 8080 and 8443) of the online devices on approved networks; a sweep does not.
 - `tls status` shows configuration and certificate expiry, `trust` performs interactive CA trust setup, `regenerate` replaces the CA and server certificate, and `export-ca [PATH]` writes the CA to a file or standard output.
 
 `--output-root` defaults to `data_root` of the configuration. The raw captures of a run are deleted after 7 days. Runs made by earlier releases are not marked as such and are kept until you delete them.

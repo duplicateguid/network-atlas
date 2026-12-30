@@ -29,12 +29,13 @@ var probeLabels = map[string]string{
 }
 
 // networkProbers are what asks devices about themselves in a tier. What is
-// slow to change is asked for by the inventory.
+// slow to change is asked for by the inventory, so that the ports whose banners
+// are read are connected to once a day rather than at every sweep.
 func networkProbers(tier model.Tier) []model.Prober {
 	if tier == model.TierSweep {
-		return []model.Prober{probe.NewUPnP(tier), probe.NewBanners(tier)}
+		return []model.Prober{probe.NewUPnP(tier)}
 	}
-	return []model.Prober{probe.NewNames(tier)}
+	return []model.Prober{probe.NewNames(tier), probe.NewBanners(tier)}
 }
 
 // probed is how one prober fared.
