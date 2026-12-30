@@ -73,6 +73,29 @@ func TestEditRecordsOnlyWhatChanged(t *testing.T) {
 	}
 }
 
+func TestEditDeviceModel(t *testing.T) {
+	s := openTest(t)
+	applyDevices(t, s, router(stated(model.FieldModel, "Pro 6")))
+	for _, test := range []struct {
+		name, typed, want string
+		facts             int
+	}{
+		{"set", " Pro 7 ", "Pro 7", 2},
+		{"cleared", "", "Pro 6", 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := s.EditDevice(t.Context(), routerID, model.DeviceEdit{Model: &test.typed}, testNow)
+			must(t, err)
+			if got.Model != test.want || len(got.Facts) != test.facts {
+				t.Errorf("device = %+v", got)
+			}
+			if change := read(t, s.Changes, model.ChangeFilter{})[0]; change.Field != model.FieldModel || change.To != test.want {
+				t.Errorf("change = %+v", change)
+			}
+		})
+	}
+}
+
 func TestEditDeviceFails(t *testing.T) {
 	s := openTest(t)
 	applyDevices(t, s, router())

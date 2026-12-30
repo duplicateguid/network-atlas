@@ -1856,6 +1856,9 @@
                 "value": "model: LG webOS TV",
                 "source": "mdns"
               }
+            ],
+            "rejectedNames": [
+              "Meeting Room TV"
             ]
           },
           {
@@ -2218,6 +2221,7 @@
     "patchDevice": {
       "name": "Study Desktop",
       "type": "computer",
+      "model": "NUC 13 Pro",
       "tags": [
         "office"
       ],

@@ -50,6 +50,9 @@ func (s *fakeStore) EditDevice(_ context.Context, id string, edit model.DeviceEd
 		if edit.Type != nil {
 			device.Type = *edit.Type
 		}
+		if edit.Model != nil {
+			device.Model = *edit.Model
+		}
 		if edit.Tags != nil {
 			device.Tags = *edit.Tags
 		}

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -11,6 +12,9 @@ import (
 
 	"udit.ca/network-atlas/internal/model"
 )
+
+// currentSchema is the user_version of a database that this program has opened.
+const currentSchema = 2
 
 // rebuildDevices replaces the devices table the way SQLite asks for: a new one,
 // a copy, a drop and a rename.
@@ -71,7 +75,7 @@ func TestMigrateRebuildingATableKeepsTheRowsThatReferToIt(t *testing.T) {
 			t.Fatalf("the fixture has no rows in %s", table)
 		}
 	}
-	must(t, migrate(t.Context(), s.writer, migrationsOf(t, map[string]string{"0002_rebuild.sql": rebuildDevices})))
+	must(t, migrate(t.Context(), s.writer, migrationsOf(t, map[string]string{"0003_rebuild.sql": rebuildDevices})))
 	wantEqual(t, "rows", rowCounts(t, s), want)
 	wantForeignKeysOn(t, s)
 	must(t, s.DeleteDevice(t.Context(), routerID))
@@ -83,11 +87,11 @@ func TestMigrateRebuildingATableKeepsTheRowsThatReferToIt(t *testing.T) {
 func TestMigrateRefusesDanglingReferences(t *testing.T) {
 	s := dependentFixture(t)
 	want := rowCounts(t, s)
-	err := migrate(t.Context(), s.writer, migrationsOf(t, map[string]string{"0002_orphan.sql": "DELETE FROM devices;"}))
+	err := migrate(t.Context(), s.writer, migrationsOf(t, map[string]string{"0003_orphan.sql": "DELETE FROM devices;"}))
 	wantError(t, err, errDanglingRows)
 	version, err := schemaVersion(t.Context(), s.writer)
 	must(t, err)
-	if version != 1 {
+	if version != currentSchema {
 		t.Errorf("version = %d", version)
 	}
 	deviceOf(t, s, routerID)
@@ -114,7 +118,7 @@ func TestMigrateDiscardsTheConnectionOfAFailedMigration(t *testing.T) {
 			must(t, err)
 			ctx, cancel := context.WithTimeout(t.Context(), test.timeout)
 			defer cancel()
-			err = migrate(ctx, s.writer, migrationsOf(t, map[string]string{"0002_fails.sql": test.script}))
+			err = migrate(ctx, s.writer, migrationsOf(t, map[string]string{"0003_fails.sql": test.script}))
 			if !errors.Is(err, test.want) {
 				t.Fatalf("error = %v, want %v", err, test.want)
 			}
@@ -126,6 +130,49 @@ func TestMigrateDiscardsTheConnectionOfAFailedMigration(t *testing.T) {
 			wantForeignKeysOn(t, s)
 		})
 	}
+}
+
+// versionOneRows are what a release at schema 1 left in a database.
+const versionOneRows = `
+INSERT INTO devices (id, mac, private_mac, this_machine, gateway, known, state, reach, first_seen, last_seen,
+	last_seen_by_json, peripherals_json, missed_sweeps, evidence_hash)
+	VALUES ('router', '00:00:5e:00:53:01', 0, 0, 1, 1, 'online', 'answered', 0, 0, '', '', 0, 'hash');
+INSERT INTO facts (device_id, field, source, level, port, value, observed_at, detail, suggestion_json)
+	VALUES ('router', 'name', 'you', 'yours', 0, 'Hallway', 0, '', '');
+INSERT INTO enrichments (device_id, evidence_hash, status, updated_at, error)
+	VALUES ('router', 'hash', 'done', 0, '');
+`
+
+// openAtSchemaOne writes a database with rows as schema 1 had it.
+func openAtSchemaOne(t *testing.T, path string) {
+	t.Helper()
+	db, err := sql.Open(driverName, dataSource(path))
+	must(t, err)
+	defer func() { must(t, db.Close()) }()
+	must(t, migrate(t.Context(), db, releasedMigrations(t, 1)))
+	_, err = db.ExecContext(t.Context(), versionOneRows)
+	must(t, err)
+}
+
+func TestOpenUpgradesSchemaOneAndKeepsItsRows(t *testing.T) {
+	path := filepath.Join(t.TempDir(), FileName)
+	openAtSchemaOne(t, path)
+	s := openAt(t, path)
+
+	version, err := schemaVersion(t.Context(), s.reader)
+	must(t, err)
+	if version != currentSchema {
+		t.Errorf("version = %d", version)
+	}
+	device := deviceOf(t, s, routerID)
+	if device.Name != "Hallway" || !device.Known || device.Enrichment != model.EnrichmentDone {
+		t.Errorf("device = %+v", device)
+	}
+	states, err := s.Enrichments(t.Context())
+	must(t, err)
+	wantEqual(t, "states", states, []model.Enrichment{
+		{DeviceID: routerID, EvidenceHash: "hash", Status: model.EnrichmentDone},
+	})
 }
 
 func TestMigrationNumbersMatchTheirPositions(t *testing.T) {
