@@ -63,8 +63,8 @@ type NamedValue struct {
 // Probes carries only facts of the fields listed under Device.EvidenceHash.
 //
 // A full MAC address is never sent, and no setting allows it. MAC addresses are
-// always stripped from every string, whether colon separated, hyphen separated
-// or 12 bare hex digits, including ones embedded in hostnames or advertised
+// always stripped from every string, whether separated by colons, hyphens or
+// dots, or 12 bare hex digits, including ones embedded in hostnames or advertised
 // names. The local username is always removed too. AISend.Names covers Vendor
 // and Names, and AISend.Services covers Services and Probes.
 type EnrichDevice struct {
