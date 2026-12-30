@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -32,9 +33,20 @@ func (s *fakeStore) fail(method string, err error) {
 	s.failures[method] = err
 }
 
-// read copies a device with its status filled as model.Enrichment describes.
+// read copies a device with its status filled as model.Enrichment describes, and
+// the resolved fields that the queue reads.
 func (s *fakeStore) read(device model.Device) model.Device {
 	device.Facts = slices.Clone(device.Facts)
+	known := slices.DeleteFunc(slices.Clone(device.Facts), func(fact model.Fact) bool {
+		return fact.Level == model.LevelSuggested
+	})
+	slices.SortStableFunc(known, compareFacts)
+	device.Name, device.Type = strongest(known, model.FieldName), model.DeviceType(strongest(known, model.FieldType))
+	device.Vendor, device.Model = strongest(known, model.FieldVendor), strongest(known, model.FieldModel)
+	device.Tags = nil
+	if tags := strongest(known, model.FieldTags); tags != "" {
+		device.Tags = strings.Split(tags, tagSeparator)
+	}
 	device.Enrichment = s.states[device.ID].Status
 	if device.Enrichment == model.EnrichmentSuggested && countSuggestions(device) == 0 {
 		device.Enrichment = model.EnrichmentDone
