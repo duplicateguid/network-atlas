@@ -1,6 +1,12 @@
-/* Rules only the device view uses. .history-line is in devices.css. */
+/* Rules only the device view uses. */
 .device-title{flex:0 1 auto;min-width:0;letter-spacing:.12em}
-.device-actions{margin-left:auto}
+.device-view .device-trail{gap:8px 16px}
+.back{display:inline-flex;align-items:center;gap:10px;min-height:36px}
+.kbd{display:inline-block;padding:2px 8px;background:var(--track);color:#b9e6dc;font:400 12px var(--mono);letter-spacing:.08em}
+.steps .btn{max-width:100%;overflow-wrap:anywhere}
+.btn.suggest{background:rgba(192,132,255,.14);color:#d9b3ff}
+.btn.suggest:hover{background:rgba(192,132,255,.26);color:#eadbff}
+.ai-strip{padding:14px 16px 12px}
 .device-tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .device-tile{padding:12px 14px}
 .tag-remove{margin-left:6px;padding:2px 4px;letter-spacing:0;color:var(--dim)}
@@ -22,6 +28,8 @@
 
 .device-evidence{max-height:420px}
 
+.history-line{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px}
+
 .heat{display:flex;gap:2px}
 .heat-day{flex:1 1 0;display:flex;flex-direction:column;gap:2px;min-width:0}
 .heat-day:first-child{justify-content:flex-end}
@@ -35,5 +43,4 @@
 }
 @media (max-width:700px){
   .device-title{font-size:28px}
-  .device-actions{margin-left:0}
 }
