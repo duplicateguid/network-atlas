@@ -72,6 +72,8 @@ strong{font-weight:600}
 main{display:block;padding:20px 28px 32px}
 
 /* Layout helpers */
+/* A view that keeps to one column in a wide window. */
+.centred{max-width:1080px;margin:0 auto}
 .stack{display:flex;flex-direction:column;gap:16px;min-width:0}
 .stack.tight{gap:8px}
 /* A field is always :empty, whatever it holds. */
@@ -111,6 +113,9 @@ main{display:block;padding:20px 28px 32px}
 .btn.primary:hover{background:#7dfbe4}
 .btn.primary:focus-visible{outline-color:var(--aqua-ink);outline-offset:-4px}
 .btn.danger{background:rgba(255,107,124,.12);color:var(--red)}
+.btn.violet{background:var(--violet);color:var(--void)}
+.btn.violet:hover{background:#dab4ff;color:var(--void)}
+.btn.violet:focus-visible{outline-color:var(--void);outline-offset:-4px}
 .btn:disabled{opacity:.5;cursor:default}
 .textlink{padding:0;border:0;background:none;color:var(--aqua);font:400 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
 .textlink:hover{color:#c5fff1}

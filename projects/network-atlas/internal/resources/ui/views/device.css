@@ -1,4 +1,4 @@
-/* Rules only the device view uses. .history-line is in devices.css. */
+/* Rules only the device view uses. */
 .device-title{flex:0 1 auto;min-width:0;letter-spacing:.12em}
 .device-actions{margin-left:auto}
 .device-tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
@@ -21,6 +21,8 @@
 .fact-decision .btn{padding:0 12px}
 
 .device-evidence{max-height:420px}
+
+.history-line{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px}
 
 .heat{display:flex;gap:2px}
 .heat-day{flex:1 1 0;display:flex;flex-direction:column;gap:2px;min-width:0}
