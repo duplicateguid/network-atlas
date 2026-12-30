@@ -74,7 +74,8 @@ main{display:block;padding:20px 28px 32px}
 /* Layout helpers */
 .stack{display:flex;flex-direction:column;gap:16px;min-width:0}
 .stack.tight{gap:8px}
-.stack>:empty{display:none}
+/* A field is always :empty, whatever it holds. */
+.stack>:empty:not(input,textarea){display:none}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .row.apart{justify-content:space-between}
 .grow{flex:1 1 240px;min-width:0}
