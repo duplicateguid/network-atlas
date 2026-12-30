@@ -1,0 +1,2264 @@
+{
+  "devices": {
+    "network": {
+      "generatedAt": "2026-12-29T13:32:00Z",
+      "host": {
+        "hostname": "demo-host",
+        "kernel": "Linux 7.4.0 amd64",
+        "interface": "eth0"
+      },
+      "subnets": [
+        "192.168.50.0/24"
+      ],
+      "lastSweepAt": "2026-12-29T13:30:00Z",
+      "nextSweepAt": "2026-12-29T13:45:00Z",
+      "recentChanges": 7
+    },
+    "counts": {
+      "total": 10,
+      "online": 8,
+      "new": 1,
+      "unidentified": 2,
+      "away": 2
+    },
+    "ai": {
+      "enabled": true,
+      "cli": {
+        "cli": "claude",
+        "path": "/home/demo/.local/bin/claude",
+        "found": true,
+        "lastCheck": {
+          "at": "2026-12-29T13:02:00Z",
+          "ok": true,
+          "durationMs": 2100
+        },
+        "lastSuccessAt": "2026-12-29T13:02:00Z"
+      },
+      "analysing": {
+        "sentAt": "2026-12-29T13:31:46Z",
+        "deviceIds": [
+          "d8"
+        ]
+      },
+      "waiting": 2,
+      "enriched": 6,
+      "suggestionsWaiting": 1,
+      "callsToday": 3,
+      "dailyLimit": 5,
+      "lastRunAt": "2026-12-29T13:19:00Z",
+      "lastRunDevices": 1,
+      "lastError": "claude: exit status 1"
+    },
+    "devices": [
+      {
+        "id": "d1",
+        "mac": "00:00:5e:00:53:01",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": true,
+        "name": "Home Gateway",
+        "type": "router",
+        "model": "eero Pro 6",
+        "vendor": "eero",
+        "hostname": "eero.local",
+        "tags": [],
+        "known": false,
+        "state": "online",
+        "reach": "answered",
+        "firstSeen": "2026-12-02T09:00:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "nmap",
+          "neighbour"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.1",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "_eerogw._tcp",
+            "label": "eero gateway",
+            "protocol": "tcp",
+            "port": 80,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "name": "domain",
+            "label": "DNS",
+            "protocol": "udp",
+            "port": 53,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f1",
+            "field": "upnp-type",
+            "value": "urn:schemas-upnp-org:device:InternetGatewayDevice:1",
+            "source": "upnp",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "UPnP description"
+          },
+          {
+            "id": "f2",
+            "field": "private-mac",
+            "value": "false",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "locally administered bit"
+          },
+          {
+            "id": "f3",
+            "field": "latency",
+            "value": "1 ms",
+            "source": "nmap",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "nmap reply time"
+          },
+          {
+            "id": "f4",
+            "field": "name",
+            "value": "Home Gateway",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record fn"
+          },
+          {
+            "id": "f5",
+            "field": "type",
+            "value": "router",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f6",
+            "field": "model",
+            "value": "eero Pro 6",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record md"
+          },
+          {
+            "id": "f7",
+            "field": "vendor",
+            "value": "eero",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "MAC prefix lookup"
+          },
+          {
+            "id": "f8",
+            "field": "hostname",
+            "value": "eero.local",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS reverse lookup"
+          }
+        ],
+        "enrichment": "done",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "1111111111111111111111111111",
+          "percent": 100
+        }
+      },
+      {
+        "id": "d2",
+        "mac": "00:00:5e:00:53:10",
+        "privateMac": false,
+        "thisMachine": true,
+        "gateway": false,
+        "name": "demo-host",
+        "type": "computer",
+        "vendor": "Intel",
+        "hostname": "demo-host.local",
+        "tags": [],
+        "known": false,
+        "state": "online",
+        "reach": "answered",
+        "firstSeen": "2026-12-02T09:00:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "metadata",
+          "ip"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.10",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "sshd",
+            "label": "SSH",
+            "protocol": "tcp",
+            "port": 22,
+            "source": "ss",
+            "exposure": "network",
+            "binds": [
+              "0.0.0.0"
+            ],
+            "process": "sshd",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T06:00:00Z"
+          },
+          {
+            "name": "smbd",
+            "label": "Samba",
+            "protocol": "tcp",
+            "port": 445,
+            "source": "ss",
+            "exposure": "network",
+            "binds": [
+              "0.0.0.0"
+            ],
+            "process": "smbd",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T06:00:00Z"
+          },
+          {
+            "name": "jellyfin",
+            "label": "Jellyfin",
+            "protocol": "tcp",
+            "port": 8096,
+            "source": "ss",
+            "exposure": "network",
+            "binds": [
+              "0.0.0.0"
+            ],
+            "process": "jellyfin",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T06:00:00Z"
+          },
+          {
+            "name": "cupsd",
+            "label": "CUPS",
+            "protocol": "tcp",
+            "port": 631,
+            "source": "ss",
+            "exposure": "loopback",
+            "binds": [
+              "127.0.0.1"
+            ],
+            "process": "cupsd",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T06:00:00Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f9",
+            "field": "name",
+            "value": "demo-host",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record fn"
+          },
+          {
+            "id": "f10",
+            "field": "type",
+            "value": "computer",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f11",
+            "field": "vendor",
+            "value": "Intel",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "MAC prefix lookup"
+          },
+          {
+            "id": "f12",
+            "field": "hostname",
+            "value": "demo-host.local",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS reverse lookup"
+          },
+          {
+            "id": "f90",
+            "field": "dns-servers",
+            "value": "192.168.50.1",
+            "source": "ip",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z"
+          }
+        ],
+        "peripherals": [
+          {
+            "id": "usb-001-002",
+            "category": "usb",
+            "kind": "camera",
+            "name": "Logitech C920 PRO HD Webcam",
+            "subtitle": "USB device · 046d:08e5",
+            "location": "Bus 001 · device 002",
+            "facts": {
+              "USB ID": "046d:08e5"
+            },
+            "source": "lsusb",
+            "sourceFile": "usb-devices.txt"
+          },
+          {
+            "id": "pci-04-00-0",
+            "category": "internal",
+            "kind": "chip",
+            "name": "Realtek RTL8111",
+            "subtitle": "Ethernet controller [0200]",
+            "location": "PCI 04:00.0",
+            "facts": {
+              "Function": "04:00.0"
+            },
+            "source": "lspci",
+            "sourceFile": "pci-devices.txt"
+          },
+          {
+            "id": "bt-controller",
+            "category": "bluetooth",
+            "kind": "controller",
+            "name": "demo-host Bluetooth",
+            "source": "bluetooth",
+            "sourceFile": "bluetooth-controller.txt"
+          }
+        ],
+        "enrichment": "done",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "1111111111111111111111111111",
+          "percent": 100
+        }
+      },
+      {
+        "id": "d3",
+        "mac": "00:00:5e:00:53:21",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": false,
+        "name": "Living Room Display",
+        "type": "display",
+        "model": "Google Nest Hub",
+        "vendor": "Google",
+        "hostname": "nest-hub-21.local",
+        "tags": [
+          "living-room"
+        ],
+        "note": "On the shelf by the window. Reserved address in the router.",
+        "known": true,
+        "state": "online",
+        "reach": "answered",
+        "firstSeen": "2026-11-03T18:02:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "nmap",
+          "mdns"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.21",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-11-03T18:02:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "ip": "192.168.50.19",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": false,
+            "firstSeen": "2026-11-03T18:02:00Z",
+            "lastSeen": "2026-12-14T19:12:00Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "_googlecast._tcp",
+            "instance": "Google Cast 21",
+            "label": "Google Cast",
+            "protocol": "tcp",
+            "port": 8009,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-11-03T18:02:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "name": "_googlezone._tcp",
+            "label": "Google Zone",
+            "protocol": "tcp",
+            "port": 10001,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-11-03T18:02:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "name": "_matter._tcp",
+            "instance": "A1B2C3D4-0001",
+            "label": "Matter",
+            "protocol": "tcp",
+            "port": 5540,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-09T06:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f13",
+            "field": "tags",
+            "value": "living-room",
+            "source": "you",
+            "level": "yours",
+            "observedAt": "2026-11-05T20:15:00Z"
+          },
+          {
+            "id": "f14",
+            "field": "note",
+            "value": "On the shelf by the window. Reserved address in the router.",
+            "source": "you",
+            "level": "yours",
+            "observedAt": "2026-11-05T20:15:00Z"
+          },
+          {
+            "id": "f15",
+            "field": "name",
+            "value": "Living Room Display",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record fn"
+          },
+          {
+            "id": "f16",
+            "field": "type",
+            "value": "display",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f17",
+            "field": "model",
+            "value": "Google Nest Hub",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record md"
+          },
+          {
+            "id": "f18",
+            "field": "vendor",
+            "value": "Google",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "MAC prefix lookup"
+          },
+          {
+            "id": "f19",
+            "field": "hostname",
+            "value": "nest-hub-21.local",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS reverse lookup"
+          }
+        ],
+        "enrichment": "done",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "1111111111101111111111011111",
+          "percent": 93
+        }
+      },
+      {
+        "id": "d4",
+        "mac": "00:00:5e:00:53:22",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": false,
+        "name": "Kitchen Speaker",
+        "type": "speaker",
+        "model": "Google Nest Mini",
+        "vendor": "Google",
+        "hostname": "nest-mini-22.local",
+        "tags": [],
+        "known": false,
+        "state": "online",
+        "reach": "advertised",
+        "firstSeen": "2026-11-03T18:02:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "mdns"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.22",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-11-03T18:02:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "_googlecast._tcp",
+            "instance": "Google Cast 21",
+            "label": "Google Cast",
+            "protocol": "tcp",
+            "port": 8009,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-11-03T18:02:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f20",
+            "field": "name",
+            "value": "Kitchen Speaker",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record fn"
+          },
+          {
+            "id": "f21",
+            "field": "type",
+            "value": "speaker",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f22",
+            "field": "model",
+            "value": "Google Nest Mini",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record md"
+          },
+          {
+            "id": "f23",
+            "field": "vendor",
+            "value": "Google",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "MAC prefix lookup"
+          },
+          {
+            "id": "f24",
+            "field": "hostname",
+            "value": "nest-mini-22.local",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS reverse lookup"
+          }
+        ],
+        "enrichment": "failed",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "1111111111111111111111111111",
+          "percent": 100
+        }
+      },
+      {
+        "id": "d5",
+        "mac": "00:00:5e:00:53:23",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": false,
+        "name": "Workstation",
+        "type": "computer",
+        "vendor": "Intel",
+        "hostname": "workstation.local",
+        "tags": [],
+        "known": false,
+        "state": "online",
+        "reach": "answered",
+        "firstSeen": "2026-12-02T09:00:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "nmap",
+          "neighbour"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.23",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "ip": "2001:db8:50::23",
+            "family": "ipv6",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "_ssh._tcp",
+            "label": "SSH",
+            "protocol": "tcp",
+            "port": 22,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "name": "_smb._tcp",
+            "label": "Samba",
+            "protocol": "tcp",
+            "port": 445,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f25",
+            "field": "model",
+            "value": "Intel NUC",
+            "source": "ai",
+            "level": "suggested",
+            "observedAt": "2026-12-29T12:50:00Z",
+            "suggestion": {
+              "cli": "claude",
+              "model": "haiku",
+              "confidence": "medium",
+              "rationale": "Intel vendor with SSH and Samba, always wired.",
+              "evidenceHash": "9f2c1a"
+            }
+          },
+          {
+            "id": "f26",
+            "field": "name",
+            "value": "Workstation",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record fn"
+          },
+          {
+            "id": "f27",
+            "field": "type",
+            "value": "computer",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f28",
+            "field": "vendor",
+            "value": "Intel",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "MAC prefix lookup"
+          },
+          {
+            "id": "f29",
+            "field": "hostname",
+            "value": "workstation.local",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS reverse lookup"
+          }
+        ],
+        "enrichment": "suggested",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "0110011001100110011001100111",
+          "percent": 54
+        }
+      },
+      {
+        "id": "d6",
+        "mac": "00:00:5e:00:53:25",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": false,
+        "name": "Studio Printer",
+        "type": "printer",
+        "vendor": "Canon",
+        "hostname": "canon-25.local",
+        "tags": [],
+        "known": false,
+        "state": "online",
+        "reach": "answered",
+        "firstSeen": "2026-12-02T09:00:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "nmap",
+          "neighbour"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.25",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "ip": "192.168.50.28",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": false,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-28T19:12:00Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "_ipp._tcp",
+            "label": "IPP",
+            "protocol": "tcp",
+            "port": 631,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f30",
+            "field": "name",
+            "value": "Studio Printer",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record fn"
+          },
+          {
+            "id": "f31",
+            "field": "type",
+            "value": "printer",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f32",
+            "field": "vendor",
+            "value": "Canon",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "MAC prefix lookup"
+          },
+          {
+            "id": "f33",
+            "field": "hostname",
+            "value": "canon-25.local",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS reverse lookup"
+          }
+        ],
+        "enrichment": "done",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "1111111111101111111111011111",
+          "percent": 93
+        }
+      },
+      {
+        "id": "d7",
+        "mac": "00:00:5e:00:53:26",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": false,
+        "name": "Storage Server",
+        "type": "nas",
+        "vendor": "Synology",
+        "hostname": "storage.local",
+        "tags": [],
+        "known": false,
+        "state": "online",
+        "reach": "answered",
+        "firstSeen": "2026-12-02T09:00:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "nmap",
+          "neighbour"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.26",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "_smb._tcp",
+            "label": "Samba",
+            "protocol": "tcp",
+            "port": 445,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "name": "_http._tcp",
+            "label": "HTTP",
+            "protocol": "tcp",
+            "port": 80,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f34",
+            "field": "name",
+            "value": "Storage Server",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record fn"
+          },
+          {
+            "id": "f35",
+            "field": "type",
+            "value": "nas",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f36",
+            "field": "vendor",
+            "value": "Synology",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "MAC prefix lookup"
+          },
+          {
+            "id": "f37",
+            "field": "hostname",
+            "value": "storage.local",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS reverse lookup"
+          }
+        ],
+        "enrichment": "done",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "1111111111111111111111111111",
+          "percent": 100
+        }
+      },
+      {
+        "id": "d8",
+        "mac": "00:00:5e:00:53:31",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": false,
+        "type": "unknown",
+        "vendor": "Espressif",
+        "hostname": "esp-4f2a",
+        "tags": [],
+        "known": false,
+        "state": "online",
+        "reach": "answered",
+        "firstSeen": "2026-12-29T13:18:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "nmap",
+          "neighbour"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.31",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-29T13:18:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "services": [],
+        "facts": [
+          {
+            "id": "f38",
+            "field": "hostname",
+            "value": "esp-4f2a",
+            "source": "netbios",
+            "level": "stated",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "detail": "NetBIOS node status"
+          },
+          {
+            "id": "f39",
+            "field": "http-title",
+            "value": "Tasmota",
+            "source": "banner",
+            "level": "stated",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "port": 80,
+            "detail": "HTTP title on port 80"
+          },
+          {
+            "id": "f40",
+            "field": "http-server",
+            "value": "Tasmota/14.2.0",
+            "source": "banner",
+            "level": "stated",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "port": 80,
+            "detail": "HTTP Server header"
+          },
+          {
+            "id": "f41",
+            "field": "type",
+            "value": "unknown",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f42",
+            "field": "vendor",
+            "value": "Espressif",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "detail": "MAC prefix lookup"
+          }
+        ],
+        "enrichment": "analysing",
+        "new": true,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "0000000000000000000000000001",
+          "percent": 100
+        }
+      },
+      {
+        "id": "d9",
+        "mac": "02:00:5e:00:53:24",
+        "privateMac": true,
+        "thisMachine": false,
+        "gateway": false,
+        "name": "Mobile Device",
+        "tags": [],
+        "known": false,
+        "state": "away",
+        "reach": "lost",
+        "firstSeen": "2026-12-02T09:00:00Z",
+        "lastSeen": "2026-12-29T10:30:00Z",
+        "lastSeenBy": [
+          "neighbour",
+          "mdns"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.24",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T10:30:00Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "_companion-link._tcp",
+            "label": "Companion Link",
+            "protocol": "tcp",
+            "port": 49152,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T10:30:00Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f43",
+            "field": "name",
+            "value": "Mobile Device",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "private MAC with no other name"
+          },
+          {
+            "id": "f44",
+            "field": "private-mac",
+            "value": "true",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "locally administered bit"
+          }
+        ],
+        "enrichment": "queued",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "0011001100110011001100110010",
+          "percent": 46
+        }
+      },
+      {
+        "id": "d10",
+        "mac": "00:00:5e:00:53:27",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": false,
+        "name": "Office TV",
+        "type": "tv",
+        "model": "LG webOS TV",
+        "vendor": "LG",
+        "hostname": "lgwebostv.local",
+        "tags": [],
+        "known": false,
+        "state": "away",
+        "reach": "cached",
+        "firstSeen": "2026-12-02T09:00:00Z",
+        "lastSeen": "2026-12-28T14:00:00Z",
+        "lastSeenBy": [
+          "mdns"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.27",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-28T14:00:00Z"
+          }
+        ],
+        "services": [
+          {
+            "name": "_airplay._tcp",
+            "label": "AirPlay",
+            "protocol": "tcp",
+            "port": 7000,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-28T14:00:00Z"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f45",
+            "field": "name",
+            "value": "Office TV",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record fn"
+          },
+          {
+            "id": "f46",
+            "field": "type",
+            "value": "tv",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f47",
+            "field": "model",
+            "value": "LG webOS TV",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS TXT record md"
+          },
+          {
+            "id": "f48",
+            "field": "vendor",
+            "value": "LG",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "MAC prefix lookup"
+          },
+          {
+            "id": "f49",
+            "field": "hostname",
+            "value": "lgwebostv.local",
+            "source": "mdns",
+            "level": "stated",
+            "observedAt": "2026-12-29T06:00:00Z",
+            "detail": "mDNS reverse lookup"
+          }
+        ],
+        "enrichment": "queued",
+        "new": false,
+        "presence": {
+          "start": "2026-12-22T18:00:00Z",
+          "blockHours": 6,
+          "blocks": "0001000100010001000100000000",
+          "percent": 18
+        }
+      }
+    ]
+  },
+  "device": {
+    "network": {
+      "generatedAt": "2026-12-29T13:32:00Z",
+      "host": {
+        "hostname": "demo-host",
+        "kernel": "Linux 7.4.0 amd64",
+        "interface": "eth0"
+      },
+      "subnets": [
+        "192.168.50.0/24"
+      ],
+      "lastSweepAt": "2026-12-29T13:30:00Z",
+      "nextSweepAt": "2026-12-29T13:45:00Z",
+      "recentChanges": 7
+    },
+    "device": {
+      "id": "d3",
+      "mac": "00:00:5e:00:53:21",
+      "privateMac": false,
+      "thisMachine": false,
+      "gateway": false,
+      "name": "Living Room Display",
+      "type": "display",
+      "model": "Google Nest Hub",
+      "vendor": "Google",
+      "hostname": "nest-hub-21.local",
+      "tags": [
+        "living-room"
+      ],
+      "note": "On the shelf by the window. Reserved address in the router.",
+      "known": true,
+      "state": "online",
+      "reach": "answered",
+      "firstSeen": "2026-11-03T18:02:00Z",
+      "lastSeen": "2026-12-29T13:30:14Z",
+      "lastSeenBy": [
+        "nmap",
+        "mdns"
+      ],
+      "addresses": [
+        {
+          "ip": "192.168.50.21",
+          "family": "ipv4",
+          "interface": "eth0",
+          "current": true,
+          "firstSeen": "2026-11-03T18:02:00Z",
+          "lastSeen": "2026-12-29T13:30:14Z"
+        },
+        {
+          "ip": "192.168.50.19",
+          "family": "ipv4",
+          "interface": "eth0",
+          "current": false,
+          "firstSeen": "2026-11-03T18:02:00Z",
+          "lastSeen": "2026-12-14T19:12:00Z"
+        }
+      ],
+      "services": [
+        {
+          "name": "_googlecast._tcp",
+          "instance": "Google Cast 21",
+          "label": "Google Cast",
+          "protocol": "tcp",
+          "port": 8009,
+          "source": "mdns",
+          "exposure": "unknown",
+          "firstSeen": "2026-11-03T18:02:00Z",
+          "lastSeen": "2026-12-29T13:30:14Z"
+        },
+        {
+          "name": "_googlezone._tcp",
+          "label": "Google Zone",
+          "protocol": "tcp",
+          "port": 10001,
+          "source": "mdns",
+          "exposure": "unknown",
+          "firstSeen": "2026-11-03T18:02:00Z",
+          "lastSeen": "2026-12-29T13:30:14Z"
+        },
+        {
+          "name": "_matter._tcp",
+          "instance": "A1B2C3D4-0001",
+          "label": "Matter",
+          "protocol": "tcp",
+          "port": 5540,
+          "source": "mdns",
+          "exposure": "unknown",
+          "firstSeen": "2026-12-09T06:00:00Z",
+          "lastSeen": "2026-12-29T13:30:14Z"
+        }
+      ],
+      "facts": [
+        {
+          "id": "f13",
+          "field": "tags",
+          "value": "living-room",
+          "source": "you",
+          "level": "yours",
+          "observedAt": "2026-11-05T20:15:00Z"
+        },
+        {
+          "id": "f14",
+          "field": "note",
+          "value": "On the shelf by the window. Reserved address in the router.",
+          "source": "you",
+          "level": "yours",
+          "observedAt": "2026-11-05T20:15:00Z"
+        },
+        {
+          "id": "f15",
+          "field": "name",
+          "value": "Living Room Display",
+          "source": "mdns",
+          "level": "stated",
+          "observedAt": "2026-12-29T06:00:00Z",
+          "detail": "mDNS TXT record fn"
+        },
+        {
+          "id": "f16",
+          "field": "type",
+          "value": "display",
+          "source": "rules",
+          "level": "derived",
+          "observedAt": "2026-12-29T06:00:00Z",
+          "detail": "rule match"
+        },
+        {
+          "id": "f17",
+          "field": "model",
+          "value": "Google Nest Hub",
+          "source": "mdns",
+          "level": "stated",
+          "observedAt": "2026-12-29T06:00:00Z",
+          "detail": "mDNS TXT record md"
+        },
+        {
+          "id": "f18",
+          "field": "vendor",
+          "value": "Google",
+          "source": "mac-prefix",
+          "level": "derived",
+          "observedAt": "2026-12-29T06:00:00Z",
+          "detail": "MAC prefix lookup"
+        },
+        {
+          "id": "f19",
+          "field": "hostname",
+          "value": "nest-hub-21.local",
+          "source": "mdns",
+          "level": "stated",
+          "observedAt": "2026-12-29T06:00:00Z",
+          "detail": "mDNS reverse lookup"
+        }
+      ],
+      "enrichment": "done",
+      "new": false,
+      "presence": {
+        "start": "2026-11-29T18:00:00Z",
+        "blockHours": 6,
+        "blocks": "111111111111111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111101111111111011111",
+        "percent": 97
+      }
+    },
+    "evidence": [
+      {
+        "source": "mdns",
+        "sourceFile": "mdns-services.txt",
+        "tier": "sweep",
+        "observedAt": "2026-12-29T13:30:00Z",
+        "text": "= eth0 IPv4 Living Room Display        _googlecast._tcp     local\n   hostname = [nest-hub-21.local]\n   address  = [192.168.50.21]\n   port     = [8009]\n   txt      = [\"fn=Living Room Display\" \"md=Google Nest Hub\" \"ca=231941\"]"
+      }
+    ],
+    "history": [
+      {
+        "id": "c8",
+        "at": "2026-12-27T08:00:00Z",
+        "kind": "came-back",
+        "deviceId": "d3",
+        "deviceName": "Living Room Display",
+        "thisMachine": false,
+        "vendor": "Google",
+        "address": "192.168.50.21",
+        "awaySeconds": 18000
+      },
+      {
+        "id": "c20",
+        "at": "2026-12-20T06:00:00Z",
+        "kind": "service-removed",
+        "deviceId": "d3",
+        "deviceName": "Living Room Display",
+        "thisMachine": false,
+        "vendor": "Google",
+        "address": "192.168.50.21",
+        "service": {
+          "name": "_spotify-connect._tcp",
+          "label": "Spotify Connect",
+          "protocol": "tcp",
+          "port": 4070,
+          "source": "mdns",
+          "exposure": "unknown",
+          "firstSeen": "2026-11-03T18:02:00Z",
+          "lastSeen": "2026-12-19T12:00:00Z"
+        }
+      },
+      {
+        "id": "c9",
+        "at": "2026-12-14T19:12:00Z",
+        "kind": "address-changed",
+        "deviceId": "d3",
+        "deviceName": "Living Room Display",
+        "thisMachine": false,
+        "vendor": "Google",
+        "address": "192.168.50.21",
+        "from": "192.168.50.19",
+        "to": "192.168.50.21"
+      },
+      {
+        "id": "c10",
+        "at": "2026-12-09T06:00:00Z",
+        "kind": "service-added",
+        "deviceId": "d3",
+        "deviceName": "Living Room Display",
+        "thisMachine": false,
+        "vendor": "Google",
+        "address": "192.168.50.21",
+        "service": {
+          "name": "_matter._tcp",
+          "instance": "A1B2C3D4-0001",
+          "label": "Matter",
+          "protocol": "tcp",
+          "port": 5540,
+          "source": "mdns",
+          "exposure": "unknown",
+          "firstSeen": "2026-12-09T06:00:00Z",
+          "lastSeen": "2026-12-09T06:00:00Z"
+        }
+      },
+      {
+        "id": "c11",
+        "at": "2026-11-05T20:15:00Z",
+        "kind": "edited",
+        "deviceId": "d3",
+        "deviceName": "Living Room Display",
+        "thisMachine": false,
+        "vendor": "Google",
+        "address": "192.168.50.21",
+        "field": "tags",
+        "to": "living-room"
+      },
+      {
+        "id": "c12",
+        "at": "2026-11-03T18:02:00Z",
+        "kind": "joined",
+        "deviceId": "d3",
+        "deviceName": "Living Room Display",
+        "thisMachine": false,
+        "vendor": "Google",
+        "address": "192.168.50.19",
+        "seenBy": [
+          "nmap",
+          "mdns"
+        ]
+      }
+    ]
+  },
+  "changes": {
+    "network": {
+      "generatedAt": "2026-12-29T13:32:00Z",
+      "host": {
+        "hostname": "demo-host",
+        "kernel": "Linux 7.4.0 amd64",
+        "interface": "eth0"
+      },
+      "subnets": [
+        "192.168.50.0/24"
+      ],
+      "lastSweepAt": "2026-12-29T13:30:00Z",
+      "nextSweepAt": "2026-12-29T13:45:00Z",
+      "recentChanges": 7
+    },
+    "range": "24h",
+    "comparison": {
+      "from": "2026-12-28T13:30:00Z",
+      "to": "2026-12-29T13:30:00Z",
+      "sweeps": 96,
+      "sweepsWithChanges": 7,
+      "changes": 7
+    },
+    "online": {
+      "start": "2026-12-22T16:00:00Z",
+      "blockHours": 4,
+      "counts": [
+        5,
+        5,
+        6,
+        8,
+        9,
+        8,
+        5,
+        5,
+        6,
+        8,
+        9,
+        8,
+        5,
+        5,
+        6,
+        8,
+        9,
+        8,
+        5,
+        5,
+        6,
+        8,
+        9,
+        8,
+        5,
+        5,
+        6,
+        8,
+        9,
+        8,
+        5,
+        5,
+        6,
+        8,
+        9,
+        8,
+        5,
+        5,
+        6,
+        8,
+        9,
+        8
+      ]
+    },
+    "attention": [
+      {
+        "deviceId": "d8",
+        "deviceName": "esp-4f2a",
+        "reason": "new-unidentified"
+      },
+      {
+        "deviceId": "d9",
+        "deviceName": "Mobile Device",
+        "reason": "private-mac"
+      }
+    ],
+    "changes": [
+      {
+        "id": "c13",
+        "at": "2026-12-29T13:18:00Z",
+        "kind": "joined",
+        "deviceId": "d8",
+        "deviceName": "esp-4f2a",
+        "thisMachine": false,
+        "vendor": "Espressif",
+        "address": "192.168.50.31",
+        "seenBy": [
+          "neighbour",
+          "nmap"
+        ]
+      },
+      {
+        "id": "c14",
+        "at": "2026-12-29T10:42:00Z",
+        "kind": "went-away",
+        "deviceId": "d9",
+        "deviceName": "Mobile Device",
+        "thisMachine": false,
+        "address": "192.168.50.24"
+      },
+      {
+        "id": "c15",
+        "at": "2026-12-29T09:05:00Z",
+        "kind": "service-exposure",
+        "deviceId": "d2",
+        "deviceName": "demo-host",
+        "thisMachine": true,
+        "vendor": "Intel",
+        "address": "192.168.50.10",
+        "from": "127.0.0.1",
+        "to": "0.0.0.0",
+        "service": {
+          "name": "jellyfin",
+          "label": "Jellyfin",
+          "protocol": "tcp",
+          "port": 8096,
+          "source": "ss",
+          "exposure": "network",
+          "binds": [
+            "0.0.0.0"
+          ],
+          "process": "jellyfin",
+          "firstSeen": "2026-12-02T09:00:00Z",
+          "lastSeen": "2026-12-29T06:00:00Z"
+        }
+      },
+      {
+        "id": "c16",
+        "at": "2026-12-29T07:30:00Z",
+        "kind": "came-back",
+        "deviceId": "d5",
+        "deviceName": "Workstation",
+        "thisMachine": false,
+        "vendor": "Intel",
+        "address": "192.168.50.23",
+        "awaySeconds": 32400
+      },
+      {
+        "id": "c17",
+        "at": "2026-12-28T22:30:00Z",
+        "kind": "went-away",
+        "deviceId": "d5",
+        "deviceName": "Workstation",
+        "thisMachine": false,
+        "vendor": "Intel",
+        "address": "192.168.50.23"
+      },
+      {
+        "id": "c18",
+        "at": "2026-12-28T19:12:00Z",
+        "kind": "address-changed",
+        "deviceId": "d6",
+        "deviceName": "Studio Printer",
+        "thisMachine": false,
+        "vendor": "Canon",
+        "address": "192.168.50.25",
+        "from": "192.168.50.28",
+        "to": "192.168.50.25"
+      },
+      {
+        "id": "c19",
+        "at": "2026-12-28T14:01:00Z",
+        "kind": "went-away",
+        "deviceId": "d10",
+        "deviceName": "Office TV",
+        "thisMachine": false,
+        "vendor": "LG",
+        "address": "192.168.50.27"
+      }
+    ]
+  },
+  "scans": {
+    "network": {
+      "generatedAt": "2026-12-29T13:32:00Z",
+      "host": {
+        "hostname": "demo-host",
+        "kernel": "Linux 7.4.0 amd64",
+        "interface": "eth0"
+      },
+      "subnets": [
+        "192.168.50.0/24"
+      ],
+      "lastSweepAt": "2026-12-29T13:30:00Z",
+      "nextSweepAt": "2026-12-29T13:45:00Z",
+      "current": {
+        "id": "20261229-133154",
+        "tier": "sweep",
+        "trigger": "manual",
+        "status": "running",
+        "startedAt": "2026-12-29T13:31:54Z",
+        "durationMs": 6000,
+        "progress": {
+          "step": 2,
+          "steps": 3,
+          "done": 104,
+          "total": 254,
+          "target": "192.168.50.0/24",
+          "answered": 5
+        }
+      },
+      "recentChanges": 7
+    },
+    "tiers": [
+      {
+        "tier": "listen",
+        "running": true,
+        "eventsToday": 212,
+        "lastAt": "2026-12-29T13:31:20Z",
+        "lastDurationMs": 0,
+        "typicalDurationMs": 0
+      },
+      {
+        "tier": "sweep",
+        "running": true,
+        "eventsToday": 0,
+        "lastAt": "2026-12-29T13:30:00Z",
+        "lastDurationMs": 14200,
+        "typicalDurationMs": 14000,
+        "nextAt": "2026-12-29T13:45:00Z"
+      },
+      {
+        "tier": "inventory",
+        "running": false,
+        "eventsToday": 0,
+        "lastAt": "2026-12-29T06:00:00Z",
+        "lastDurationMs": 38000,
+        "typicalDurationMs": 38000,
+        "nextAt": "2026-12-30T06:00:00Z"
+      }
+    ],
+    "runs": [
+      {
+        "id": "20261229-133154",
+        "tier": "sweep",
+        "trigger": "manual",
+        "status": "running",
+        "startedAt": "2026-12-29T13:31:54Z",
+        "durationMs": 6000,
+        "progress": {
+          "step": 2,
+          "steps": 3,
+          "done": 104,
+          "total": 254,
+          "target": "192.168.50.0/24",
+          "answered": 5
+        }
+      },
+      {
+        "id": "20261229-133000",
+        "tier": "sweep",
+        "trigger": "schedule",
+        "status": "ok",
+        "startedAt": "2026-12-29T13:30:00Z",
+        "finishedAt": "2026-12-29T13:30:14.2Z",
+        "durationMs": 14200,
+        "progress": {
+          "step": 3,
+          "steps": 3,
+          "done": 254,
+          "total": 254,
+          "answered": 8
+        }
+      },
+      {
+        "id": "20261229-060000",
+        "tier": "inventory",
+        "trigger": "schedule",
+        "status": "ok",
+        "startedAt": "2026-12-29T06:00:00Z",
+        "finishedAt": "2026-12-29T06:00:38Z",
+        "durationMs": 38000,
+        "progress": {
+          "step": 3,
+          "steps": 3,
+          "done": 0,
+          "total": 0,
+          "answered": 9
+        }
+      },
+      {
+        "id": "20261228-184500",
+        "tier": "sweep",
+        "trigger": "schedule",
+        "status": "failed",
+        "startedAt": "2026-12-28T18:45:00Z",
+        "finishedAt": "2026-12-28T18:45:02Z",
+        "durationMs": 2000,
+        "progress": {
+          "step": 3,
+          "steps": 3,
+          "done": 254,
+          "total": 254,
+          "answered": 0
+        },
+        "error": "nmap: exit status 1"
+      },
+      {
+        "id": "20261202-090000",
+        "tier": "inventory",
+        "trigger": "import",
+        "status": "ok",
+        "startedAt": "2026-12-02T09:00:00Z",
+        "finishedAt": "2026-12-02T09:00:41Z",
+        "durationMs": 41000,
+        "progress": {
+          "step": 3,
+          "steps": 3,
+          "done": 0,
+          "total": 0,
+          "answered": 7
+        }
+      }
+    ],
+    "subnets": [
+      {
+        "cidr": "192.168.50.0/24",
+        "interface": "eth0",
+        "gateway": "192.168.50.1",
+        "approved": true
+      },
+      {
+        "cidr": "192.168.60.0/24",
+        "interface": "wlan0",
+        "approved": false
+      }
+    ],
+    "storage": {
+      "databaseBytes": 3250585,
+      "devices": 10,
+      "sightings": 4212,
+      "changes": 41,
+      "rawCaptureBytes": 1468006
+    },
+    "ai": {
+      "enabled": true,
+      "cli": {
+        "cli": "claude",
+        "path": "/home/demo/.local/bin/claude",
+        "found": true,
+        "lastCheck": {
+          "at": "2026-12-29T13:02:00Z",
+          "ok": true,
+          "durationMs": 2100
+        },
+        "lastSuccessAt": "2026-12-29T13:02:00Z"
+      },
+      "analysing": {
+        "sentAt": "2026-12-29T13:31:46Z",
+        "deviceIds": [
+          "d8"
+        ]
+      },
+      "waiting": 2,
+      "enriched": 6,
+      "suggestionsWaiting": 1,
+      "callsToday": 3,
+      "dailyLimit": 5,
+      "lastRunAt": "2026-12-29T13:19:00Z",
+      "lastRunDevices": 1,
+      "lastError": "claude: exit status 1",
+      "preview": {
+        "devices": [
+          {
+            "key": "a1",
+            "privateMac": true,
+            "names": [
+              {
+                "value": "Mobile Device",
+                "source": "rules"
+              }
+            ],
+            "services": [
+              "_companion-link._tcp"
+            ],
+            "probes": []
+          },
+          {
+            "key": "b2",
+            "vendor": "LG",
+            "privateMac": false,
+            "macPrefix": "00:00:5e",
+            "names": [
+              {
+                "value": "Office TV",
+                "source": "mdns"
+              },
+              {
+                "value": "lgwebostv.local",
+                "source": "mdns"
+              }
+            ],
+            "services": [
+              "_airplay._tcp"
+            ],
+            "probes": [
+              {
+                "value": "model: LG webOS TV",
+                "source": "mdns"
+              }
+            ]
+          },
+          {
+            "key": "c3",
+            "vendor": "Google",
+            "privateMac": false,
+            "macPrefix": "00:00:5e",
+            "names": [
+              {
+                "value": "Kitchen Speaker",
+                "source": "mdns"
+              },
+              {
+                "value": "nest-mini-22.local",
+                "source": "mdns"
+              }
+            ],
+            "services": [
+              "_googlecast._tcp"
+            ],
+            "probes": [
+              {
+                "value": "model: Google Nest Mini",
+                "source": "mdns"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "collectors": {
+    "collectors": [
+      {
+        "name": "neighbour",
+        "label": "Neighbour table",
+        "tier": "listen",
+        "status": "ok",
+        "lastRunAt": "2026-12-29T13:31:20Z",
+        "durationMs": 0,
+        "summary": "9 addresses with a MAC",
+        "consecutiveTimeouts": 0
+      },
+      {
+        "name": "mdns",
+        "label": "mDNS announcements",
+        "tier": "listen",
+        "status": "ok",
+        "lastRunAt": "2026-12-29T13:29:00Z",
+        "durationMs": 0,
+        "summary": "11 services on 5 devices",
+        "consecutiveTimeouts": 0
+      },
+      {
+        "name": "nmap",
+        "label": "Host probes",
+        "tier": "sweep",
+        "status": "running",
+        "lastRunAt": "2026-12-29T13:31:00Z",
+        "durationMs": 6000,
+        "summary": "5 answered so far",
+        "consecutiveTimeouts": 0
+      },
+      {
+        "name": "names",
+        "label": "Name lookups",
+        "tier": "inventory",
+        "status": "ok",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 4100,
+        "summary": "6 of 9 named · cached 24 h",
+        "consecutiveTimeouts": 0
+      },
+      {
+        "name": "local-sockets",
+        "label": "Listening sockets",
+        "tier": "inventory",
+        "status": "ok",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 100,
+        "summary": "11 services, 4 network-facing",
+        "consecutiveTimeouts": 0,
+        "sourceFile": "local-sockets.txt",
+        "exitCode": 0
+      },
+      {
+        "name": "usb-devices",
+        "label": "USB and PCI",
+        "tier": "inventory",
+        "status": "ok",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 300,
+        "summary": "9 USB · 12 internal",
+        "consecutiveTimeouts": 0
+      },
+      {
+        "name": "bluetooth-controller",
+        "label": "Bluetooth",
+        "tier": "inventory",
+        "status": "paused",
+        "lastRunAt": "2026-12-28T06:00:00Z",
+        "durationMs": 0,
+        "summary": "Timed out 3 runs in a row.",
+        "consecutiveTimeouts": 3,
+        "retryAfter": "2027-01-01T06:00:00Z",
+        "sourceFile": "bluetooth-controller.txt",
+        "exitCode": 124
+      },
+      {
+        "name": "networkctl-status",
+        "label": "systemd-networkd",
+        "tier": "inventory",
+        "status": "not-applicable",
+        "durationMs": 0,
+        "summary": "This machine uses NetworkManager.",
+        "consecutiveTimeouts": 0
+      },
+      {
+        "name": "upnp",
+        "label": "UPnP descriptions",
+        "tier": "sweep",
+        "status": "failed",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 20,
+        "summary": "Could not send the search on eth0.",
+        "consecutiveTimeouts": 0
+      },
+      {
+        "name": "banner",
+        "label": "Service banners",
+        "tier": "sweep",
+        "status": "timeout",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 10000,
+        "summary": "No answer within the deadline.",
+        "consecutiveTimeouts": 1
+      },
+      {
+        "name": "lsblk",
+        "label": "Storage devices",
+        "tier": "inventory",
+        "status": "unavailable",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 0,
+        "summary": "lsblk is not installed.",
+        "consecutiveTimeouts": 0
+      }
+    ]
+  },
+  "settings": {
+    "schedule": {
+      "sweepIntervalMinutes": 15,
+      "inventoryAt": "06:00",
+      "approvedSubnets": [
+        "192.168.50.0/24"
+      ]
+    },
+    "ai": {
+      "enabled": true,
+      "cli": "claude",
+      "model": "haiku",
+      "dailyLimit": 5,
+      "send": {
+        "names": true,
+        "services": true
+      }
+    }
+  },
+  "models": {
+    "cli": "claude",
+    "source": "cli",
+    "models": [
+      {
+        "id": "default",
+        "name": "CLI default"
+      },
+      {
+        "id": "haiku",
+        "name": "Haiku"
+      },
+      {
+        "id": "sonnet",
+        "name": "Sonnet"
+      },
+      {
+        "id": "opus",
+        "name": "Opus"
+      }
+    ]
+  },
+  "fallbackModels": {
+    "cli": "copilot",
+    "source": "fallback",
+    "models": [
+      {
+        "id": "auto",
+        "name": "Auto"
+      }
+    ]
+  },
+  "check": {
+    "at": "2026-12-29T13:31:00Z",
+    "ok": false,
+    "durationMs": 900,
+    "error": "claude: not signed in"
+  },
+  "events": [
+    {
+      "type": "device-changed",
+      "at": "2026-12-29T13:31:46Z",
+      "deviceId": "d8",
+      "device": {
+        "id": "d8",
+        "mac": "00:00:5e:00:53:31",
+        "privateMac": false,
+        "thisMachine": false,
+        "gateway": false,
+        "type": "unknown",
+        "vendor": "Espressif",
+        "hostname": "esp-4f2a",
+        "tags": [],
+        "known": false,
+        "state": "online",
+        "reach": "answered",
+        "firstSeen": "2026-12-29T13:18:00Z",
+        "lastSeen": "2026-12-29T13:30:14Z",
+        "lastSeenBy": [
+          "nmap",
+          "neighbour"
+        ],
+        "addresses": [
+          {
+            "ip": "192.168.50.31",
+            "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-29T13:18:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          }
+        ],
+        "services": [],
+        "facts": [
+          {
+            "id": "f38",
+            "field": "hostname",
+            "value": "esp-4f2a",
+            "source": "netbios",
+            "level": "stated",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "detail": "NetBIOS node status"
+          },
+          {
+            "id": "f39",
+            "field": "http-title",
+            "value": "Tasmota",
+            "source": "banner",
+            "level": "stated",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "port": 80,
+            "detail": "HTTP title on port 80"
+          },
+          {
+            "id": "f40",
+            "field": "http-server",
+            "value": "Tasmota/14.2.0",
+            "source": "banner",
+            "level": "stated",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "port": 80,
+            "detail": "HTTP Server header"
+          },
+          {
+            "id": "f41",
+            "field": "type",
+            "value": "unknown",
+            "source": "rules",
+            "level": "derived",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "detail": "rule match"
+          },
+          {
+            "id": "f42",
+            "field": "vendor",
+            "value": "Espressif",
+            "source": "mac-prefix",
+            "level": "derived",
+            "observedAt": "2026-12-29T13:18:00Z",
+            "detail": "MAC prefix lookup"
+          }
+        ],
+        "enrichment": "analysing"
+      }
+    },
+    {
+      "type": "device-removed",
+      "at": "2026-12-29T13:25:00Z",
+      "deviceId": "d11"
+    },
+    {
+      "type": "change-recorded",
+      "at": "2026-12-29T13:18:00Z",
+      "deviceId": "d8",
+      "change": {
+        "id": "c13",
+        "at": "2026-12-29T13:18:00Z",
+        "kind": "joined",
+        "deviceId": "d8",
+        "deviceName": "esp-4f2a",
+        "thisMachine": false,
+        "vendor": "Espressif",
+        "address": "192.168.50.31",
+        "seenBy": [
+          "neighbour",
+          "nmap"
+        ]
+      }
+    },
+    {
+      "type": "scan-progress",
+      "at": "2026-12-29T13:32:00Z",
+      "scan": {
+        "id": "20261229-133154",
+        "tier": "sweep",
+        "trigger": "manual",
+        "status": "running",
+        "startedAt": "2026-12-29T13:31:54Z",
+        "durationMs": 6000,
+        "progress": {
+          "step": 2,
+          "steps": 3,
+          "done": 104,
+          "total": 254,
+          "target": "192.168.50.0/24",
+          "answered": 5
+        }
+      }
+    },
+    {
+      "type": "ai-status",
+      "at": "2026-12-29T13:32:00Z",
+      "ai": {
+        "enabled": true,
+        "analysing": {
+          "sentAt": "2026-12-29T13:31:46Z",
+          "deviceIds": [
+            "d8"
+          ]
+        },
+        "waiting": 2,
+        "enriched": 6,
+        "suggestionsWaiting": 1,
+        "callsToday": 3,
+        "dailyLimit": 5,
+        "lastRunAt": "2026-12-29T13:19:00Z",
+        "lastRunDevices": 1,
+        "lastError": "claude: exit status 1"
+      }
+    }
+  ],
+  "requests": {
+    "patchDevice": {
+      "name": "Study Desktop",
+      "type": "computer",
+      "tags": [
+        "office"
+      ],
+      "note": "Under the desk.",
+      "known": true
+    },
+    "decideSuggestion": {
+      "action": "accept"
+    },
+    "scanNow": {
+      "tier": "sweep"
+    },
+    "approveSubnet": {
+      "cidr": "192.168.60.0/24"
+    },
+    "enrich": {
+      "action": "test"
+    },
+    "patchSettings": {
+      "schedule": {
+        "sweepIntervalMinutes": 60,
+        "inventoryAt": "07:00"
+      },
+      "ai": {
+        "enabled": true,
+        "cli": "copilot",
+        "model": "auto",
+        "dailyLimit": 10,
+        "send": {
+          "names": true,
+          "services": true
+        }
+      }
+    }
+  },
+  "cleared": {
+    "cleared": 2
+  },
+  "error": {
+    "error": "device not found"
+  }
+}
