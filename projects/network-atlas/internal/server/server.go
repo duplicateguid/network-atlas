@@ -2,14 +2,11 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -30,60 +27,15 @@ type Options struct {
 	BareHostname  string
 	BarePort      int
 	Log           io.Writer
+	// Backend is what the /api routes read. Without it they are absent and the
+	// snapshot is read from DataRoot.
+	Backend *Backend
 }
 
 var (
 	listenBareFn = net.Listen
 	hostCheckFn  = hostsetup.Check
 )
-
-// The dashboard has no inline script or style, so neither is allowed.
-const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
-
-func Handler(dataRoot, version string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			w.Header().Set("Allow", "GET, HEAD")
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		var content []byte
-		contentType := ""
-		switch r.URL.Path {
-		case "/network-data/latest.json":
-			var err error
-			content, err = os.ReadFile(filepath.Join(dataRoot, "latest.json"))
-			if err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			contentType = "application/json; charset=utf-8"
-		case "/api/health":
-			content, _ = json.Marshal(map[string]string{"status": "ok", "service": "network-atlas", "version": version})
-			content = append(content, '\n')
-			contentType = "application/json; charset=utf-8"
-		default:
-			var found bool
-			content, contentType, found = dashboardFile(r.URL.Path)
-			if !found {
-				http.NotFound(w, r)
-				return
-			}
-		}
-		header := w.Header()
-		header.Set("Content-Type", contentType)
-		header.Set("Content-Length", strconv.Itoa(len(content)))
-		header.Set("Cache-Control", "no-store")
-		header.Set("X-Content-Type-Options", "nosniff")
-		header.Set("X-Frame-Options", "DENY")
-		header.Set("Referrer-Policy", "no-referrer")
-		header.Set("Content-Security-Policy", contentSecurityPolicy)
-		w.WriteHeader(http.StatusOK)
-		if r.Method == http.MethodGet {
-			_, _ = w.Write(content)
-		}
-	})
-}
 
 func Serve(ctx context.Context, options Options) error {
 	log := options.Log
@@ -105,7 +57,7 @@ func Serve(ctx context.Context, options Options) error {
 		certFile, keyFile = paths.ServerCert, paths.ServerKey
 	}
 	httpServer := &http.Server{
-		Handler:           Handler(options.DataRoot, options.Version),
+		Handler:           NewHandler(options),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -1,0 +1,95 @@
+package server
+
+import (
+	"errors"
+	"maps"
+	"net/http"
+
+	"udit.ca/network-atlas/internal/model"
+)
+
+// Backend is what the /api routes and the snapshot export work with. Every
+// field is required.
+type Backend struct {
+	Store     model.Store
+	Scheduler model.Scheduler
+	Queue     model.EnrichQueue
+	CLI       model.AgentCLI
+}
+
+// getRoute starts the pattern of a route that reads. It serves HEAD too.
+const getRoute = http.MethodGet + " "
+
+// apiRoutes is the router of everything under /api. Each group of routes
+// registers itself here. Patterns name their method, so that a group can add
+// routes with other methods to the same paths.
+func (h *handler) apiRoutes() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc(getRoute+healthPath, h.health)
+	if h.backend != nil {
+		h.deviceRoutes(mux)
+		h.changeRoutes(mux)
+		h.scanRoutes(mux)
+	}
+	return mux
+}
+
+func (h *handler) serveAPI(w http.ResponseWriter, r *http.Request) {
+	route, pattern := h.api.Handler(r)
+	if pattern != "" {
+		h.api.ServeHTTP(w, r)
+		return
+	}
+	// The router answers 404 or 405 in plain text; keep its status and headers,
+	// but answer in the shape of every other /api error.
+	probe := &statusProbe{header: http.Header{}, status: http.StatusOK}
+	route.ServeHTTP(probe, r)
+	maps.Copy(w.Header(), probe.header)
+	h.writeJSON(w, r, probe.status, model.ErrorResponse{Error: http.StatusText(probe.status)})
+}
+
+// statusProbe records the status and headers of a response and drops its body.
+type statusProbe struct {
+	header http.Header
+	status int
+}
+
+func (p *statusProbe) Header() http.Header            { return p.header }
+func (p *statusProbe) WriteHeader(status int)         { p.status = status }
+func (p *statusProbe) Write(body []byte) (int, error) { return len(body), nil }
+
+// errorStatuses are the statuses of the model's errors. Any other error is a
+// fault of the server.
+var errorStatuses = []struct {
+	err    error
+	status int
+}{
+	{model.ErrNotFound, http.StatusNotFound},
+	{model.ErrInvalid, http.StatusBadRequest},
+}
+
+// fail answers with an ErrorResponse. The detail of a fault of the server is
+// logged and not sent.
+func (h *handler) fail(w http.ResponseWriter, r *http.Request, err error) {
+	for _, known := range errorStatuses {
+		if errors.Is(err, known.err) {
+			h.writeJSON(w, r, known.status, model.ErrorResponse{Error: err.Error()})
+			return
+		}
+	}
+	h.log.Printf("%s %s: %v", r.Method, r.URL.Path, err)
+	status := http.StatusInternalServerError
+	h.writeJSON(w, r, status, model.ErrorResponse{Error: http.StatusText(status)})
+}
+
+// read makes a route of a function that builds the answer to a request.
+func read[T any](h *handler, answer func(*http.Request) (T, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		value, err := answer(r)
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		h.writeJSON(w, r, http.StatusOK, value)
+	}
+}
