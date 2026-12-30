@@ -96,7 +96,7 @@ export function createAI(signal, actions) {
       field('Model', inputs.model), modelNote,
       field('Daily call limit', inputs.limit),
       el('div', { class: 'label' }, 'What is sent'),
-      checkbox('Vendor, hostnames and advertised names', inputs.names),
+      checkbox('Vendor, hostnames, advertised and proposed names', inputs.names),
       checkbox('Services and probe results', inputs.services),
       el('div', { class: 'dim' }, 'Never sent: full MAC addresses, raw captures, your username on this machine, your notes and tags.'),
       el('div', { class: 'dim' }, 'Only that username is redacted, so device names may contain people’s names. Whether a device uses a private MAC address is sent whatever is ticked.'),

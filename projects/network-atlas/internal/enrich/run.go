@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"udit.ca/network-atlas/internal/model"
@@ -24,6 +25,19 @@ type batch struct {
 	// devices are as they were when the request was built, in its order.
 	devices []model.Device
 	known   states
+	// again means that the user asked again about the one device.
+	again bool
+}
+
+// reply is the entry about one device in the answer to a request.
+type reply struct {
+	answer model.EnrichAnswer
+	given  bool
+	again  bool
+	run    model.AIRun
+	// hash is the evidence hash that the device had when it was sent.
+	hash string
+	own  spellings
 }
 
 // analysing lists the devices of the request that is out. It needs q.mu.
@@ -156,12 +170,16 @@ func (q *Queue) start(only string) error {
 	if err != nil {
 		return err
 	}
-	return q.send(&batch{
+	out := &batch{
 		run:     newRun(next, settings.AI, now),
 		request: request,
 		devices: next,
 		known:   known,
-	})
+	}
+	if only != "" {
+		out.askAgain(devices, settings.AI.Send, q.redact)
+	}
+	return q.send(out)
 }
 
 func newRun(devices []model.Device, settings model.AISettings, at time.Time) model.AIRun {
@@ -198,6 +216,10 @@ func (q *Queue) finish(out *batch, result model.EnrichResult, failure error) {
 	defer q.mu.Unlock()
 	ctx := context.WithoutCancel(q.life)
 	run := closeRun(out.run, result, failure)
+	var own spellings
+	if failure == nil {
+		own = q.readSpellings(ctx)
+	}
 	answered := 0
 	for index, device := range out.devices {
 		state := out.known[device.ID]
@@ -208,7 +230,11 @@ func (q *Queue) finish(out *batch, result model.EnrichResult, failure error) {
 			continue
 		}
 		answer, given := result.Answers[out.request.Devices[index].Key]
-		if err := q.settleDevice(ctx, &state, device.EvidenceHash, run, answer, given); err != nil {
+		if out.isRejected(index, strings.TrimSpace(answer.Name)) {
+			answer.Name = ""
+		}
+		got := reply{answer: answer, given: given, again: out.again, run: run, hash: device.EvidenceHash, own: own}
+		if err := q.settleDevice(ctx, &state, got); err != nil {
 			q.logf("storing the answer about device %s: %v", device.ID, err)
 		}
 		if state.Status != model.EnrichmentQueued {
@@ -260,12 +286,12 @@ func closeRun(run model.AIRun, result model.EnrichResult, failure error) model.A
 // settleDevice stores the answer about one device and sets its state: answered
 // under the hash that was sent, or queued when there is no valid answer or it
 // could not be stored.
-func (q *Queue) settleDevice(ctx context.Context, state *model.Enrichment, hash string, run model.AIRun, answer model.EnrichAnswer, given bool) error {
+func (q *Queue) settleDevice(ctx context.Context, state *model.Enrichment, got reply) error {
 	state.Status, state.Error = model.EnrichmentQueued, noAnswerText
-	if !given {
+	if !got.given {
 		return nil
 	}
-	answer, err := checkAnswer(answer)
+	answer, err := checkAnswer(got.answer)
 	if err != nil {
 		state.Error = err.Error()
 		return nil
@@ -275,14 +301,17 @@ func (q *Queue) settleDevice(ctx context.Context, state *model.Enrichment, hash 
 	if err != nil {
 		return storeError(state, err)
 	}
-	details := model.Suggestion{CLI: run.CLI, Model: run.Model, EvidenceHash: hash}
-	facts := suggestedFacts(device, answer, details, run.FinishedAt)
+	details := model.Suggestion{CLI: got.run.CLI, Model: got.run.Model, EvidenceHash: got.hash}
+	facts := suggestedFacts(device, answer, got.own, got.again, details, got.run.FinishedAt)
 	if len(facts) > 0 {
 		if err := q.store.AddSuggestions(ctx, device.ID, facts); err != nil {
 			return storeError(state, err)
 		}
 	}
-	state.EvidenceHash, state.Error = hash, ""
+	if wasShown(device, facts, answer.Name) {
+		state.ProposedNames = rememberName(state.ProposedNames, answer.Name)
+	}
+	state.EvidenceHash, state.Error = got.hash, ""
 	state.Status = restingStatus(device, *state)
 	if len(facts) > 0 {
 		state.Status = model.EnrichmentSuggested

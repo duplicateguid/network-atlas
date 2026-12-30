@@ -29,7 +29,8 @@ type Enrichment struct {
 	Status       EnrichmentStatus
 	UpdatedAt    time.Time
 	Error        string
-	// ProposedNames are names that a model proposed for the device, oldest first.
+	// ProposedNames are names that a model proposed for the device and that were
+	// offered or already shown, oldest first.
 	ProposedNames []string
 }
 
@@ -80,8 +81,9 @@ type EnrichDevice struct {
 	Names      []NamedValue `json:"names"`
 	Services   []string     `json:"services"`
 	Probes     []NamedValue `json:"probes"`
-	// RejectedNames are names that a model proposed for this device before. They
-	// are sent only when the user asks again, and never hold what the user typed.
+	// RejectedNames are names that a model proposed for this device before and
+	// that were offered or already shown. They are sent only when the user asks
+	// again, and are never sent only because the user typed them.
 	RejectedNames []string `json:"rejectedNames,omitempty"`
 }
 
