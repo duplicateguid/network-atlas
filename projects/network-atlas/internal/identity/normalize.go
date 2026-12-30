@@ -17,7 +17,28 @@ const (
 	// administered one, both in the first byte.
 	groupBit = 0x01
 	localBit = 0x02
+
+	// maxValueRunes bounds the value of a stored fact, and maxTextRunes the
+	// other texts that a device or a tool words, such as the instance name of a
+	// service.
+	maxValueRunes = 512
+	maxTextRunes  = 256
 )
+
+// bounded cuts a text to at most limit runes.
+func bounded(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+	count := 0
+	for index := range text {
+		if count == limit {
+			return text[:index]
+		}
+		count++
+	}
+	return text
+}
 
 // observation is a cleaned copy of a model.Observation.
 type observation struct {
@@ -106,6 +127,7 @@ func cleanFacts(seen *observation) []model.Fact {
 		if fact.ObservedAt.IsZero() {
 			fact.ObservedAt = seen.ObservedAt
 		}
+		fact.Value, fact.Detail = bounded(fact.Value, maxValueRunes), bounded(fact.Detail, maxTextRunes)
 		result = append(result, fact)
 	}
 	return result
@@ -117,6 +139,8 @@ func cleanServices(seen *observation) []model.Service {
 		if service.Name == "" {
 			continue
 		}
+		service.Name, service.Instance = bounded(service.Name, maxTextRunes), bounded(service.Instance, maxTextRunes)
+		service.Process, service.Label = bounded(service.Process, maxTextRunes), bounded(service.Label, maxTextRunes)
 		if service.Source == "" {
 			service.Source = seen.Source
 		}
