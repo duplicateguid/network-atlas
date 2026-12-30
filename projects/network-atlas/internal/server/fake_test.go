@@ -53,6 +53,7 @@ type fakeStore struct {
 	host       model.Host
 	stats      model.StorageStats
 	failures   map[string]error
+	heard      []model.SightingFilter
 }
 
 func (s *fakeStore) Devices(context.Context) ([]model.Device, error) {
@@ -75,7 +76,7 @@ func (s *fakeStore) Host(context.Context) (model.Host, error) { return s.host, s
 
 func (s *fakeStore) Changes(_ context.Context, filter model.ChangeFilter) ([]model.Change, error) {
 	if filter.DeviceID != "" {
-		return s.history, s.failures["History"]
+		return limited(s.history, filter.Limit), s.failures["History"]
 	}
 	var result []model.Change
 	for _, change := range s.changes {
@@ -87,6 +88,9 @@ func (s *fakeStore) Changes(_ context.Context, filter model.ChangeFilter) ([]mod
 }
 
 func (s *fakeStore) Sightings(_ context.Context, filter model.SightingFilter) ([]model.Sighting, error) {
+	if filter.Tier == model.TierListen {
+		s.heard = append(s.heard, filter)
+	}
 	var result []model.Sighting
 	for _, sighting := range s.sightings {
 		if (filter.DeviceID == "" || sighting.DeviceID == filter.DeviceID) &&
@@ -105,7 +109,15 @@ func (s *fakeStore) ScanRuns(_ context.Context, filter model.ScanFilter) ([]mode
 			result = append(result, run)
 		}
 	}
-	return result, s.failures["ScanRuns"]
+	return limited(result, filter.Limit), s.failures["ScanRuns"]
+}
+
+// limited keeps the first of a list, all of it when the limit is zero.
+func limited[T any](list []T, limit int) []T {
+	if limit > 0 && len(list) > limit {
+		return list[:limit]
+	}
+	return list
 }
 
 func (s *fakeStore) CollectorStates(context.Context) ([]model.CollectorState, error) {

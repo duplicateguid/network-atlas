@@ -30,9 +30,6 @@ type Source interface {
 }
 
 const (
-	// runLookback is how many of the newest runs are searched for one that
-	// succeeded.
-	runLookback = 20
 	// sourceFileExtension names the raw capture of a source that has none
 	// recorded.
 	sourceFileExtension = ".txt"
@@ -62,20 +59,21 @@ func Snapshot(ctx context.Context, source Source, now time.Time) (schema.Snapsho
 	if err != nil {
 		return snapshot, err
 	}
-	nodes, err := buildNodes(ctx, source, host, devices)
+	devices, captured, err := capturesOf(ctx, source, devices)
 	if err != nil {
 		return snapshot, err
 	}
+	nodes := buildNodes(host, devices, captured)
 	states, err := source.CollectorStates(ctx)
 	if err != nil {
 		return snapshot, err
 	}
 	collectors, warnings := collectorsOf(states)
-	runs, err := source.ScanRuns(ctx, model.ScanFilter{Limit: runLookback})
+	runs, err := source.ScanRuns(ctx, model.ScanFilter{})
 	if err != nil {
 		return snapshot, err
 	}
-	id, collectedAt := latestRun(runs, now)
+	id, collectedAt := latestRun(runs, devices, now)
 	snapshot = schema.Snapshot{
 		SchemaVersion: schema.Version,
 		SnapshotID:    id,
@@ -96,14 +94,29 @@ func Snapshot(ctx context.Context, source Source, now time.Time) (schema.Snapsho
 	return snapshot, nil
 }
 
-// latestRun names the snapshot after the newest successful run, or after now
-// when there is none. The runs are newest first.
-func latestRun(runs []model.ScanRun, now time.Time) (string, time.Time) {
+// latestRun names the snapshot after the newest successful run. When there is
+// none, it takes when a device was last seen, and now if no device says. The
+// runs are newest first.
+func latestRun(runs []model.ScanRun, devices []model.Device, now time.Time) (string, time.Time) {
 	index := slices.IndexFunc(runs, func(run model.ScanRun) bool { return run.Status == model.ScanOK })
 	if index < 0 {
-		return now.Format("20060102-150405"), now
+		seen := newestSeen(devices, now)
+		return seen.Format("20060102-150405"), seen
 	}
 	return runs[index].ID, runs[index].FinishedAt
+}
+
+func newestSeen(devices []model.Device, fallback time.Time) time.Time {
+	var newest time.Time
+	for _, device := range devices {
+		if device.LastSeen.After(newest) {
+			newest = device.LastSeen
+		}
+	}
+	if newest.IsZero() {
+		return fallback
+	}
+	return newest
 }
 
 // collectorStatus maps a status to one of the schema's, and reports false for
@@ -148,6 +161,29 @@ func collectorsOf(states []model.CollectorState) ([]schema.CollectorStatus, []sc
 		warnings = append(warnings, schema.Warning{Collector: state.Name, Message: message})
 	}
 	return collectors, warnings
+}
+
+// capturesOf reads the evidence of each device, keyed by its ID. A device that
+// was forgotten or merged since the list was read is left out, and ErrEmpty is
+// returned when none remains.
+func capturesOf(ctx context.Context, source Source, devices []model.Device) ([]model.Device, map[string][]schema.Evidence, error) {
+	remaining := make([]model.Device, 0, len(devices))
+	captured := map[string][]schema.Evidence{}
+	for _, device := range devices {
+		evidence, err := evidenceOf(ctx, source, device.ID)
+		if errors.Is(err, model.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		remaining = append(remaining, device)
+		captured[device.ID] = evidence
+	}
+	if len(remaining) == 0 {
+		return nil, nil, ErrEmpty
+	}
+	return remaining, captured, nil
 }
 
 // evidenceOf lists the raw captures behind a device, without their text.

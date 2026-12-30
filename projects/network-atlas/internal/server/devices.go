@@ -8,7 +8,11 @@ import (
 	"udit.ca/network-atlas/internal/model"
 )
 
-const deviceIDParameter = "id"
+const (
+	deviceIDParameter = "id"
+	// historyLimit is how many of a device's newest changes are served.
+	historyLimit = 200
+)
 
 func (h *handler) deviceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc(getRoute+apiPrefix+"devices", read(h, h.devices))
@@ -70,7 +74,7 @@ func (h *handler) deviceResponse(ctx context.Context, id string, now time.Time) 
 		return response, err
 	}
 	response.Evidence = orEmpty(evidence)
-	history, err := h.backend.Store.Changes(ctx, model.ChangeFilter{DeviceID: id})
+	history, err := h.backend.Store.Changes(ctx, model.ChangeFilter{DeviceID: id, Limit: historyLimit})
 	if err != nil {
 		return response, err
 	}

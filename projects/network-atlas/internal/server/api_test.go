@@ -2,13 +2,16 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -181,6 +184,96 @@ func TestChangesComparisonEndsAtTheLastSweep(t *testing.T) {
 				t.Errorf("comparison counts %d changes, want %d", response.Comparison.Changes, want)
 			}
 		})
+	}
+}
+
+// The comparison covers the whole of its range however long ago the last sweep
+// was.
+func TestChangesComparisonOfStaleSweeps(t *testing.T) {
+	data := loadFixture(t)
+	now := data.Devices.Network.GeneratedAt
+	const day = 24 * time.Hour
+	for _, test := range []struct {
+		query  string
+		age    time.Duration
+		length time.Duration
+		sweeps int
+	}{
+		{"", 30 * time.Hour, day, 96},
+		{"?range=7d", 3 * day, 7 * day, 7 * 96},
+		// More failures than the newest runs that are looked at first.
+		{"?range=24h", 10 * day, day, 96},
+	} {
+		t.Run(test.query+" "+test.age.String(), func(t *testing.T) {
+			last := now.Add(-test.age)
+			fake := newFakes(data)
+			failed := slices.Repeat([]model.ScanRun{{Tier: model.TierSweep, Status: model.ScanFailed, StartedAt: now}}, 25)
+			fake.store.runs = append(failed, quarterHours(test.sweeps+200, last)...)
+			fake.store.changes = []model.Change{
+				{Kind: model.ChangeJoined, At: last},
+				{Kind: model.ChangeJoined, At: last.Add(-test.length + time.Hour)},
+			}
+			h, _ := newTestHandler(t, data, fake)
+			var response model.ChangesResponse
+			if err := json.Unmarshal(get(t, h, "/api/changes"+test.query), &response); err != nil {
+				t.Fatal(err)
+			}
+			got := response.Comparison
+			if !got.To.Equal(last) || got.Sweeps != test.sweeps || got.SweepsWithChanges != 2 {
+				t.Errorf("comparison %+v", got)
+			}
+		})
+	}
+}
+
+func TestDeviceHistoryIsCapped(t *testing.T) {
+	data := loadFixture(t)
+	fake := newFakes(data)
+	fake.store.history = make([]model.Change, historyLimit+1)
+	h, _ := newTestHandler(t, data, fake)
+	var response model.DeviceResponse
+	if err := json.Unmarshal(get(t, h, "/api/devices/"+data.Device.Device.ID), &response); err != nil {
+		t.Fatal(err)
+	}
+	if len(response.History) != historyLimit {
+		t.Errorf("%d changes", len(response.History))
+	}
+}
+
+func TestModelErrorsSendAFixedMessage(t *testing.T) {
+	data := loadFixture(t)
+	for _, test := range []struct {
+		err    error
+		status int
+	}{
+		{model.ErrNotFound, http.StatusNotFound},
+		{model.ErrInvalid, http.StatusBadRequest},
+	} {
+		fake := newFakes(data)
+		fake.store.failures["Devices"] = fmt.Errorf("sql: no rows in atlas.db: %w", test.err)
+		h, _ := newTestHandler(t, data, fake)
+		recorder := serve(h, http.MethodGet, "/api/devices")
+		var response model.ErrorResponse
+		if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+			t.Fatal(err)
+		}
+		if recorder.Code != test.status || response.Error != test.err.Error() {
+			t.Errorf("status %d: %q", recorder.Code, response.Error)
+		}
+	}
+}
+
+func TestAbandonedRequestIsNotAFault(t *testing.T) {
+	data := loadFixture(t)
+	fake := newFakes(data)
+	fake.store.failures["Devices"] = context.Canceled
+	h, log := newTestHandler(t, data, fake)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	recorder := httptest.NewRecorder()
+	h.ServeHTTP(recorder, httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/devices", nil))
+	if recorder.Body.Len() != 0 || log.Len() != 0 {
+		t.Errorf("answer %q, log %q", recorder.Body, log)
 	}
 }
 

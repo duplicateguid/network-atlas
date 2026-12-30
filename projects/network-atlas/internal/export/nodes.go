@@ -2,7 +2,6 @@ package export
 
 import (
 	"cmp"
-	"context"
 	"net/netip"
 	"slices"
 	"strconv"
@@ -51,18 +50,16 @@ func identifierRune(r rune) rune {
 }
 
 // buildNodes lists this machine first, then the other devices by address, then
-// its hardware and its listening services.
-func buildNodes(ctx context.Context, source Source, host model.Host, devices []model.Device) ([]schema.Node, error) {
+// its hardware and its listening services. captured is the evidence of each
+// device by its ID.
+func buildNodes(host model.Host, devices []model.Device, captured map[string][]schema.Evidence) []schema.Node {
 	devices = slices.Clone(devices)
 	slices.SortStableFunc(devices, compareDevices)
 	gateway := gatewayAddress(devices)
 	used := ids{}
 	var network, local []schema.Node
 	for _, device := range devices {
-		evidence, err := evidenceOf(ctx, source, device.ID)
-		if err != nil {
-			return nil, err
-		}
+		evidence := captured[device.ID]
 		var node schema.Node
 		if device.ThisMachine {
 			node = hostNode(used.take(hostID), host, device, gateway)
@@ -73,7 +70,7 @@ func buildNodes(ctx context.Context, source Source, host model.Host, devices []m
 		node.Evidence = evidence
 		network = append(network, node)
 	}
-	return append(network, local...), nil
+	return append(network, local...)
 }
 
 // compareDevices puts this machine first and then orders by address.

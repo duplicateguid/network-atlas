@@ -95,16 +95,18 @@ func (h *handler) tiers(ctx context.Context, now time.Time) ([]model.TierStatus,
 // when, and the collector states whether a listener is up.
 func (h *handler) listenTier(ctx context.Context, now time.Time) (model.TierStatus, error) {
 	status := model.TierStatus{Tier: model.TierListen}
-	sightings, err := h.backend.Store.Sightings(ctx, model.SightingFilter{Tier: model.TierListen, Since: now.Add(-listenLookback)})
+	year, month, day := now.Date()
+	sightings, err := h.heard(ctx, time.Date(year, month, day, 0, 0, 0, 0, now.Location()))
 	if err != nil {
 		return status, err
 	}
-	year, month, day := now.Date()
-	today := time.Date(year, month, day, 0, 0, 0, 0, now.Location())
-	for _, sighting := range sightings {
-		if !sighting.At.Before(today) {
-			status.EventsToday++
+	status.EventsToday = len(sightings)
+	if len(sightings) == 0 {
+		if sightings, err = h.heard(ctx, now.Add(-listenLookback)); err != nil {
+			return status, err
 		}
+	}
+	for _, sighting := range sightings {
 		if sighting.At.After(status.LastAt) {
 			status.LastAt = sighting.At
 		}
@@ -112,6 +114,11 @@ func (h *handler) listenTier(ctx context.Context, now time.Time) (model.TierStat
 	states, err := h.backend.Store.CollectorStates(ctx)
 	status.Running = slices.ContainsFunc(states, listening)
 	return status, err
+}
+
+// heard lists what the listeners noticed since a time.
+func (h *handler) heard(ctx context.Context, since time.Time) ([]model.Sighting, error) {
+	return h.backend.Store.Sightings(ctx, model.SightingFilter{Tier: model.TierListen, Since: since})
 }
 
 func listening(state model.CollectorState) bool {

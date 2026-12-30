@@ -11,7 +11,12 @@ import (
 	"udit.ca/network-atlas/internal/model"
 )
 
-const rangeParameter = "range"
+const (
+	rangeParameter = "range"
+	// sweepMargin is how long before a comparison a sweep may have started and
+	// still finish inside it.
+	sweepMargin = time.Hour
+)
 
 var rangeDurations = map[model.ChangeRange]time.Duration{
 	model.RangeDay:   24 * time.Hour,
@@ -53,17 +58,15 @@ func (h *handler) changes(r *http.Request) (model.ChangesResponse, error) {
 // compareSweeps fills the feed and the comparison of a range. The comparison
 // ends at the last successful sweep, or now when there is none.
 func (h *handler) compareSweeps(ctx context.Context, now time.Time, length time.Duration, response *model.ChangesResponse) error {
-	// The day of margin finds the sweep that ends a range that has had none
-	// lately.
-	runs, err := h.backend.Store.ScanRuns(ctx, model.ScanFilter{Tier: model.TierSweep, Since: now.Add(-length - recentWindow)})
+	to, err := h.lastSweepFinish(ctx, now)
+	if err != nil {
+		return err
+	}
+	runs, err := h.backend.Store.ScanRuns(ctx, model.ScanFilter{Tier: model.TierSweep, Since: to.Add(-length - sweepMargin)})
 	if err != nil {
 		return err
 	}
 	finished := finishTimes(runs)
-	to := now.UTC()
-	if len(finished) > 0 {
-		to = finished[len(finished)-1]
-	}
 	since := now.Add(-length)
 	from := to.Add(-length)
 	// The comparison can start before the feed does.
@@ -78,6 +81,22 @@ func (h *handler) compareSweeps(ctx context.Context, now time.Time, length time.
 	response.Comparison = comparison(from, to, finished, changes)
 	response.Changes = slices.DeleteFunc(slices.Clone(changes), func(change model.Change) bool { return change.At.Before(since) })
 	return nil
+}
+
+// lastSweepFinish is when the newest successful sweep finished, however long
+// ago, or now when there is none. It reads every sweep only when none of the
+// newest ones succeeded.
+func (h *handler) lastSweepFinish(ctx context.Context, now time.Time) (time.Time, error) {
+	for _, limit := range []int{recentRunLimit, 0} {
+		runs, err := h.backend.Store.ScanRuns(ctx, model.ScanFilter{Tier: model.TierSweep, Limit: limit})
+		if err != nil {
+			return time.Time{}, err
+		}
+		if finished := finishTimes(runs); len(finished) > 0 {
+			return finished[len(finished)-1], nil
+		}
+	}
+	return now.UTC(), nil
 }
 
 // finishTimes are when the successful runs finished, oldest first.
