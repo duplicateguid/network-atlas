@@ -16,7 +16,7 @@ The standalone Go executable does not require Go at runtime. Collection uses the
 | `nmap` | Host discovery and the local MAC-prefix database |
 | `avahi-browse`, `avahi-resolve-address` | mDNS services and names |
 
-A missing or failed tool does not discard other evidence. Its status is recorded, the snapshot is marked `partial`, and the page displays a warning. Collector subprocesses have timeouts; Bluetooth commands and mDNS discovery therefore may add a short delay on machines where those services do not respond.
+A missing or failed tool does not discard other evidence. Its status is recorded, the snapshot is marked `partial`, and the page displays a warning. A tool that does not apply is left out without a warning: `networkctl` when systemd-networkd is not running, and `nmcli` when NetworkManager is not. Tools run at the same time, each with a timeout, so one that does not respond delays a collection by at most its own timeout.
 
 Active discovery is restricted to private, directly connected IPv4 subnets in `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16`, as reported by `ip -4 route show proto kernel scope link`. Other connected subnets are skipped and noted. Discovery uses `nmap -sn` host probes with limited retries and host timeouts—not port enumeration, vulnerability checks, logins, or Internet scans.
 

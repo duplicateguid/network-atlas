@@ -29,15 +29,15 @@ Each collection gets a new directory and earlier raw runs are never overwritten.
 | `ipv4-routes.txt`, `ipv6-routes.txt` | Routing tables |
 | `ipv4-connected-routes.txt` | Directly connected IPv4 subnets used to scope discovery |
 | `ip-neighbors-before.txt`, `ip-neighbors-after.txt` | Neighbor cache before and after discovery |
-| `nmcli-status.txt`, `nmcli-device-details.txt` | NetworkManager state, DNS, and device details |
-| `networkctl-status.txt` | systemd-networkd state |
+| `nmcli-status.txt`, `nmcli-device-details.txt` | NetworkManager state, DNS, and device details, when it is running |
+| `networkctl-status.txt` | systemd-networkd state, when it is running |
 | `local-sockets.txt` | Listening TCP and UDP sockets from `ss -tulpen` |
 | `usb-devices.txt`, `usb-tree.txt` | USB inventory and topology |
 | `pci-devices.txt` | PCI inventory |
 | `bluetooth-*.txt` | Controller, paired-device, and connected-device captures |
 | `nmap-<subnet>.txt` | Host discovery for each eligible subnet |
 | `mdns-services.txt` | mDNS/DNS-SD advertisements |
-| `mdns-address-names.txt` | mDNS name resolution for IPv4 neighbors |
+| `mdns-address-names.txt` | mDNS name resolution for IPv4 neighbors on private, directly connected subnets |
 | `collection-complete.txt` | Written last to mark a finished collection |
 
 ## Snapshot schema
