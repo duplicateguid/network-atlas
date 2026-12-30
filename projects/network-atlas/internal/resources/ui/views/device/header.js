@@ -31,8 +31,9 @@ function step(direction, entry) {
   const name = entry?.name ?? direction;
   // Replaced, not added, so that Back returns to the list.
   const go = () => location.replace(deviceHref(entry.id));
-  return button(isNext ? `${name} ›` : `‹ ${name}`, go,
-    { disabled: !entry, 'aria-label': entry ? `${direction} device: ${name}` : `${direction} device` });
+  const label = el('span', { class: 'step-name' }, name);
+  return button(isNext ? [label, ' ›'] : ['‹ ', label], go,
+    { disabled: !entry, title: entry?.name, 'aria-label': entry ? `${direction} device: ${name}` : `${direction} device` });
 }
 
 /** The way back to the list, and the devices on either side of this one in it. */

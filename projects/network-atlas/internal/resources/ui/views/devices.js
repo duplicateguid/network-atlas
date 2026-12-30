@@ -218,7 +218,9 @@ class DevicesView {
     for (const { device } of result.responses) this.merge(device);
     const text = acceptedText(result);
     if (text) this.context.notify(text, result.missed ? 'amber' : 'violet');
-    if (result.missed) this.load(); // what replaced them is in the list
+    // The answers can be older than an event that came meanwhile, and what
+    // replaced a missed suggestion is only in the list.
+    if (result.missed || result.responses.length) this.load();
     this.render();
     if (this.reviewing && document.activeElement === document.body) this.reviewList.focus();
   }

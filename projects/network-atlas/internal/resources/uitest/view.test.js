@@ -334,6 +334,32 @@ test('no notice for an answer that was not asked for, or before it has arrived',
   page.leave();
 });
 
+test('a second click while the request is sent is ignored', async () => {
+  const page = await open('q4', (device) => { device.enrichment = 'done'; });
+  page.server.hold = true;
+  await page.click('Suggest again');
+  await page.click('Suggest again');
+  await page.server.release();
+  assert.equal(page.server.sent.length, 1);
+  assert.deepEqual(page.notices, ['Suggest again brought nothing new']);
+  page.leave();
+});
+
+test('a refused second request leaves the first to be answered', async () => {
+  const page = await open('q5', (device) => { device.enrichment = 'done'; });
+  // The page has not heard yet that the first one is being analysed.
+  page.server.status = 500;
+  page.server.postStatus = 200;
+  await page.click('Suggest again');
+  page.server.postStatus = 409;
+  await page.click('Suggest again');
+  assert.equal(page.server.sent.length, 2);
+  page.server.status = 200;
+  await page.emit('device-changed');
+  assert.deepEqual(page.notices, ['Suggest again brought nothing new']);
+  page.leave();
+});
+
 test('a refused request to suggest again says nothing more', async () => {
   const page = await open('q3', (device) => { device.enrichment = 'done'; });
   page.server.status = 409;
@@ -346,6 +372,7 @@ test('the model is set in a dialog', async () => {
   const page = await open('m1');
   await page.click('Set model');
   const dialog = document.body.querySelectorAll('dialog')[0];
+  assert.equal(dialog.querySelector('input').selected, true);
   dialog.querySelector('input').value = 'Mine';
   dialog.querySelector('form').dispatch('submit');
   await settle();

@@ -40,6 +40,7 @@ class DeviceView {
     this.edits = 0; // counts the answers to edits
     this.deciding = false;
     this.removingTag = false;
+    this.suggesting = false;
     this.gone = false;
     this.awaited = null; // watches the answer to "Suggest again"
     this.source = null; // of the evidence on screen
@@ -189,10 +190,14 @@ class DeviceView {
   }
 
   async suggestAgain() {
+    if (this.suggesting) return;
+    this.suggesting = true;
     const awaited = watchAnswer(this.detail.device);
+    const accepted = await analyse(this.context, this.id);
+    this.suggesting = false;
+    // A refused request leaves the one before it to be answered.
+    if (!accepted) return;
     this.awaited = awaited;
-    if (!await analyse(this.context, this.id)) return;
-    awaited.sent();
     // What was being fetched may be from before the request.
     this.edits += 1;
     this.flight.request();

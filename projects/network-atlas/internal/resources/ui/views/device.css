@@ -3,7 +3,11 @@
 .device-view .device-trail{gap:8px 16px}
 .back{display:inline-flex;align-items:center;gap:10px;min-height:36px}
 .kbd{display:inline-block;padding:2px 8px;background:var(--track);color:#b9e6dc;font:400 12px var(--mono);letter-spacing:.08em}
-.steps .btn{max-width:100%;overflow-wrap:anywhere}
+/* Always one line: a long name is cut short, and shown in full as the title. */
+.steps{flex-wrap:nowrap;min-width:0;max-width:100%}
+.steps .btn{min-width:0;gap:8px;white-space:nowrap}
+.steps .mono{flex:none}
+.step-name{min-width:0;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .btn.suggest{background:rgba(192,132,255,.14);color:#d9b3ff}
 .btn.suggest:hover{background:rgba(192,132,255,.26);color:#eadbff}
 .ai-strip{padding:14px 16px 12px}

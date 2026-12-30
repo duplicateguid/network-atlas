@@ -124,7 +124,7 @@ const suggestion = (id, field, value, confidence = 'high') => ({
 });
 
 /** The devices view, with a suggestion on the first two devices. */
-async function open(statuses = {}) {
+async function open(statuses = {}, answered = (device) => device) {
   const list = fixture().devices;
   for (const device of list.devices) device.facts = [];
   list.devices[0].facts = [suggestion('f1', 'model', 'Eero 7')];
@@ -137,7 +137,7 @@ async function open(statuses = {}) {
     const status = statuses[factId] ?? 200;
     const device = list.devices.find(({ id }) => id === deviceId);
     if (status !== 500) device.facts = [];
-    return new Response(JSON.stringify(status === 200 ? { network: list.network, device } : { error: 'No' }), { status });
+    return new Response(JSON.stringify(status === 200 ? { network: list.network, device: answered(device) } : { error: 'No' }), { status });
   };
   const notices = [];
   const context = {
@@ -161,7 +161,7 @@ async function open(statuses = {}) {
       box.dispatch('change');
     }
   };
-  return { sent, notices, button, group, click, tickAll, leave };
+  return { list, root, sent, notices, button, group, click, tickAll, leave };
 }
 
 test('the review opens above the search, and cancel closes it', async () => {
@@ -188,6 +188,16 @@ test('what is left stays in the review, and the last closes it', async () => {
   await page.click('Accept ticked');
   assert.equal(page.group().hidden, true);
   assert.equal(page.button('Accept all AI suggestions').hidden, true);
+  page.leave();
+});
+
+test('the list is read again after accepting, as an answer can be older than an event', async () => {
+  const page = await open({}, (device) => ({ ...device, name: 'Older name' }));
+  page.list.devices[0].name = 'Newer name';
+  await page.click('Accept all AI suggestions');
+  await page.click('Accept ticked');
+  assert.match(page.root.textContent, /Newer name/);
+  assert.doesNotMatch(page.root.textContent, /Older name/);
   page.leave();
 });
 
