@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
 import { renameDevice } from '../ui/device-actions.js';
-import { clock, setServerTime } from '../ui/format.js';
+import { clock, date, dayMonth, setServerTime } from '../ui/format.js';
 import { decide, forget, removeTag, setType, typeFrom } from '../ui/views/device/edits.js';
 import { collapse, factRows, splitTags } from '../ui/views/device/facts.js';
 import { heatDays, heatSummary } from '../ui/views/device/heatmap.js';
@@ -24,8 +24,9 @@ test('the fixture device gives one row for each fact but the note, in field orde
     ['Vendor', 'Google', 'Derived'], ['Hostname', 'nest-hub-21.local', 'Stated'], ['Tags', 'living-room', 'Yours'],
   ]);
   assert.equal(rows[0].source, 'mDNS TXT record fn');
-  assert.match(rows[0].about, /^mDNS · 29 Dec \d\d:\d\d$/);
-  assert.deepEqual([rows[5].source, rows[5].about], ['You', '5 Nov 2026']);
+  const observed = (field) => device.facts.find((fact) => fact.field === field).observedAt;
+  assert.equal(rows[0].about, `mDNS · ${dayMonth(observed('name'))} ${clock(observed('name'))}`);
+  assert.deepEqual([rows[5].source, rows[5].about], ['You', date(observed('tags'))]);
   assert.ok(rows.every((row) => !row.overruled && !row.suggested));
 });
 
