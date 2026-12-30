@@ -14,9 +14,9 @@ The server answers JSON under `/api/`. An error is usually `{"error": "..."}` wi
 | `GET /api/health` | Status and version. |
 | `GET /api/devices` | All devices with counts and AI state. |
 | `GET /api/devices/{id}` | One device with its raw evidence and history. |
-| `PATCH /api/devices/{id}` | Set `name`, `type`, `tags`, `note` or `known`. An empty value removes your edit. |
+| `PATCH /api/devices/{id}` | Set `name`, `type`, `model`, `tags`, `note` or `known`. An empty value removes your edit. `tags` replaces your whole list. |
 | `DELETE /api/devices/{id}` | Forget a device. |
-| `POST /api/devices/{id}/suggestions/{factId}` | `{"action": "accept"}` or `"dismiss"`. |
+| `POST /api/devices/{id}/suggestions/{factId}` | `{"action": "accept"}` or `"dismiss"`. Accepting suggested tags adds them to the tags the device shows, up to 32. A suggestion that is gone answers `404`. |
 | `DELETE /api/suggestions` | Remove all suggestions. |
 | `GET /api/changes?range=24h` | Changes; `range` is `24h`, `7d` or `30d`. |
 | `GET /api/scans` | Tiers, recent runs, subnets, storage and AI state. |
@@ -25,7 +25,7 @@ The server answers JSON under `/api/`. An error is usually `{"error": "..."}` wi
 | `POST /api/subnets` | `{"cidr": "..."}` approves a connected private subnet. |
 | `GET`, `PATCH /api/settings` | Read or change the schedule and AI settings. |
 | `GET /api/ai/models?cli=claude` | Models of a CLI; `refresh=true` reads them again. |
-| `POST /api/enrich` | `{"action": "run"}` or `"test"`. With `"deviceId"`, a run asks about that one device, also when it was answered before. |
+| `POST /api/enrich` | `{"action": "run"}` or `"test"`. With `"deviceId"`, a run asks about that one device, also when it was answered before, and for [a different name](ai-enrichment.md#asking-again). |
 | `GET /api/events` | Server-sent events. |
 
 `/network-data/latest.json` is the [snapshot](data-layout.md#snapshot-schema). Every `GET` route also answers `HEAD`.
