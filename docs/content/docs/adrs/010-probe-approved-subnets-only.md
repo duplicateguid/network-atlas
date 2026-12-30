@@ -18,7 +18,7 @@ Probes are sent only to addresses on subnets that are private, directly connecte
 
 ## Rejected alternatives
 
-- **Probing whatever is connected**: joining a network would be enough to start probing it.
+- **Probing whatever is connected**: no reason was recorded. One effect would be that joining a network is enough to start probing it.
 
 ## Consequences
 

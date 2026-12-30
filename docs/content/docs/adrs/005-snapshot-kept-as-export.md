@@ -18,7 +18,7 @@ params:
 
 ## Rejected alternatives
 
-- **Removing the snapshot**: `validate` and `schema` would stop working.
+- **Removing the snapshot**: `validate` and `schema` would have no published snapshot to apply to.
 
 ## Consequences
 
