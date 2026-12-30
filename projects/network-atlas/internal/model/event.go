@@ -16,7 +16,10 @@ const (
 
 // Event is one live update. Type says which of the other fields is set, and the
 // SSE data line is the whole Event as JSON. Device has no New or Presence; a
-// client keeps the ones it has or fetches the device again.
+// client keeps the ones it has or fetches the device again. Device is re-read
+// from the Store, so its resolved fields are filled. AI has no CLI.
+//
+// An Event and everything it points to is read-only once published.
 type Event struct {
 	Type     EventType `json:"type"`
 	At       time.Time `json:"at"`

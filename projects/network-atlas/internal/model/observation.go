@@ -18,7 +18,9 @@ type Observation struct {
 	Addresses []string // IPv4 and IPv6, without a prefix length
 	// Reach is empty when the observation says nothing about presence, such as
 	// a lookup or local hardware.
-	Reach       Reach
+	Reach Reach
+	// ThisMachine observations all belong to one device, whichever MAC or
+	// interface they name.
 	ThisMachine bool
 	Gateway     bool
 	// Facts carry names, hostnames, models and banners. Set Source, Level and
@@ -40,7 +42,6 @@ type ProbeHost struct {
 // private, directly connected subnet, and a Prober contacts nothing outside
 // Subnets.
 type ProbeTargets struct {
-	Subnets []netip.Prefix
+	Subnets []Subnet // each with its interface and gateway
 	Hosts   []ProbeHost
-	Gateway netip.Addr // invalid when unknown
 }

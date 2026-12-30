@@ -2,7 +2,7 @@ package model
 
 // DeviceEdit is the body of PATCH /api/devices/{id}. A field left out is not
 // changed. An empty value removes the user's edit, so that what was discovered
-// shows again. A tag cannot contain a comma.
+// shows again. A tag cannot contain a comma. Known records no change.
 type DeviceEdit struct {
 	Name  *string     `json:"name,omitempty"`
 	Type  *DeviceType `json:"type,omitempty"`

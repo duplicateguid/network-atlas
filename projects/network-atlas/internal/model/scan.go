@@ -1,9 +1,6 @@
 package model
 
-import (
-	"net/netip"
-	"time"
-)
+import "time"
 
 // Tier is one of the three ways of discovering.
 type Tier string
@@ -65,7 +62,7 @@ type ScanRequest struct {
 	Tier  Tier
 	// Subnets are the approved, private, directly connected subnets. Nothing
 	// outside them is probed.
-	Subnets []netip.Prefix
+	Subnets []Subnet
 }
 
 // TierStatus is the standing of one tier for the scans view.
@@ -113,7 +110,8 @@ type CollectorState struct {
 	Summary             string    `json:"summary,omitempty"`
 	ConsecutiveTimeouts int       `json:"consecutiveTimeouts"`
 	RetryAfter          time.Time `json:"retryAfter,omitzero"`
-	// SourceFile and ExitCode feed the snapshot export.
+	// SourceFile and ExitCode feed the snapshot export, which substitutes a
+	// SourceFile when it is empty.
 	SourceFile string `json:"sourceFile,omitempty"`
 	ExitCode   *int   `json:"exitCode,omitempty"`
 }

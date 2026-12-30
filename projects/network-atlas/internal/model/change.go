@@ -31,7 +31,9 @@ type Change struct {
 	// the change if the device has been forgotten.
 	DeviceName  string `json:"deviceName"`
 	ThisMachine bool   `json:"thisMachine"`
-	Address     string `json:"address,omitempty"`
+	// Vendor is the device's vendor, when known, filled like DeviceName.
+	Vendor  string `json:"vendor,omitempty"`
+	Address string `json:"address,omitempty"`
 	// SeenBy names the sources that showed a device joining.
 	SeenBy []string `json:"seenBy,omitempty"`
 	// Field is what an edit changed.

@@ -32,22 +32,22 @@
           "ok": true,
           "durationMs": 2100
         },
-        "lastSuccessAt": "2026-12-29T13:02:00Z"
+        "lastSuccessAt": "2026-12-29T13:19:00Z"
       },
       "analysing": {
         "sentAt": "2026-12-29T13:31:46Z",
         "deviceIds": [
-          "d8",
-          "d9"
+          "d8"
         ]
       },
-      "waiting": 0,
+      "waiting": 2,
       "enriched": 6,
       "suggestionsWaiting": 1,
-      "callsToday": 1,
+      "callsToday": 2,
       "dailyLimit": 5,
       "lastRunAt": "2026-12-29T13:19:00Z",
-      "lastRunDevices": 3
+      "lastRunDevices": 3,
+      "lastError": "claude: no usable answer for one device"
     },
     "devices": [
       {
@@ -177,6 +177,7 @@
             "detail": "mDNS reverse lookup"
           }
         ],
+        "enrichment": "done",
         "new": false,
         "presence": {
           "start": "2026-12-22T18:00:00Z",
@@ -355,6 +356,7 @@
             "sourceFile": "bluetooth-controller.txt"
           }
         ],
+        "enrichment": "done",
         "new": false,
         "presence": {
           "start": "2026-12-22T18:00:00Z",
@@ -502,12 +504,13 @@
             "detail": "mDNS reverse lookup"
           }
         ],
+        "enrichment": "done",
         "new": false,
         "presence": {
           "start": "2026-12-22T18:00:00Z",
           "blockHours": 6,
           "blocks": "1111111111101111111111011111",
-          "percent": 96
+          "percent": 93
         }
       },
       {
@@ -524,12 +527,11 @@
         "tags": [],
         "known": false,
         "state": "online",
-        "reach": "answered",
+        "reach": "advertised",
         "firstSeen": "2026-11-03T18:02:00Z",
         "lastSeen": "2026-12-29T13:30:14Z",
         "lastSeenBy": [
-          "nmap",
-          "neighbour"
+          "mdns"
         ],
         "addresses": [
           {
@@ -601,12 +603,13 @@
             "detail": "mDNS reverse lookup"
           }
         ],
+        "enrichment": "failed",
         "new": false,
         "presence": {
           "start": "2026-12-22T18:00:00Z",
           "blockHours": 6,
           "blocks": "1111111111111111111111111111",
-          "percent": 99
+          "percent": 100
         }
       },
       {
@@ -633,6 +636,14 @@
           {
             "ip": "192.168.50.23",
             "family": "ipv4",
+            "interface": "eth0",
+            "current": true,
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T13:30:14Z"
+          },
+          {
+            "ip": "2001:db8:50::23",
+            "family": "ipv6",
             "interface": "eth0",
             "current": true,
             "firstSeen": "2026-12-02T09:00:00Z",
@@ -720,7 +731,7 @@
           "start": "2026-12-22T18:00:00Z",
           "blockHours": 6,
           "blocks": "0110011001100110011001100111",
-          "percent": 52
+          "percent": 54
         }
       },
       {
@@ -910,6 +921,7 @@
             "detail": "mDNS reverse lookup"
           }
         ],
+        "enrichment": "done",
         "new": false,
         "presence": {
           "start": "2026-12-22T18:00:00Z",
@@ -955,7 +967,7 @@
             "value": "esp-4f2a",
             "source": "netbios",
             "level": "stated",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "detail": "NetBIOS node status"
           },
           {
@@ -964,7 +976,7 @@
             "value": "Tasmota",
             "source": "banner",
             "level": "stated",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "port": 80,
             "detail": "HTTP title on port 80"
           },
@@ -974,7 +986,7 @@
             "value": "Tasmota/14.2.0",
             "source": "banner",
             "level": "stated",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "port": 80,
             "detail": "HTTP Server header"
           },
@@ -984,7 +996,7 @@
             "value": "unknown",
             "source": "rules",
             "level": "derived",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "detail": "rule match"
           },
           {
@@ -993,7 +1005,7 @@
             "value": "Espressif",
             "source": "mac-prefix",
             "level": "derived",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "detail": "MAC prefix lookup"
           }
         ],
@@ -1020,7 +1032,8 @@
         "firstSeen": "2026-12-02T09:00:00Z",
         "lastSeen": "2026-12-29T10:30:00Z",
         "lastSeenBy": [
-          "neighbour"
+          "neighbour",
+          "mdns"
         ],
         "addresses": [
           {
@@ -1032,7 +1045,18 @@
             "lastSeen": "2026-12-29T10:30:00Z"
           }
         ],
-        "services": [],
+        "services": [
+          {
+            "name": "_companion-link._tcp",
+            "label": "Companion Link",
+            "protocol": "tcp",
+            "port": 49152,
+            "source": "mdns",
+            "exposure": "unknown",
+            "firstSeen": "2026-12-02T09:00:00Z",
+            "lastSeen": "2026-12-29T10:30:00Z"
+          }
+        ],
         "facts": [
           {
             "id": "f43",
@@ -1053,7 +1077,7 @@
             "detail": "locally administered bit"
           }
         ],
-        "enrichment": "analysing",
+        "enrichment": "queued",
         "new": false,
         "presence": {
           "start": "2026-12-22T18:00:00Z",
@@ -1151,6 +1175,7 @@
             "detail": "mDNS reverse lookup"
           }
         ],
+        "enrichment": "queued",
         "new": false,
         "presence": {
           "start": "2026-12-22T18:00:00Z",
@@ -1315,12 +1340,13 @@
           "detail": "mDNS reverse lookup"
         }
       ],
+      "enrichment": "done",
       "new": false,
       "presence": {
         "start": "2026-11-29T18:00:00Z",
         "blockHours": 6,
-        "blocks": "111111111111111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111111111011111111111",
-        "percent": 96
+        "blocks": "111111111111111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111101111111111011111",
+        "percent": 97
       }
     },
     "evidence": [
@@ -1340,8 +1366,29 @@
         "deviceId": "d3",
         "deviceName": "Living Room Display",
         "thisMachine": false,
+        "vendor": "Google",
         "address": "192.168.50.21",
         "awaySeconds": 18000
+      },
+      {
+        "id": "c20",
+        "at": "2026-12-20T06:00:00Z",
+        "kind": "service-removed",
+        "deviceId": "d3",
+        "deviceName": "Living Room Display",
+        "thisMachine": false,
+        "vendor": "Google",
+        "address": "192.168.50.21",
+        "service": {
+          "name": "_spotify-connect._tcp",
+          "label": "Spotify Connect",
+          "protocol": "tcp",
+          "port": 4070,
+          "source": "mdns",
+          "exposure": "unknown",
+          "firstSeen": "2026-11-03T18:02:00Z",
+          "lastSeen": "2026-12-19T12:00:00Z"
+        }
       },
       {
         "id": "c9",
@@ -1350,6 +1397,7 @@
         "deviceId": "d3",
         "deviceName": "Living Room Display",
         "thisMachine": false,
+        "vendor": "Google",
         "address": "192.168.50.21",
         "from": "192.168.50.19",
         "to": "192.168.50.21"
@@ -1361,6 +1409,7 @@
         "deviceId": "d3",
         "deviceName": "Living Room Display",
         "thisMachine": false,
+        "vendor": "Google",
         "address": "192.168.50.21",
         "service": {
           "name": "_matter._tcp",
@@ -1381,6 +1430,7 @@
         "deviceId": "d3",
         "deviceName": "Living Room Display",
         "thisMachine": false,
+        "vendor": "Google",
         "address": "192.168.50.21",
         "field": "tags",
         "to": "living-room"
@@ -1392,6 +1442,7 @@
         "deviceId": "d3",
         "deviceName": "Living Room Display",
         "thisMachine": false,
+        "vendor": "Google",
         "address": "192.168.50.19",
         "seenBy": [
           "nmap",
@@ -1491,6 +1542,7 @@
         "deviceId": "d8",
         "deviceName": "esp-4f2a",
         "thisMachine": false,
+        "vendor": "Espressif",
         "address": "192.168.50.31",
         "seenBy": [
           "neighbour",
@@ -1513,6 +1565,7 @@
         "deviceId": "d2",
         "deviceName": "demo-host",
         "thisMachine": true,
+        "vendor": "Intel",
         "address": "192.168.50.10",
         "from": "127.0.0.1",
         "to": "0.0.0.0",
@@ -1538,6 +1591,7 @@
         "deviceId": "d5",
         "deviceName": "Workstation",
         "thisMachine": false,
+        "vendor": "Intel",
         "address": "192.168.50.23",
         "awaySeconds": 32400
       },
@@ -1548,6 +1602,7 @@
         "deviceId": "d5",
         "deviceName": "Workstation",
         "thisMachine": false,
+        "vendor": "Intel",
         "address": "192.168.50.23"
       },
       {
@@ -1557,6 +1612,7 @@
         "deviceId": "d6",
         "deviceName": "Studio Printer",
         "thisMachine": false,
+        "vendor": "Canon",
         "address": "192.168.50.25",
         "from": "192.168.50.28",
         "to": "192.168.50.25"
@@ -1568,6 +1624,7 @@
         "deviceId": "d10",
         "deviceName": "Office TV",
         "thisMachine": false,
+        "vendor": "LG",
         "address": "192.168.50.27"
       }
     ]
@@ -1745,44 +1802,62 @@
           "ok": true,
           "durationMs": 2100
         },
-        "lastSuccessAt": "2026-12-29T13:02:00Z"
+        "lastSuccessAt": "2026-12-29T13:19:00Z"
+      },
+      "analysing": {
+        "sentAt": "2026-12-29T13:31:46Z",
+        "deviceIds": [
+          "d8"
+        ]
       },
       "waiting": 2,
       "enriched": 6,
       "suggestionsWaiting": 1,
-      "callsToday": 1,
+      "callsToday": 2,
       "dailyLimit": 5,
       "lastRunAt": "2026-12-29T13:19:00Z",
       "lastRunDevices": 3,
+      "lastError": "claude: no usable answer for one device",
       "preview": {
         "devices": [
           {
             "key": "a1",
-            "vendor": "Espressif",
-            "privateMac": false,
-            "macPrefix": "00:00:5e",
+            "privateMac": true,
             "names": [
               {
-                "value": "esp-4f2a",
-                "source": "netbios"
+                "value": "Mobile Device",
+                "source": "rules"
               }
             ],
-            "services": [],
-            "probes": [
-              {
-                "value": "http-title: Tasmota",
-                "source": "banner"
-              }
-            ]
-          },
-          {
-            "key": "b2",
-            "privateMac": true,
-            "names": [],
             "services": [
               "_companion-link._tcp"
             ],
             "probes": []
+          },
+          {
+            "key": "b2",
+            "vendor": "LG",
+            "privateMac": false,
+            "macPrefix": "00:00:5e",
+            "names": [
+              {
+                "value": "Office TV",
+                "source": "mdns"
+              },
+              {
+                "value": "lgwebostv.local",
+                "source": "mdns"
+              }
+            ],
+            "services": [
+              "_airplay._tcp"
+            ],
+            "probes": [
+              {
+                "value": "model: LG webOS TV",
+                "source": "mdns"
+              }
+            ]
           }
         ]
       }
@@ -1873,6 +1948,36 @@
         "durationMs": 0,
         "summary": "This machine uses NetworkManager.",
         "consecutiveTimeouts": 0
+      },
+      {
+        "name": "upnp",
+        "label": "UPnP descriptions",
+        "tier": "sweep",
+        "status": "failed",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 20,
+        "summary": "Could not send the search on eth0.",
+        "consecutiveTimeouts": 0
+      },
+      {
+        "name": "banner",
+        "label": "Service banners",
+        "tier": "sweep",
+        "status": "timeout",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 10000,
+        "summary": "No answer within the deadline.",
+        "consecutiveTimeouts": 1
+      },
+      {
+        "name": "lsblk",
+        "label": "Storage devices",
+        "tier": "inventory",
+        "status": "unavailable",
+        "lastRunAt": "2026-12-29T06:00:00Z",
+        "durationMs": 0,
+        "summary": "lsblk is not installed.",
+        "consecutiveTimeouts": 0
       }
     ]
   },
@@ -1918,10 +2023,26 @@
       }
     ]
   },
+  "fallbackModels": {
+    "cli": "copilot",
+    "source": "fallback",
+    "models": [
+      {
+        "id": "auto",
+        "name": "Auto"
+      }
+    ]
+  },
+  "check": {
+    "at": "2026-12-29T13:31:00Z",
+    "ok": false,
+    "durationMs": 900,
+    "error": "claude: not signed in"
+  },
   "events": [
     {
       "type": "device-changed",
-      "at": "2026-12-29T13:18:00Z",
+      "at": "2026-12-29T13:31:46Z",
       "deviceId": "d8",
       "device": {
         "id": "d8",
@@ -1960,7 +2081,7 @@
             "value": "esp-4f2a",
             "source": "netbios",
             "level": "stated",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "detail": "NetBIOS node status"
           },
           {
@@ -1969,7 +2090,7 @@
             "value": "Tasmota",
             "source": "banner",
             "level": "stated",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "port": 80,
             "detail": "HTTP title on port 80"
           },
@@ -1979,7 +2100,7 @@
             "value": "Tasmota/14.2.0",
             "source": "banner",
             "level": "stated",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "port": 80,
             "detail": "HTTP Server header"
           },
@@ -1989,7 +2110,7 @@
             "value": "unknown",
             "source": "rules",
             "level": "derived",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "detail": "rule match"
           },
           {
@@ -1998,7 +2119,7 @@
             "value": "Espressif",
             "source": "mac-prefix",
             "level": "derived",
-            "observedAt": "2026-12-29T06:00:00Z",
+            "observedAt": "2026-12-29T13:18:00Z",
             "detail": "MAC prefix lookup"
           }
         ],
@@ -2015,12 +2136,13 @@
       "at": "2026-12-29T13:18:00Z",
       "deviceId": "d8",
       "change": {
-        "id": "c1",
+        "id": "c13",
         "at": "2026-12-29T13:18:00Z",
         "kind": "joined",
         "deviceId": "d8",
         "deviceName": "esp-4f2a",
         "thisMachine": false,
+        "vendor": "Espressif",
         "address": "192.168.50.31",
         "seenBy": [
           "neighbour",
@@ -2053,26 +2175,20 @@
       "at": "2026-12-29T13:32:00Z",
       "ai": {
         "enabled": true,
-        "cli": {
-          "cli": "claude",
-          "path": "/home/demo/.local/bin/claude",
-          "found": true,
-          "lastCheck": {
-            "at": "2026-12-29T13:31:00Z",
-            "ok": false,
-            "durationMs": 900,
-            "error": "claude: not signed in"
-          },
-          "lastSuccessAt": "2026-12-29T13:19:00Z"
+        "analysing": {
+          "sentAt": "2026-12-29T13:31:46Z",
+          "deviceIds": [
+            "d8"
+          ]
         },
-        "waiting": 0,
+        "waiting": 2,
         "enriched": 6,
         "suggestionsWaiting": 1,
-        "callsToday": 1,
+        "callsToday": 2,
         "dailyLimit": 5,
         "lastRunAt": "2026-12-29T13:19:00Z",
         "lastRunDevices": 3,
-        "lastError": "claude: exit status 1"
+        "lastError": "claude: no usable answer for one device"
       }
     }
   ],

@@ -17,12 +17,16 @@ type NetworkStatus struct {
 	RecentChanges int `json:"recentChanges"`
 }
 
-// Presence is when a device was seen, in equal blocks of time.
+// Presence is when a device was seen, in equal blocks of time. Blocks start at
+// multiples of their length counted from midnight UTC, and the last one holds
+// GeneratedAt. OnlineSeries is aligned the same way.
 type Presence struct {
 	Start      time.Time `json:"start"`
 	BlockHours int       `json:"blockHours"`
-	Blocks     string    `json:"blocks"`  // oldest first, "1" seen, "0" not
-	Percent    int       `json:"percent"` // of the blocks since FirstSeen
+	Blocks     string    `json:"blocks"` // oldest first, "1" seen, "0" not
+	// Percent is the share of "1" among the blocks that end after FirstSeen,
+	// rounded to the nearest whole number.
+	Percent int `json:"percent"`
 }
 
 // DeviceView is a device with what is worked out when it is served. In the
@@ -69,7 +73,9 @@ const (
 	RangeMonth ChangeRange = "30d"
 )
 
-// Comparison counts the sweeps across a range.
+// Comparison counts the sweeps across a range. A change, whether a sweep or a
+// listener found it, belongs to the first sweep that finishes at or after it,
+// and SweepsWithChanges counts the sweeps that have one.
 type Comparison struct {
 	From              time.Time `json:"from"`
 	To                time.Time `json:"to"`
