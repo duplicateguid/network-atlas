@@ -138,9 +138,13 @@ func (q *Queue) start() error {
 	if len(next) == 0 {
 		return nil
 	}
+	next, request, err := fitRequest(next, devices, settings.AI.Send, q.redact)
+	if err != nil {
+		return err
+	}
 	return q.send(&batch{
 		run:     newRun(next, settings.AI, now),
-		request: buildRequest(next, devices, settings.AI.Send, q.redact),
+		request: request,
 		devices: next,
 		known:   known,
 	})
@@ -314,11 +318,10 @@ func (q *Queue) saveState(ctx context.Context, state model.Enrichment) error {
 // publishStatus publishes the status without the preview, which only the scans
 // view shows. It needs q.mu.
 func (q *Queue) publishStatus(ctx context.Context) {
-	status, err := q.status(ctx)
+	status, err := q.status(ctx, false)
 	if err != nil {
 		q.logf("reading the status: %v", err)
 		return
 	}
-	status.Preview = nil
 	q.events.Publish(model.Event{Type: model.EventAIStatus, At: time.Now(), AI: &status})
 }

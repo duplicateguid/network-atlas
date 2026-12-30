@@ -14,6 +14,9 @@ const (
 	// MaxDevices is how many devices one request carries. The rest wait for the
 	// next run.
 	MaxDevices = 20
+	// maxDeviceBytes bounds what one device adds to a prompt, so that one
+	// always fits.
+	maxDeviceBytes = 16 << 10
 	// maxListed bounds each list of a device in a request.
 	maxListed = 40
 	// lettersInKeys is how many letters the keys go through.
@@ -30,13 +33,31 @@ var (
 	}
 )
 
+// fitRequest builds the request for as many of the first devices as fit in one
+// prompt, and returns those devices with it. The others are not part of the
+// request and go on waiting.
+func fitRequest(devices, known []model.Device, send model.AISend, redact redactor) ([]model.Device, model.EnrichRequest, error) {
+	request := buildRequest(devices, known, send, redact)
+	for {
+		prompt, err := buildPrompt(request, false)
+		if err != nil {
+			return nil, model.EnrichRequest{}, err
+		}
+		count := len(request.Devices)
+		if len(prompt) <= maxPromptBytes || count <= 1 {
+			return devices[:count], request, nil
+		}
+		request.Devices = request.Devices[:count-1]
+	}
+}
+
 // buildRequest describes the devices, the one at index i under requestKey(i).
 // known are all stored devices, none of whose addresses may show in any string.
 func buildRequest(devices, known []model.Device, send model.AISend, redact redactor) model.EnrichRequest {
 	redact = redact.forDevices(known)
 	request := model.EnrichRequest{Devices: make([]model.EnrichDevice, 0, len(devices))}
 	for index, device := range devices {
-		request.Devices = append(request.Devices, describe(requestKey(index), device, send, redact))
+		request.Devices = append(request.Devices, shorten(describe(requestKey(index), device, send, redact)))
 	}
 	return request
 }
@@ -70,6 +91,27 @@ func describe(key string, device model.Device, send model.AISend, redact redacto
 		result.Probes = namedValues(facts, probeFields, redact, labelledValue)
 	}
 	return result
+}
+
+// shorten drops the last entries of the longest lists of a device until it is
+// within maxDeviceBytes.
+func shorten(device model.EnrichDevice) model.EnrichDevice {
+	for size := len(encodeEvidence(device)); size > maxDeviceBytes; {
+		names, services, probes := len(device.Names), len(device.Services), len(device.Probes)
+		var dropped any
+		switch longest := max(names, services, probes); longest {
+		case 0:
+			return device
+		case probes:
+			dropped, device.Probes = device.Probes[probes-1], device.Probes[:probes-1]
+		case services:
+			dropped, device.Services = device.Services[services-1], device.Services[:services-1]
+		default:
+			dropped, device.Names = device.Names[names-1], device.Names[:names-1]
+		}
+		size -= len(encodeEvidence(dropped))
+	}
+	return device
 }
 
 // isPrivate reports whether an address is locally administered.
