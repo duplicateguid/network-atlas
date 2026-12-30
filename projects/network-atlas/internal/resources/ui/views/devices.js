@@ -1,14 +1,17 @@
-// The devices view: contact scope, counts, table and side panel.
+// The devices view: contact scope, counts, AI suggestions and the table.
 
 import * as api from '../api.js';
-import { button, el, empty, failure, loading, panel, redraw } from '../components.js';
-import { addTags, renameDevice, saveEdit } from '../device-actions.js';
-import { byPresence, filters, isNew, matches } from '../device-info.js';
-import { AI_STATUS, CHANGE_RECORDED, DEVICE_CHANGED, DEVICE_REMOVED, RESYNC, SCAN_PROGRESS } from '../events.js';
+import { button, el, empty, failure, loading, redraw } from '../components.js';
+import { saveEdit } from '../device-actions.js';
+import { byPresence, filters, isNew, matches, primaryAddress, shortAddress } from '../device-info.js';
+import { AI_STATUS, DEVICE_CHANGED, DEVICE_REMOVED, RESYNC, SCAN_PROGRESS } from '../events.js';
+import { plural } from '../format.js';
+import { place, rememberList, takeReturn } from '../place.js';
+import { deviceHref } from '../routes.js';
 import { singleFlight } from '../single-flight.js';
+import { acceptAll, reviewItem } from '../suggestions.js';
 import { createScope } from './devices/scope.js';
-import { chooseDefault, pick, resized } from './devices/selection.js';
-import { sidePanel } from './devices/side-panel.js';
+import { createReview } from './devices/review.js';
 import { counts, createEnrichmentStrip, newContacts } from './devices/status.js';
 import { createTable } from './devices/table.js';
 
@@ -22,71 +25,76 @@ const filterButtons = [
 
 const second = 1000;
 const agesTick = 15 * second;
-const detailDelay = second;
 const reloadDelay = second;
-// Matches the breakpoint in devices.css where the panel leaves the table's side.
-const beside = matchMedia('(min-width: 1101px)');
 
-// Kept while another view is shown, so that coming back finds things as they were.
-const remembered = { filter: 'all', search: '', selected: null, automatic: false };
+const openDevice = (id) => { location.hash = deviceHref(id); };
+
+/** What there is to review, in the order of the table, with the address to show. */
+function reviewItems(devices) {
+  return [...devices].sort(byPresence).flatMap((device) => {
+    const item = reviewItem(device);
+    if (!item) return [];
+    const unnamed = !device.name && !device.hostname;
+    return [{ ...item, unnamed, address: shortAddress(primaryAddress(device)) }];
+  });
+}
+
+/** What accepting did, or '' when there is nothing to say. */
+function acceptedText({ devices, missed }) {
+  const parts = [];
+  if (devices) parts.push(`Accepted suggestions for ${plural(devices, 'device')}.`);
+  if (missed) parts.push(`${plural(missed, 'suggestion')} replaced meanwhile and not accepted.`);
+  return parts.join(' ');
+}
 
 class DevicesView {
   constructor(root, context) {
     this.context = context;
     this.root = root;
     this.devices = [];
+    this.shown = [];
     this.ai = null;
     this.loaded = false;
-    this.detail = undefined;
-    this.detailFor = null;
-    this.detailTimer = 0;
+    this.marked = null;
+    this.reviewing = false;
+    this.accepting = false;
     this.frame = 0;
     this.list = singleFlight(() => this.fetchList(), reloadDelay);
-    this.onResize = () => this.resize();
-    if (Object.hasOwn(filters, context.query.get('filter') ?? '')) remembered.filter = context.query.get('filter');
+    if (Object.hasOwn(filters, context.query.get('filter') ?? '')) place.filter = context.query.get('filter');
 
-    const select = (id) => this.select(id);
-    this.scope = createScope(select);
-    this.table = createTable(select);
-    this.strip = createEnrichmentStrip();
+    this.scope = createScope(openDevice);
+    this.table = createTable();
+    this.strip = createEnrichmentStrip(() => this.openReview());
+    this.reviewList = createReview({ onAccept: (items) => this.accept(items), onCancel: () => this.closeReview() });
     this.tiles = el('div', { class: 'tiles' });
     this.banner = el('div');
     this.problem = el('div');
     this.filterRow = el('div', { class: 'row', role: 'group', 'aria-label': 'Filter devices' });
     this.message = el('div');
-    this.side = panel({ tag: 'aside', class: 'side device-side', 'aria-label': 'Selected device', hidden: true });
-    this.sideContent = el('div', { class: 'side-content' });
-    this.side.append(this.sideContent);
-    this.side.addEventListener('keydown', ({ key }) => {
-      if (key === 'Escape' && !beside.matches) this.close();
-    });
-    if (!beside.matches) remembered.selected = null; // it would cover the page
   }
 
   mount() {
     this.root.append(loading('Reading the stored devices'));
     this.listen();
-    beside.addEventListener('change', this.onResize);
     this.load();
   }
 
   build() {
     const search = el('input', {
-      class: 'field', type: 'search', value: remembered.search, placeholder: 'name, IP, MAC, vendor, service',
+      class: 'field', type: 'search', value: place.search, placeholder: 'name, IP, MAC, vendor, service',
       autocomplete: 'off', spellcheck: 'false', oninput: () => {
-        remembered.search = search.value.trim();
+        place.search = search.value.trim();
         this.render();
       },
     });
-    this.root.replaceChildren(el('div', { class: 'columns' },
-      el('section', { class: 'wide stack' },
-        el('h1', null, 'Devices'),
-        this.problem,
-        el('div', { class: 'overview' }, this.scope.node,
-          el('div', { class: 'stack' }, this.tiles, this.banner, this.strip.node)),
-        el('div', { class: 'row' }, el('label', { class: 'searchbox' }, 'Search', search), this.filterRow),
-        this.table.node, this.message),
-      this.side));
+    this.root.replaceChildren(el('section', { class: 'centred stack' },
+      el('h1', null, 'Devices'),
+      this.problem,
+      el('div', { class: 'overview' }, this.scope.node,
+        el('div', { class: 'stack' }, this.tiles, this.banner, this.strip.node)),
+      this.reviewList.node,
+      el('div', { class: 'row' }, el('label', { class: 'searchbox' }, 'Search', search), this.filterRow),
+      this.table.node, this.message));
   }
 
   // --- Data ---
@@ -108,27 +116,40 @@ class DevicesView {
   }
 
   show() {
-    if (!this.loaded) {
-      this.loaded = true;
-      this.build();
-    }
     this.problem.replaceChildren();
-    chooseDefault(remembered, this.devices, beside.matches);
+    if (this.loaded) {
+      this.render();
+      return;
+    }
+    this.loaded = true;
+    this.build();
+    const back = takeReturn();
+    this.marked = back?.id ?? null;
     this.render();
-    this.loadDetail();
+    if (back) this.restore(back);
+  }
+
+  /** Puts the list where it was before a device page was opened. */
+  restore({ id, scrollY }) {
+    scrollTo(0, scrollY);
+    const row = this.table.find(id);
+    if (!row) return;
+    const { top, bottom } = row.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight) row.scrollIntoView({ block: 'nearest' });
+    const active = document.activeElement;
+    if (active === document.body || active?.localName === 'main') row.querySelector('a').focus({ preventScroll: true });
   }
 
   showProblem(error) {
     const box = failure('Devices unavailable', error, () => this.load());
     if (this.loaded) this.problem.replaceChildren(box);
-    else this.root.replaceChildren(el('div', { class: 'stack' }, el('h1', null, 'Devices'), box));
+    else this.root.replaceChildren(el('div', { class: 'centred stack' }, el('h1', null, 'Devices'), box));
   }
 
   listen() {
     const { on, every } = this.context;
     on(DEVICE_CHANGED, ({ device }) => this.merge(device));
     on(DEVICE_REMOVED, ({ deviceId }) => this.remove(deviceId));
-    on(CHANGE_RECORDED, ({ deviceId, change }) => this.refreshDetail(deviceId ?? change?.deviceId));
     on(AI_STATUS, ({ ai }) => {
       // The event leaves the CLI out; keep the one from the last response.
       this.ai = { ...ai, cli: this.ai?.cli };
@@ -151,64 +172,12 @@ class DevicesView {
     this.list.changed();
     this.devices[index] = { ...device, new: isNew(device), presence: this.devices[index].presence };
     this.schedule();
-    this.refreshDetail(device.id);
   }
 
   remove(id) {
     this.list.changed();
     this.devices = this.devices.filter((device) => device.id !== id);
-    if (remembered.selected === id) remembered.selected = null;
     this.schedule();
-  }
-
-  // --- Selection ---
-
-  selected() {
-    return this.devices.find((device) => device.id === remembered.selected);
-  }
-
-  select(id) {
-    pick(remembered, id);
-    this.render();
-    this.loadDetail();
-    if (!beside.matches) this.side.querySelector('.side-close')?.focus();
-  }
-
-  resize() {
-    if (!this.loaded) return;
-    resized(remembered, this.devices, beside.matches);
-    this.render();
-    this.loadDetail();
-  }
-
-  close() {
-    const id = remembered.selected;
-    remembered.selected = null;
-    this.render();
-    this.table.focus(id);
-  }
-
-  /** History and 30-day presence come with the single device, not with the list. */
-  async loadDetail() {
-    const id = remembered.selected;
-    if (!id) return;
-    let detail;
-    try {
-      detail = await api.device(id, this.context.signal);
-    } catch (error) {
-      if (error.name === 'AbortError') return;
-      detail = { error };
-    }
-    if (remembered.selected !== id) return;
-    this.detail = detail;
-    this.detailFor = id;
-    this.schedule();
-  }
-
-  refreshDetail(id) {
-    if (id !== remembered.selected) return;
-    clearTimeout(this.detailTimer);
-    this.detailTimer = setTimeout(() => this.loadDetail(), detailDelay);
   }
 
   // --- Edits ---
@@ -219,14 +188,36 @@ class DevicesView {
     if (response) this.merge(response.device);
   }
 
-  review(fresh) {
-    if (fresh.length === 1) this.select(fresh[0].id);
-    else this.filterBy('new');
+  filterBy(filter) {
+    place.filter = filter;
+    this.render();
   }
 
-  filterBy(filter) {
-    remembered.filter = filter;
+  // --- Suggestions ---
+
+  openReview() {
+    this.reviewing = true;
     this.render();
+    this.reviewList.focus();
+  }
+
+  closeReview() {
+    this.reviewing = false;
+    this.render();
+    this.strip.focus();
+  }
+
+  async accept(items) {
+    this.accepting = true;
+    this.render();
+    const result = await acceptAll(this.context, items);
+    this.accepting = false;
+    for (const { device } of result.responses) this.merge(device);
+    const text = acceptedText(result);
+    if (text) this.context.notify(text, result.missed ? 'amber' : 'violet');
+    if (result.missed) this.load(); // what replaced them is in the list
+    this.render();
+    if (this.reviewing && document.activeElement === document.body) this.reviewList.focus();
   }
 
   // --- Drawing ---
@@ -241,32 +232,40 @@ class DevicesView {
   }
 
   render() {
-    const visible = this.devices.filter(filters[remembered.filter])
-      .filter((device) => matches(device, remembered.search)).sort(byPresence);
-    this.scope.update(this.devices, remembered.selected);
+    this.shown = this.devices.filter(filters[place.filter])
+      .filter((device) => matches(device, place.search)).sort(byPresence);
+    this.scope.update(this.devices);
     redraw(this.tiles, counts(this.devices));
     this.renderBanner();
-    this.strip.update(this.ai);
+    this.renderSuggestions();
     this.renderFilters();
-    this.table.update(visible, remembered.selected);
-    this.table.node.hidden = visible.length === 0;
-    this.renderMessage(visible.length);
-    this.renderSide();
+    this.table.update(this.shown, this.marked);
+    this.table.node.hidden = this.shown.length === 0;
+    this.renderMessage(this.shown.length);
   }
 
   renderBanner() {
     const banner = newContacts(this.devices, {
-      onReview: (fresh) => this.review(fresh),
+      onReview: () => this.filterBy('new'),
       onKnown: (device) => this.apply(saveEdit(this.context, device.id, { known: true })),
     });
     this.banner.hidden = !banner;
     redraw(this.banner, [banner]);
   }
 
+  renderSuggestions() {
+    const items = reviewItems(this.devices);
+    this.strip.update(this.ai, items.length > 0);
+    if (!items.length) this.reviewing = false;
+    this.reviewList.node.hidden = !this.reviewing;
+    if (this.reviewing) this.reviewList.update(items, this.accepting);
+    else this.reviewList.reset();
+  }
+
   renderFilters() {
     redraw(this.filterRow, filterButtons.map(({ id, label }) => button(
       `${label} ${this.devices.filter(filters[id]).length}`, () => this.filterBy(id),
-      { 'aria-pressed': String(id === remembered.filter) })));
+      { 'aria-pressed': String(id === place.filter) })));
   }
 
   renderMessage(shown) {
@@ -275,22 +274,9 @@ class DevicesView {
     else this.message.replaceChildren(empty('No devices stored yet', 'They appear here as they are found. Scan now starts a sweep.'));
   }
 
-  renderSide() {
-    const device = this.selected();
-    this.side.hidden = !device;
-    if (!device) return;
-    const detail = this.detailFor === device.id ? this.detail : undefined;
-    redraw(this.sideContent, sidePanel(device, detail, {
-      onRename: () => this.apply(renameDevice(this.context, this.selected())),
-      onTag: () => this.apply(addTags(this.context, this.selected(), this.devices)),
-      onClose: () => this.close(),
-    }));
-  }
-
   leave() {
+    if (this.loaded) rememberList(this.shown, scrollY);
     this.list.stop();
-    beside.removeEventListener('change', this.onResize);
-    clearTimeout(this.detailTimer);
     cancelAnimationFrame(this.frame);
   }
 }

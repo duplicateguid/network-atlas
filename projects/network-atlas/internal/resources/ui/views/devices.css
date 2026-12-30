@@ -17,7 +17,6 @@
 .contact:hover .contact-dot{fill:#fff}
 .contact-target{fill:transparent}
 .contact-self{fill:var(--text)}
-.contact-selected{fill:none;stroke:#fff;stroke-width:1.4}
 .contact-ping{fill:none;stroke:var(--amber);transform-box:fill-box;transform-origin:center;animation:scope-ping 2.4s ease-out infinite}
 @keyframes scope-sweep{to{transform:rotate(360deg)}}
 @keyframes scope-ping{from{transform:scale(.5);opacity:1}to{transform:scale(1.6);opacity:0}}
@@ -31,28 +30,26 @@
 .devices tbody tr{cursor:pointer}
 .devices tbody tr:hover>*{background:rgba(25,245,207,.1)}
 .devices tbody tr.selected:hover>*{background:rgba(25,245,207,.16)}
-.col-device{width:32%}.col-address{width:16%}.col-state{width:14%}.col-presence{width:18%}.col-services{width:20%}
-.device-name{padding:0;border:0;background:none;color:inherit;font:500 14px var(--display);text-align:left;cursor:pointer}
+.col-device{width:32%}.col-address{width:15%}.col-state{width:13%}.col-presence{width:18%}.col-services{width:19%}.col-open{width:3%}
+.device-name{color:inherit;font-weight:500}
+.device-name:hover{color:#fff}
+.devices tbody td.next{color:var(--aqua);font-size:18px;text-align:right}
+/* For screen readers only. The header keeps it inside the table's scrolling box. */
+.devices th.col-open{position:relative}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
 .enrichment{display:flex;align-items:center;gap:8px;margin-top:4px}
 .enrichment.waiting{opacity:.75}
 .enrichment .running{flex:1;max-width:120px}
 
-.columns>.device-side{padding:1px}
-/* The panel's plate does not scroll, so the content does. */
-.side-content{display:flex;flex-direction:column;gap:14px;padding:17px;overflow-y:auto}
-.side-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.side-head .grow{flex-basis:0}
-.side-head h2{font-size:17px;letter-spacing:.06em;text-transform:none}
-.side-state{align-items:flex-end;gap:8px}
-.side-close{display:none}
-
-/* Wide: the panel stays in sight beside a long table. Narrow: it slides over. */
-@media (min-width:1101px){
-  .columns>.device-side{position:sticky;top:20px}
-  .side-content{max-height:calc(100vh - 40px)}
-}
-@media (max-width:1100px){
-  .columns>.device-side{position:fixed;top:0;right:0;bottom:0;z-index:8;width:min(400px,100vw);max-width:none}
-  .side-content{height:100%}
-  .side-close{display:block}
+/* The review of AI suggestions, above the search. */
+.review h2{margin-bottom:4px;color:#e6d4ff}
+.review p{margin:0 0 12px;color:#b9b0c8}
+.review-row{display:grid;grid-template-columns:28px minmax(0,1.1fr) minmax(0,1.5fr) 92px;gap:4px 14px;align-items:start;padding:12px 0;border-top:1px solid #3a2566}
+/* scans.css styles every checkbox and loads later, so this has to be more specific. */
+.review .review-row input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--violet)}
+.review-row .now{display:block;color:#b9b0c8}
+.review-actions{padding-top:14px;border-top:1px solid #3a2566}
+@media (max-width:700px){
+  .review-row{grid-template-columns:28px minmax(0,1fr) auto}
+  .review-detail{grid-column:2/-1;grid-row:2}
 }
