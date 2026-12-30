@@ -5,12 +5,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /**
  * read(section) turns a section of model.Settings into the values of the fields,
  * and compose(values) does the reverse. A field the user changed keeps its value
- * when other settings arrive; the others follow what is stored.
+ * when other settings arrive; the others follow what is stored. While a save is
+ * on its way, a change back to the stored value is kept too: the answer may
+ * store another one.
  */
 export function createDraft({ read, compose }) {
   let stored = {}; // the values of the stored section
   let edits = {};
   let outdated = false;
+  let held = false; // while a save is on its way
 
   const values = () => ({ ...stored, ...edits });
 
@@ -22,8 +25,13 @@ export function createDraft({ read, compose }) {
   const dirty = () => Object.keys(patch()).length > 0;
 
   function set(name, value) {
-    if (value === stored[name]) delete edits[name];
+    if (value === stored[name] && !held) delete edits[name];
     else edits[name] = value;
+  }
+
+  /** on tells that a save is on its way. */
+  function hold(on) {
+    held = on;
   }
 
   /** own tells that the section is the answer to a save from here. */
@@ -32,7 +40,7 @@ export function createDraft({ read, compose }) {
     stored = read(section);
     if (own) outdated = false;
     for (const [name, value] of Object.entries(edits)) {
-      if (value === stored[name]) delete edits[name];
+      if (value === stored[name] && (own || !held)) delete edits[name];
       else if (!own && before[name] !== undefined && before[name] !== stored[name]) outdated = true;
     }
     if (!dirty()) outdated = false;
@@ -44,7 +52,7 @@ export function createDraft({ read, compose }) {
   }
 
   return {
-    values, patch, dirty, set, update, discard,
+    values, patch, dirty, set, hold, update, discard,
     stored: () => stored,
     /** Whether a setting changed elsewhere while it was being edited here. */
     outdated: () => outdated && dirty(),

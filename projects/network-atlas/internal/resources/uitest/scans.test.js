@@ -321,6 +321,64 @@ test('a range is approved after a question, and focus stays on it', async () => 
   page.leave();
 });
 
+test('a question starts on Cancel and is described by its message', async () => {
+  const page = await open();
+  for (const name of ['Approve 192.168.60.0/24', 'Clear suggestions']) {
+    await page.click(name);
+    const [dialog] = document.body.querySelectorAll('dialog');
+    const [message] = dialog.querySelectorAll('p');
+    assert.equal(dialog.getAttribute('aria-describedby'), message.getAttribute('id'), name);
+    const focused = dialog.querySelectorAll('button').filter((node) => node.getAttribute('autofocus') !== null);
+    assert.deepEqual(focused.map((node) => node.textContent), ['Cancel'], name);
+    focused[0].click();
+    await settle();
+  }
+  assert.deepEqual(page.server.sent, []);
+  page.leave();
+});
+
+test('AI turned off while turning it on is saved stays off', async () => {
+  let finish;
+  const page = await open((server) => {
+    server.settings.ai.enabled = false;
+    server.act = (path, { ai }) => new Promise((resolve) => {
+      finish = () => {
+        Object.assign(server.settings.ai, ai);
+        resolve([200, server.settings]);
+      };
+    });
+  });
+  await page.edit('Suggest details', true);
+  await page.submit('AI enrichment');
+  await page.edit('Suggest details', false);
+  await page.emit('resync'); // a read from before the save keeps it too
+  finish();
+  await settle();
+  assert.equal(page.control('Suggest details').checked, false);
+  assert.ok(page.form('AI enrichment').textContent.includes('Not saved yet'));
+  await page.submit('AI enrichment');
+  assert.deepEqual(page.server.sent[1], ['PATCH settings', { ai: { enabled: false } }]);
+  finish();
+  await settle();
+  page.leave();
+});
+
+test('the preview tells when it shows the saved choice of what is sent', async () => {
+  const page = await open();
+  const stale = () => page.section('AI enrichment').textContent.includes('Shown with the saved settings.');
+  assert.equal(stale(), false);
+  for (const label of ['Vendor, hostnames', 'Services and probe']) {
+    await page.edit(label, false);
+    assert.equal(stale(), true, label);
+    await page.edit(label, true);
+    assert.equal(stale(), false, label);
+  }
+  await page.edit('Services and probe', false);
+  await page.submit('AI enrichment');
+  assert.equal(stale(), false);
+  page.leave();
+});
+
 test('approved ranges that are not connected are listed', async () => {
   const page = await open((server) => { server.settings.schedule.approvedSubnets.push('10.1.0.0/24'); });
   assert.match(page.section('Approved ranges').textContent, /10\.1\.0\.0\/24Not connected now/);

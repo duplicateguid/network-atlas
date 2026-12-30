@@ -2,6 +2,9 @@
 
 import { ago, clock, dayMonth, duration, now, number, plural } from '../../format.js';
 
+/** How far discovery reaches. */
+export const reachText = 'Host probes go only to private networks you approved (here or in the configuration file), but mDNS questions go out on every network this machine is on, approved or not.';
+
 const second = 1000;
 const RUNNING = 'running';
 
