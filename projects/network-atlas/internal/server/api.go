@@ -1,11 +1,13 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"maps"
 	"net/http"
 
 	"udit.ca/network-atlas/internal/model"
+	"udit.ca/network-atlas/internal/schedule"
 )
 
 // Backend is what the /api routes and the snapshot export work with. Every
@@ -16,6 +18,8 @@ type Backend struct {
 	Queue     model.EnrichQueue
 	CLI       model.AgentCLI
 	Events    model.EventBus
+	Settings  model.SettingsStore
+	Remover   DeviceRemover
 }
 
 // getRoute starts the pattern of a route that reads. It serves HEAD too.
@@ -32,6 +36,9 @@ func (h *handler) apiRoutes() *http.ServeMux {
 		h.changeRoutes(mux)
 		h.scanRoutes(mux)
 		h.eventRoutes(mux)
+		h.editRoutes(mux)
+		h.settingsRoutes(mux)
+		h.enrichRoutes(mux)
 	}
 	return mux
 }
@@ -60,7 +67,7 @@ func (p *statusProbe) Header() http.Header            { return p.header }
 func (p *statusProbe) WriteHeader(status int)         { p.status = status }
 func (p *statusProbe) Write(body []byte) (int, error) { return len(body), nil }
 
-// errorStatuses are the statuses of the model's errors. Any other error is a
+// errorStatuses are the statuses of the errors that callers can tell apart. Any other error is a
 // fault of the server.
 var errorStatuses = []struct {
 	err    error
@@ -68,13 +75,22 @@ var errorStatuses = []struct {
 }{
 	{model.ErrNotFound, http.StatusNotFound},
 	{model.ErrInvalid, http.StatusBadRequest},
+	{model.ErrBusy, http.StatusConflict},
+	{model.ErrDisabled, http.StatusConflict},
+	{model.ErrDailyLimit, http.StatusTooManyRequests},
+	{model.ErrNotEligible, http.StatusUnprocessableEntity},
+	{schedule.ErrNotRunning, http.StatusServiceUnavailable},
 }
 
-// fail answers with an ErrorResponse. The model's errors are sent as their own
-// message without what wraps them, and the detail of a fault of the server is
+// fail answers with an ErrorResponse. A requestError and the errors listed in
+// errorStatuses are sent as their own message without what wraps them, and the detail of a fault of the server is
 // logged and not sent. A request that the client gave up on gets no answer.
 func (h *handler) fail(w http.ResponseWriter, r *http.Request, err error) {
-	if r.Context().Err() != nil {
+	if errors.Is(r.Context().Err(), context.Canceled) {
+		return
+	}
+	if refused := (*requestError)(nil); errors.As(err, &refused) {
+		h.writeJSON(w, r, refused.status, model.ErrorResponse{Error: refused.message})
 		return
 	}
 	for _, known := range errorStatuses {
@@ -88,8 +104,8 @@ func (h *handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	h.writeJSON(w, r, status, model.ErrorResponse{Error: http.StatusText(status)})
 }
 
-// read makes a route of a function that builds the answer to a request.
-func read[T any](h *handler, answer func(*http.Request) (T, error)) http.HandlerFunc {
+// respond makes a route of a function that builds the answer to a request.
+func respond[T any](h *handler, answer func(*http.Request) (T, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		value, err := answer(r)
 		if err != nil {

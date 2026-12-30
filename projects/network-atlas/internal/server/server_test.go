@@ -133,6 +133,7 @@ func TestRejectsMethodsAndServeErrors(t *testing.T) {
 	server := httptest.NewServer(Handler(t.TempDir(), "test"))
 	defer server.Close()
 	request, _ := http.NewRequest(http.MethodPost, server.URL+"/api/health", nil)
+	request.Header.Set(originHeader, server.URL)
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		t.Fatal(err)

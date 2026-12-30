@@ -32,7 +32,7 @@ func TestDashboardFiles(t *testing.T) {
 	} {
 		t.Run(test.path, func(t *testing.T) {
 			recorder := httptest.NewRecorder()
-			request := httptest.NewRequest(http.MethodGet, "/", nil)
+			request := pageRequest(http.MethodGet, "/", "")
 			request.URL.Path = test.path
 			handler.ServeHTTP(recorder, request)
 			if recorder.Code != test.status {
@@ -47,7 +47,7 @@ func TestDashboardFiles(t *testing.T) {
 
 func TestDashboardSecurityHeaders(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	Handler(t.TempDir(), "test").ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	Handler(t.TempDir(), "test").ServeHTTP(recorder, pageRequest(http.MethodGet, "/", ""))
 	header := recorder.Header()
 	for name, want := range map[string]string{
 		"X-Content-Type-Options": "nosniff",

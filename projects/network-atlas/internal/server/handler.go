@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -39,6 +40,7 @@ type handler struct {
 	version  string
 	dataRoot string
 	backend  *Backend
+	names    map[string]bool // see servedNames
 	now      func() time.Time
 	log      *log.Logger
 	api      *http.ServeMux
@@ -47,6 +49,9 @@ type handler struct {
 	endStreams context.CancelFunc
 	// streamSlots holds one value for each open event stream.
 	streamSlots chan struct{}
+	// editing is held from an edit until its event is published, so that the
+	// last event about a device holds the last edit.
+	editing sync.Mutex
 }
 
 // Handler serves the dashboard, the health check and the snapshot file in
@@ -67,7 +72,8 @@ func newHandler(options Options) *handler {
 	}
 	h := &handler{
 		version: options.Version, dataRoot: options.DataRoot, backend: options.Backend,
-		now: time.Now, log: log.New(out, "", log.LstdFlags),
+		names: servedNames(options),
+		now:   time.Now, log: log.New(out, "", log.LstdFlags),
 		streamSlots: make(chan struct{}, maxEventStreams),
 	}
 	h.streams, h.endStreams = context.WithCancel(context.Background())
@@ -75,12 +81,16 @@ func newHandler(options Options) *handler {
 	return h
 }
 
-// ServeHTTP hands /api to the router and everything else to the files. Routes
+// ServeHTTP checks every request, then hands /api to the router and everything else to the files. Routes
 // get the server's own ResponseWriter, so one that streams can lift the write
 // timeout with http.NewResponseController(w).SetWriteDeadline.
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for name, value := range securityHeaders {
 		w.Header().Set(name, value)
+	}
+	if err := h.guard(w, r); err != nil {
+		h.fail(w, r, err)
+		return
 	}
 	if strings.HasPrefix(r.URL.Path, apiPrefix) {
 		h.serveAPI(w, r)
