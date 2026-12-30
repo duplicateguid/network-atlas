@@ -150,6 +150,7 @@ test('setting a type sends only a changed one', async () => {
   const own = [{ field: 'type', level: 'yours', value: 'nas' }];
   const cases = [
     [[], null, []], [[], '', []], [own, 'NAS', []],
+    [[{ field: 'type', level: 'yours', value: 'my thing' }], 'My thing', []],
     [[], 'Printer', [['PATCH', path, { type: 'printer' }]]], [own, '', [['PATCH', path, { type: '' }]]],
   ];
   for (const [facts, answer, want] of cases) {
@@ -160,7 +161,8 @@ test('setting a type sends only a changed one', async () => {
       return answer;
     });
     assert.deepEqual(sent, want);
-    assert.deepEqual([asked.value, asked.placeholder, asked.maxLength], [facts.length ? 'NAS' : '', 'NAS', 100]);
+    const value = facts[0]?.value;
+    assert.deepEqual([asked.value, asked.placeholder, asked.maxLength], [value === 'nas' ? 'NAS' : value ? 'My thing' : '', 'NAS', 100]);
   }
 });
 
@@ -187,7 +189,7 @@ test('forgetting asks first and tells whether it worked', async () => {
   for (const [sure, status, want, requests] of cases) {
     const { context, sent } = view({ status });
     assert.equal(await forget(context, { id: 'd1', name: 'Mine' }, async ({ text }) => {
-      assert.match(text, /^Mine is removed/);
+      assert.match(text, /^Mine is removed with its facts, tags, note and presence\. Its past changes stay in Changes\./);
       return sure;
     }), want);
     assert.equal(sent.length, requests);

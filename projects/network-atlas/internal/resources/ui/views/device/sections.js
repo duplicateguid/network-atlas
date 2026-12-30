@@ -15,8 +15,8 @@ const dim = (text) => el('p', { class: 'dim flush' }, text);
 function decisions(row, onDecide) {
   return [
     el('div', { class: 'row fact-decision' },
-      button('Accept', () => onDecide(row.id, 'accept'), { 'aria-label': `Accept ${row.label} ${row.value}` }),
-      button('Dismiss', () => onDecide(row.id, 'dismiss'), { 'aria-label': `Dismiss ${row.label} ${row.value}` })),
+      button('Accept', () => onDecide(row.id, 'accept'), { 'data-action': 'accept', 'aria-label': `Accept ${row.label} ${row.value}` }),
+      button('Dismiss', () => onDecide(row.id, 'dismiss'), { 'data-action': 'dismiss', 'aria-label': `Dismiss ${row.label} ${row.value}` })),
     row.permanent && el('div', { class: 'dim small' }, `The ${row.label.toLowerCase()} cannot be changed or undone here once accepted.`),
   ];
 }
@@ -75,6 +75,7 @@ export function presence(device) {
     el('div', { class: 'heat', role: 'img', 'aria-label': heatSummary(device.presence, days) },
       days.map(({ cells }) => el('div', { class: 'heat-day' }, cells.map(({ state, title }) => el('i', { class: state, title }))))),
     el('div', { class: 'row apart dim small' }, el('span', null, days[0]?.day), el('span', null, 'today')),
+    el('div', { class: 'dim small' }, `30 days, ${device.presence.blockHours}-hour blocks`),
   ];
 }
 

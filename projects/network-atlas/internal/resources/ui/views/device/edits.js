@@ -16,12 +16,14 @@ export const typeFrom = (text) => ['unknown', ...knownTypes].find((type) => same
 /** Only the user's own type is edited; the discovered one is just the placeholder. */
 export async function setType(context, device, ask = askText) {
   const own = (device.facts ?? []).find((fact) => fact.field === 'type' && fact.level === YOURS)?.value ?? '';
+  const prefilled = own && typeLabel(own);
   const answer = await ask({
-    title: 'Set type', label: 'Type', value: own && typeLabel(own), placeholder: typeLabel(device.type),
+    title: 'Set type', label: 'Type', value: prefilled, placeholder: typeLabel(device.type),
     options: knownTypes.map(typeLabel), maxLength: labelLimit,
     hint: 'Choose one or type another. Leave it empty to show the discovered type again.',
   });
-  if (answer === null || typeFrom(answer) === own) return undefined;
+  // A custom type is shown with a capital: unchanged, it must send nothing.
+  if (answer === null || answer === prefilled || typeFrom(answer) === own) return undefined;
   return saveEdit(context, device.id, { type: typeFrom(answer) });
 }
 
@@ -39,7 +41,7 @@ export async function decide(context, id, factId, action) {
 export async function forget(context, device, ask = confirm) {
   const sure = await ask({
     title: 'Forget device', submit: 'Forget',
-    text: `${displayName(device)} is removed with its history, tags and note. This cannot be undone. If it is still on the network, it comes back as a new device.`,
+    text: `${displayName(device)} is removed with its facts, tags, note and presence. Its past changes stay in Changes. This cannot be undone. If it is still on the network, it comes back as a new device.`,
   });
   if (!sure) return false;
   return await context.attempt(() => api.forgetDevice(device.id)) !== undefined; // the answer is null
