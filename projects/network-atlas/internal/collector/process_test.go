@@ -2,8 +2,14 @@ package collector
 
 import (
 	"context"
+	"errors"
+	"io/fs"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -61,4 +67,41 @@ func TestSystemExecutorStops(t *testing.T) {
 			t.Errorf("output that was cut off counts as whole: %+v", result)
 		}
 	})
+}
+
+// A child that no longer holds the output does not keep the executor waiting,
+// so only the last signal to the group removes it.
+func TestSystemExecutorKillsLeftovers(t *testing.T) {
+	shell, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("sh is unavailable")
+	}
+	result := systemExecutor{grace: stopGrace}.run(t.Context(), shell, "-c", "sleep 60 >/dev/null 2>&1 & echo $!")
+	pid, err := strconv.Atoi(strings.TrimSpace(result.stdout))
+	if err != nil {
+		t.Fatalf("no child pid in %+v: %v", result, err)
+	}
+	// The signal takes effect a moment after it is sent.
+	for deadline := time.Now().Add(10 * time.Second); running(t, pid); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			_ = syscall.Kill(pid, syscall.SIGKILL)
+			t.Fatalf("child %d outlived its command", pid)
+		}
+	}
+}
+
+// running reports whether a process exists and has not exited. One that nothing
+// has reaped yet has exited.
+func running(t *testing.T, pid int) bool {
+	t.Helper()
+	stat, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat"))
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
+		return false
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The state follows the name, which is in parentheses and may hold any.
+	state := strings.Fields(string(stat[strings.LastIndexByte(string(stat), ')')+1:]))
+	return len(state) > 0 && state[0] != "Z" && state[0] != "X"
 }

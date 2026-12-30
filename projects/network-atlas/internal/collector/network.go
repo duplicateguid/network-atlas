@@ -155,7 +155,7 @@ func (r *run) scan(ctx context.Context, targets []target) ([]attempt, error) {
 	attempts := make([]attempt, len(targets))
 	err := parallel(ctx, len(targets), probesAtOnce, func(ctx context.Context, index int) error {
 		tried, err := r.command(ctx, probeName(cidrs[index]), []string{
-			toolProbe, "-sn", "-R", "--max-retries", "1", "--host-timeout", "10s", cidrs[index],
+			toolProbe, "-sn", "--max-retries", "1", "--host-timeout", "10s", cidrs[index],
 		}, probeTimeout)
 		if err != nil || tried.status == "" {
 			return err

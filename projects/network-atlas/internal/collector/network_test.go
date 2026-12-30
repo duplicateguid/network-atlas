@@ -57,7 +57,7 @@ func TestOnlyTheGivenSubnetsAreProbed(t *testing.T) {
 	}}
 	result := mustRun(t, newTestRunner(t, tools), request(sweep, home, "192.168.50.9/24", "8.8.8.0/24", lab))
 	equalLists(t, "scans", tools.ran(toolProbe), []string{
-		"nmap -sn -R --max-retries 1 --host-timeout 10s " + lab, "nmap -sn -R --max-retries 1 --host-timeout 10s " + home,
+		"nmap -sn --max-retries 1 --host-timeout 10s " + lab, "nmap -sn --max-retries 1 --host-timeout 10s " + home,
 	})
 	equalLists(t, "probed", cidrsOf(result.Probed), []string{home, lab})
 	contains(t, readCapture(t, result.Directory, "nmap-8.8.8.0_24"), "Skipped non-private")
@@ -69,7 +69,7 @@ func TestOnlyTheGivenSubnetsAreProbed(t *testing.T) {
 
 func TestScansThatFail(t *testing.T) {
 	hung, broken := commandResult{stdout: hostsFound, stderr: hangs}, commandResult{stderr: "no route\n", exitCode: 1}
-	const onHome, onLab = "nmap -sn -R --max-retries 1 --host-timeout 10s " + home, "nmap -sn -R --max-retries 1 --host-timeout 10s " + lab
+	const onHome, onLab = "nmap -sn --max-retries 1 --host-timeout 10s " + home, "nmap -sn --max-retries 1 --host-timeout 10s " + lab
 	tests := []struct {
 		name    string
 		answers map[string]commandResult
