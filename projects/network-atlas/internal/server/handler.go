@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log"
@@ -41,6 +42,11 @@ type handler struct {
 	now      func() time.Time
 	log      *log.Logger
 	api      *http.ServeMux
+	// streams ends when endStreams is called, and the open event streams with it.
+	streams    context.Context
+	endStreams context.CancelFunc
+	// streamSlots holds one value for each open event stream.
+	streamSlots chan struct{}
 }
 
 // Handler serves the dashboard, the health check and the snapshot file in
@@ -62,7 +68,9 @@ func newHandler(options Options) *handler {
 	h := &handler{
 		version: options.Version, dataRoot: options.DataRoot, backend: options.Backend,
 		now: time.Now, log: log.New(out, "", log.LstdFlags),
+		streamSlots: make(chan struct{}, maxEventStreams),
 	}
+	h.streams, h.endStreams = context.WithCancel(context.Background())
 	h.api = h.apiRoutes()
 	return h
 }
