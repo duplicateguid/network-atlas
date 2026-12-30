@@ -2021,8 +2021,7 @@
       "dailyLimit": 5,
       "send": {
         "names": true,
-        "services": true,
-        "fullMac": false
+        "services": true
       }
     }
   },
@@ -2251,8 +2250,7 @@
         "dailyLimit": 10,
         "send": {
           "names": true,
-          "services": true,
-          "fullMac": true
+          "services": true
         }
       }
     }

@@ -61,23 +61,22 @@ type NamedValue struct {
 // Services holds Service.Name only, never Instance, Process or Binds, and
 // never a service from SourceSockets, whose Name is a local process name.
 // Probes carries only facts of the fields listed under Device.EvidenceHash.
-// Every
-// string has MAC addresses removed, whether colon separated, hyphen separated
-// or 12 bare hex digits, unless AISend.FullMAC is set, and always has the local
-// username removed. AISend.Names covers Vendor and Names, AISend.Services
-// covers Services and Probes, and AISend.FullMAC covers MAC.
+//
+// A full MAC address is never sent, and no setting allows it. MAC addresses are
+// always stripped from every string, whether colon separated, hyphen separated
+// or 12 bare hex digits, including ones embedded in hostnames or advertised
+// names. The local username is always removed too. AISend.Names covers Vendor
+// and Names, and AISend.Services covers Services and Probes.
 type EnrichDevice struct {
 	// Key is opaque and only matches the answer to the device.
 	Key        string `json:"key"`
 	Vendor     string `json:"vendor,omitempty"`
 	PrivateMAC bool   `json:"privateMac"`
 	// MACPrefix is the vendor part of the MAC, and empty for a private one.
-	MACPrefix string `json:"macPrefix,omitempty"`
-	// MAC is filled only when the user allows the full address to be sent.
-	MAC      string       `json:"mac,omitempty"`
-	Names    []NamedValue `json:"names"`
-	Services []string     `json:"services"`
-	Probes   []NamedValue `json:"probes"`
+	MACPrefix string       `json:"macPrefix,omitempty"`
+	Names     []NamedValue `json:"names"`
+	Services  []string     `json:"services"`
+	Probes    []NamedValue `json:"probes"`
 }
 
 // EnrichRequest is one prompt's worth of devices.

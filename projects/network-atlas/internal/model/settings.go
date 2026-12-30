@@ -8,11 +8,12 @@ type ScheduleSettings struct {
 }
 
 // AISend chooses what an enrichment request carries. EnrichDevice says which
-// fields each switch covers. Raw captures and usernames are never sent.
+// fields each switch covers. Raw captures, usernames and full MAC addresses are
+// never sent: MAC addresses are always stripped from every string, including
+// ones embedded in hostnames or advertised names.
 type AISend struct {
 	Names    bool `json:"names"`
 	Services bool `json:"services"`
-	FullMAC  bool `json:"fullMac"`
 }
 
 // AISettings controls enrichment.
