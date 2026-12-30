@@ -25,7 +25,7 @@ ai:
 
 There is no key to set. A full MAC address, raw captures and usernames are never sent, and no setting changes that; see [the decision on what is sent](../adrs/014-ai-payload.md).
 
-The CLI gets the keys, tokens and proxies in the environment of Network Atlas, but not the variables that point it at another endpoint or make it record or export what it is given. That leaves other ways to do so, such as settings that an administrator manages; see [the decision on the agent CLI](../adrs/012-ai-through-the-local-agent-cli.md).
+The CLI gets the keys, tokens and proxies in the environment of Network Atlas, but not the known variables that point it at another endpoint or make it record or export what it is given. That leaves other ways to do so, such as settings that an administrator manages; see [the decision on the agent CLI](../adrs/012-ai-through-the-local-agent-cli.md).
 
 For example, to add the runs of an earlier release to the store and publish a snapshot of it:
 

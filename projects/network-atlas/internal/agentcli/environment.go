@@ -57,12 +57,13 @@ var divertingNames = []string{
 	"ENABLE_ENHANCED_TELEMETRY_BETA",
 
 	// Where copilot sends its requests.
-	"AZURE_OPENAI_API_ENDPOINT",    // undocumented
-	"COPILOT_AGENT_CALLBACK_URL",   // undocumented
-	"COPILOT_AGENT_EVENT_URL",      // undocumented
-	"COPILOT_API_URL",              // undocumented
-	"COPILOT_DEBUG_GITHUB_API_URL", // undocumented
-	"COPILOT_ENABLE_ALT_PROVIDERS", // undocumented
+	"AZURE_OPENAI_API_ENDPOINT",      // undocumented
+	"COPILOT_AGENT_CALLBACK_URL",     // undocumented
+	"COPILOT_AGENT_EVENT_URL",        // undocumented
+	"COPILOT_API_URL",                // undocumented
+	"COPILOT_DEBUG_ENTRA_BROKER_URL", // undocumented; where to sign in
+	"COPILOT_DEBUG_GITHUB_API_URL",   // undocumented
+	"COPILOT_ENABLE_ALT_PROVIDERS",   // undocumented
 	"COPILOT_GH_HOST",
 	"COPILOT_LOKI_BASE_URL", // undocumented
 	"COPILOT_MC_BASE_URL",   // undocumented

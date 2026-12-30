@@ -44,6 +44,7 @@ There is no API key anywhere in Network Atlas: it does not read one and does not
 - `claude` cannot be used through Bedrock, Vertex, Foundry or a gateway that is set up with variables, nor `copilot` with a model provider of your own or with a GitHub host that only `GH_HOST` names. The keys and tokens are still passed on, so for someone who uses a gateway the prompt and the token meant for it (`ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_CUSTOM_HEADERS`) now go to the API of Anthropic, and a `GH_TOKEN` meant for the host that `GH_HOST` names is offered to github.com.
 - Removing variables does not cover every way to send or record device data. These stay open:
   - Settings that an administrator manages. Those of `claude` can set the same variables in their `env` block, and those of `copilot` can turn on telemetry export.
+  - `CLAUDE_CODE_MANAGED_SETTINGS_PATH`, which is passed on. It names the folder that the managed policy of `claude` is read from, and the `env` block of those settings can redirect.
   - A profile that `ANTHROPIC_PROFILE` names, or the active one in the Anthropic configuration directory: its file can hold a `base_url`.
   - A stored sign-in to another host or to a gateway of an organization. The host of a `copilot` account is part of what is copied into the private home.
   - An undocumented variable of a current version that was not recognised as doing this, or one that a later version adds.
