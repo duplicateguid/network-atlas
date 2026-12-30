@@ -85,7 +85,7 @@ test('what no longer needs a look is left out', () => {
 test('the chart has a bar for each block', () => {
   const bars = onlineBars(fixture().changes.online);
   assert.equal(bars.length, 42);
-  assert.match(bars[0].title, /^2\d Dec, \d\d:00 to \d\d:00: 5 devices$/);
+  assert.match(bars[0].title, /^2\d Dec, \d\d:\d\d to \d\d:\d\d: 5 devices$/);
 });
 
 /**
@@ -304,6 +304,47 @@ test('a failure can be tried again, and keeps what was shown', async () => {
   await page.emit('resync');
   assert.match(page.root.textContent, /Changes unavailable/);
   assert.equal(page.rows().length, 7);
+});
+
+test('a chart with no device online says 0, and still has a height', async () => {
+  const page = await open(({ changes }) => { changes.online.counts = changes.online.counts.map(() => 0); });
+  assert.match(page.root.textContent, /Highest 0/);
+  const chart = page.root.querySelectorAll('svg')[0];
+  assert.equal(chart.getAttribute('aria-label'), 'Devices online over 7 days, between 0 and 0');
+  assert.equal(chart.getAttribute('viewBox'), '0 0 42 1');
+});
+
+test('the side stays, and marking known works, when another range fails', async () => {
+  const page = await open();
+  page.server.hold = true;
+  page.server.status = 500;
+  await page.click('7 days');
+  assert.match(page.root.textContent, /esp-4f2a is new and unidentified/);
+  await page.release();
+  assert.match(page.root.textContent, /Changes unavailable/);
+  assert.equal(page.root.querySelectorAll('rect').length, 84);
+  await page.click('Mark known: esp-4f2a');
+  assert.equal(page.button('Mark known: esp-4f2a'), undefined);
+  assert.doesNotMatch(page.root.textContent, /is new and unidentified/);
+});
+
+test('a reload that fails the same way leaves the panel and its focus alone', async () => {
+  const page = await open((server) => { server.status = 500; });
+  const retry = page.button('Try again');
+  await page.click('Try again');
+  assert.equal(page.button('Try again'), retry);
+  assert.equal(document.activeElement, retry);
+  await page.emit('resync');
+  assert.equal(document.activeElement, retry);
+});
+
+test('a live reload that works takes the focus from "Try again" to the feed', async () => {
+  const page = await open((server) => { server.status = 500; });
+  page.button('Try again').focus();
+  page.server.status = 200;
+  await page.emit('resync');
+  assert.equal(page.button('Try again'), undefined);
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'Changes');
 });
 
 test('a long attention list opens on request', async () => {
