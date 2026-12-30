@@ -15,6 +15,7 @@ type Backend struct {
 	Scheduler model.Scheduler
 	Queue     model.EnrichQueue
 	CLI       model.AgentCLI
+	Events    model.EventBus
 }
 
 // getRoute starts the pattern of a route that reads. It serves HEAD too.
@@ -30,6 +31,7 @@ func (h *handler) apiRoutes() *http.ServeMux {
 		h.deviceRoutes(mux)
 		h.changeRoutes(mux)
 		h.scanRoutes(mux)
+		h.eventRoutes(mux)
 	}
 	return mux
 }

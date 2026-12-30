@@ -15,6 +15,11 @@ import (
 	localtls "udit.ca/network-atlas/internal/tls"
 )
 
+const (
+	writeTimeout    = 15 * time.Second
+	shutdownTimeout = 5 * time.Second
+)
+
 type Options struct {
 	DataRoot      string
 	ListenAddress string
@@ -56,20 +61,12 @@ func Serve(ctx context.Context, options Options) error {
 		}
 		certFile, keyFile = paths.ServerCert, paths.ServerKey
 	}
-	httpServer := &http.Server{
-		Handler:           NewHandler(options),
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      15 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
+	httpServer := newHTTPServer(options)
 	shutdownDone := make(chan struct{})
 	go func() {
 		defer close(shutdownDone)
 		<-ctx.Done()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = httpServer.Shutdown(shutdownCtx)
+		shutdown(httpServer)
 	}()
 	scheme := "http"
 	if options.TLSEnabled {
@@ -90,6 +87,34 @@ func Serve(ctx context.Context, options Options) error {
 	}
 	_ = listener.Close()
 	return err
+}
+
+// newHTTPServer serves what options describe. Shutting it down ends the open
+// event streams, which it would otherwise wait for.
+func newHTTPServer(options Options) *http.Server {
+	h := newHandler(options)
+	httpServer := &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       60 * time.Second,
+		// An HTTP/2 write timeout ends a stream but not a connection that
+		// accepts no bytes, which would keep the stream's handler waiting.
+		HTTP2: &http.HTTP2Config{WriteByteTimeout: writeTimeout},
+	}
+	httpServer.RegisterOnShutdown(h.endStreams)
+	return httpServer
+}
+
+// shutdown lets the requests in progress finish, and cuts off those that take
+// longer than shutdownTimeout.
+func shutdown(httpServer *http.Server) {
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if httpServer.Shutdown(ctx) != nil {
+		_ = httpServer.Close()
+	}
 }
 
 func startBareListener(httpServer *http.Server, options Options, certFile, keyFile, scheme string, log io.Writer) {
