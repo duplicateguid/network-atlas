@@ -4,7 +4,7 @@
 // Run reads a finished run directory as a whole. The other functions take the
 // text of one capture, or one line of a tool that keeps running:
 // NeighbourLine reads `ip neigh show` and `ip monitor neigh`, and MDNSLine reads
-// `avahi-browse -rp`. Both share the rules of the capture parsers, so a listener
+// `avahi-browse -arpk`. Both share the rules of the capture parsers, so a listener
 // and a sweep describe a device in the same way.
 //
 // Nothing here says what a device is. Type, title and service labels are the

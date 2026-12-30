@@ -62,7 +62,7 @@ func MDNS(text string, c Capture) []model.Observation {
 	return result
 }
 
-// MDNSLine reads one line of `avahi-browse -rp`. It reports false for any line
+// MDNSLine reads one line of `avahi-browse -arpk`. It reports false for any line
 // but a resolved service: a service that was found or removed has no address, so
 // it cannot be told whose it is.
 func MDNSLine(line string, c Capture) (model.Observation, bool) {
