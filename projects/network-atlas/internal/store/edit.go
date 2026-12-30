@@ -53,6 +53,9 @@ func fieldEdits(edit model.DeviceEdit) ([]fieldEdit, error) {
 	if edit.Type != nil {
 		add(model.FieldType, string(*edit.Type))
 	}
+	if edit.Model != nil {
+		add(model.FieldModel, *edit.Model)
+	}
 	if edit.Tags != nil {
 		for _, tag := range *edit.Tags {
 			if strings.Contains(tag, tagSeparator) {

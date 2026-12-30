@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"udit.ca/network-atlas/internal/model"
@@ -51,8 +52,9 @@ func replaceSuggestion(ctx context.Context, tx *sql.Tx, deviceID string, fact mo
 	return insertFact(ctx, tx, deviceID, fact)
 }
 
-// ResolveSuggestion accepts or dismisses a suggestion. The ID of any other fact,
-// or of another device's suggestion, is ErrNotFound.
+// ResolveSuggestion accepts or dismisses a suggestion. Accepting suggested tags
+// adds them to the ones the device shows. The ID of any other fact, or of another
+// device's suggestion, is ErrNotFound.
 func (s *Store) ResolveSuggestion(
 	ctx context.Context, deviceID, factID string, action model.SuggestionAction, at time.Time,
 ) (model.Device, error) {
@@ -82,6 +84,7 @@ func resolveSuggestion(
 	switch action {
 	case model.SuggestionAccept:
 		accepted = true
+		suggestion.Value = acceptedValue(before.Facts, suggestion)
 		if err := setYours(ctx, tx, deviceID, suggestion.Field, suggestion.Value, at); err != nil {
 			return model.Device{}, err
 		}
@@ -96,8 +99,25 @@ func resolveSuggestion(
 	if err != nil || !accepted {
 		return after, err
 	}
-	from := resolved(before.Facts, suggestion.Field)
-	return after, recordEdit(ctx, tx, after, suggestion.Field, from, suggestion.Value, at)
+	from, to := resolved(before.Facts, suggestion.Field), resolved(after.Facts, suggestion.Field)
+	if from == to {
+		return after, nil
+	}
+	return after, recordEdit(ctx, tx, after, suggestion.Field, from, to, at)
+}
+
+// acceptedValue is what accepting a suggestion stores. Suggested tags are added
+// after the ones that the device shows, while there is room under model.MaxTags,
+// and never replace them.
+func acceptedValue(facts []model.Fact, suggestion model.Fact) string {
+	if suggestion.Field != model.FieldTags {
+		return suggestion.Value
+	}
+	shown := resolved(facts, model.FieldTags)
+	union := splitTags(shown + tagSeparator + suggestion.Value)
+	limit := max(len(splitTags(shown)), model.MaxTags)
+	union = union[:min(len(union), limit)]
+	return strings.Join(union, tagSeparator)
 }
 
 func findSuggestion(facts []model.Fact, id string) (model.Fact, bool) {
@@ -137,11 +157,7 @@ func (s *Store) deleteRows(ctx context.Context, statement string, args ...any) (
 func (s *Store) SaveEnrichments(ctx context.Context, states []model.Enrichment) error {
 	err := s.update(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		for _, state := range states {
-			_, err := tx.ExecContext(ctx, `INSERT INTO enrichments (device_id, evidence_hash, status, updated_at, error)
-				VALUES (?, ?, ?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET evidence_hash = excluded.evidence_hash,
-				status = excluded.status, updated_at = excluded.updated_at, error = excluded.error`,
-				state.DeviceID, state.EvidenceHash, state.Status, nanos(state.UpdatedAt), state.Error)
-			if err != nil {
+			if err := saveEnrichment(ctx, tx, state); err != nil {
 				return aboutDevice(state.DeviceID, err)
 			}
 		}
@@ -151,6 +167,19 @@ func (s *Store) SaveEnrichments(ctx context.Context, states []model.Enrichment) 
 		return fmt.Errorf("save the enrichment states: %w", err)
 	}
 	return nil
+}
+
+func saveEnrichment(ctx context.Context, tx *sql.Tx, state model.Enrichment) error {
+	names, err := jsonValue(state.ProposedNames)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO enrichments
+		(device_id, evidence_hash, status, updated_at, error, proposed_names_json) VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT (device_id) DO UPDATE SET evidence_hash = excluded.evidence_hash, status = excluded.status,
+		updated_at = excluded.updated_at, error = excluded.error, proposed_names_json = excluded.proposed_names_json`,
+		state.DeviceID, state.EvidenceHash, state.Status, nanos(state.UpdatedAt), state.Error, names)
+	return err
 }
 
 // Enrichments returns the states by device ID. Like Device.Enrichment, a state
@@ -169,11 +198,14 @@ func loadEnrichments(ctx context.Context, q querier, filter conditions) ([]model
 	return collect(ctx, q, func(rows *sql.Rows) (model.Enrichment, error) {
 		var state model.Enrichment
 		err := rows.Scan(&state.DeviceID, &state.EvidenceHash, &state.Status, timeColumn{&state.UpdatedAt},
-			&state.Error)
+			&state.Error, jsonColumn{&state.ProposedNames})
+		if len(state.ProposedNames) == 0 {
+			state.ProposedNames = nil // "[]", the default of the column, is none too
+		}
 		return state, err
 	}, `SELECT device_id, evidence_hash, CASE WHEN status = ? AND NOT EXISTS (SELECT 1 FROM facts
 			WHERE facts.device_id = enrichments.device_id AND facts.level = ?) THEN ? ELSE status END,
-		updated_at, error FROM enrichments`+filter.where()+" ORDER BY device_id", args...)
+		updated_at, error, proposed_names_json FROM enrichments`+filter.where()+" ORDER BY device_id", args...)
 }
 
 // SaveAIRun inserts or replaces a run by its ID.

@@ -29,6 +29,8 @@ type Enrichment struct {
 	Status       EnrichmentStatus
 	UpdatedAt    time.Time
 	Error        string
+	// ProposedNames are names that a model proposed for the device, oldest first.
+	ProposedNames []string
 }
 
 // AIRun is one request to the agent CLI. The daily limit counts the calls of
@@ -68,8 +70,8 @@ type NamedValue struct {
 // names. No vendor prefix is sent as a field, and the prefixes of recorded
 // devices are stripped from strings, as one would complete the tail that a device
 // may advertise of an interface that is not recorded (ADR 014 lists the limits).
-// The local username is always removed too. AISend.Names covers Vendor and Names,
-// and AISend.Services covers Services and Probes.
+// The local username is always removed too. AISend.Names covers Vendor, Names
+// and RejectedNames, and AISend.Services covers Services and Probes.
 type EnrichDevice struct {
 	// Key is opaque and only matches the answer to the device.
 	Key        string       `json:"key"`
@@ -78,6 +80,9 @@ type EnrichDevice struct {
 	Names      []NamedValue `json:"names"`
 	Services   []string     `json:"services"`
 	Probes     []NamedValue `json:"probes"`
+	// RejectedNames are names that a model proposed for this device before. They
+	// are sent only when the user asks again, and never hold what the user typed.
+	RejectedNames []string `json:"rejectedNames,omitempty"`
 }
 
 // EnrichRequest is one prompt's worth of devices.
@@ -100,6 +105,7 @@ type EnrichAnswer struct {
 	Type       DeviceType `json:"type,omitempty"`
 	Model      string     `json:"model,omitempty"`
 	Name       string     `json:"name,omitempty"`
+	Tags       []string   `json:"tags,omitempty"`
 	Confidence Confidence `json:"confidence"`
 	Rationale  string     `json:"rationale"`
 }

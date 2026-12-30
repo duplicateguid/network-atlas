@@ -162,6 +162,10 @@ func TestPreviewMatchesTheFixture(t *testing.T) {
 	if got.Waiting != want.Waiting || got.Enriched != want.Enriched || got.SuggestionsWaiting != want.SuggestionsWaiting {
 		t.Errorf("status = %+v, want %+v", got, want)
 	}
+	// The fixture shows every field. A preview never carries the rejected names.
+	for index := range want.Preview.Devices {
+		want.Preview.Devices[index].RejectedNames = nil
+	}
 	if first, second := withoutKeys(got.Preview), withoutKeys(want.Preview); !reflect.DeepEqual(first, second) {
 		t.Errorf("preview =\n%+v, want\n%+v", first, second)
 	}
