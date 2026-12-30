@@ -79,7 +79,7 @@ test('events are passed on, and a lost connection asks for a fresh fetch', async
   send('not json');
   stop();
   send('{"deviceId":"d2"}');
-  assert.deepEqual(seen, [true, 'd1']);
+  assert.deepEqual(seen, [true, 'resync', 'd1'], 'the first opening asks for a fresh fetch');
 
   sources[0].readyState = 2;
   sources[0].onerror();
@@ -87,5 +87,5 @@ test('events are passed on, and a lost connection asks for a fresh fetch', async
   context.mock.timers.tick(5_000);
   assert.equal(sources.length, 2);
   sources[1].onopen();
-  assert.deepEqual(seen, [true, 'd1', false, true, 'resync']);
+  assert.deepEqual(seen, [true, 'resync', 'd1', false, true, 'resync']);
 });

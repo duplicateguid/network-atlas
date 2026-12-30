@@ -2,10 +2,12 @@
 
 import * as api from '../api.js';
 import { button, el, empty, failure, loading, panel, redraw } from '../components.js';
-import { byPresence, displayName, filters, isNew, matches } from '../device-info.js';
-import { askText } from '../dialog.js';
+import { addTags, renameDevice, saveEdit } from '../device-actions.js';
+import { byPresence, filters, isNew, matches } from '../device-info.js';
 import { AI_STATUS, CHANGE_RECORDED, DEVICE_CHANGED, DEVICE_REMOVED, RESYNC, SCAN_PROGRESS } from '../events.js';
+import { singleFlight } from '../single-flight.js';
 import { createScope } from './devices/scope.js';
+import { chooseDefault, pick, resized } from './devices/selection.js';
 import { sidePanel } from './devices/side-panel.js';
 import { counts, createEnrichmentStrip, newContacts } from './devices/status.js';
 import { createTable } from './devices/table.js';
@@ -21,11 +23,12 @@ const filterButtons = [
 const second = 1000;
 const agesTick = 15 * second;
 const detailDelay = second;
+const reloadDelay = second;
 // Matches the breakpoint in devices.css where the panel leaves the table's side.
 const beside = matchMedia('(min-width: 1101px)');
 
 // Kept while another view is shown, so that coming back finds things as they were.
-const remembered = { filter: 'all', search: '', selected: null };
+const remembered = { filter: 'all', search: '', selected: null, automatic: false };
 
 class DevicesView {
   constructor(root, context) {
@@ -38,6 +41,8 @@ class DevicesView {
     this.detailFor = null;
     this.detailTimer = 0;
     this.frame = 0;
+    this.list = singleFlight(() => this.fetchList(), reloadDelay);
+    this.onResize = () => this.resize();
     if (Object.hasOwn(filters, context.query.get('filter') ?? '')) remembered.filter = context.query.get('filter');
 
     const select = (id) => this.select(id);
@@ -61,6 +66,7 @@ class DevicesView {
   mount() {
     this.root.append(loading('Reading the stored devices'));
     this.listen();
+    beside.addEventListener('change', this.onResize);
     this.load();
   }
 
@@ -85,7 +91,11 @@ class DevicesView {
 
   // --- Data ---
 
-  async load() {
+  load() {
+    this.list.request();
+  }
+
+  async fetchList() {
     try {
       const response = await api.devices(this.context.signal);
       this.context.setNetwork(response.network);
@@ -103,7 +113,7 @@ class DevicesView {
       this.build();
     }
     this.problem.replaceChildren();
-    this.chooseDefault();
+    chooseDefault(remembered, this.devices, beside.matches);
     this.render();
     this.loadDetail();
   }
@@ -138,12 +148,14 @@ class DevicesView {
       this.load(); // a new device: the event has no presence to show
       return;
     }
+    this.list.changed();
     this.devices[index] = { ...device, new: isNew(device), presence: this.devices[index].presence };
     this.schedule();
     this.refreshDetail(device.id);
   }
 
   remove(id) {
+    this.list.changed();
     this.devices = this.devices.filter((device) => device.id !== id);
     if (remembered.selected === id) remembered.selected = null;
     this.schedule();
@@ -155,17 +167,18 @@ class DevicesView {
     return this.devices.find((device) => device.id === remembered.selected);
   }
 
-  chooseDefault() {
-    if (this.selected()) return;
-    const sorted = [...this.devices].sort(byPresence);
-    remembered.selected = beside.matches ? (sorted.find(filters.new) ?? sorted[0])?.id ?? null : null;
-  }
-
   select(id) {
-    remembered.selected = id;
+    pick(remembered, id);
     this.render();
     this.loadDetail();
     if (!beside.matches) this.side.querySelector('.side-close')?.focus();
+  }
+
+  resize() {
+    if (!this.loaded) return;
+    resized(remembered, this.devices, beside.matches);
+    this.render();
+    this.loadDetail();
   }
 
   close() {
@@ -200,26 +213,10 @@ class DevicesView {
 
   // --- Edits ---
 
-  async edit(device, change) {
-    const response = await this.context.attempt(() => api.editDevice(device.id, change));
-    if (!response) return;
-    this.context.setNetwork(response.network);
-    this.merge(response.device);
-  }
-
-  async rename(device) {
-    const name = await askText({
-      title: 'Rename', label: 'Name', value: displayName(device),
-      hint: 'Your name wins over anything discovered. Leave it empty to show the discovered name again.',
-    });
-    if (name !== null) this.edit(device, { name });
-  }
-
-  async addTag(device) {
-    const used = [...new Set(this.devices.flatMap((known) => known.tags ?? []))];
-    const answer = await askText({ title: 'Add tag', label: 'Tag', submit: 'Add', options: used, hint: 'Separate several with commas.' });
-    const added = (answer ?? '').split(',').map((text) => text.trim()).filter(Boolean);
-    if (added.length) this.edit(device, { tags: [...new Set([...(device.tags ?? []), ...added])] });
+  /** Takes over the device of an edit's response, if there is one. */
+  async apply(edit) {
+    const response = await edit;
+    if (response) this.merge(response.device);
   }
 
   review(fresh) {
@@ -260,7 +257,7 @@ class DevicesView {
   renderBanner() {
     const banner = newContacts(this.devices, {
       onReview: (fresh) => this.review(fresh),
-      onKnown: (device) => this.edit(device, { known: true }),
+      onKnown: (device) => this.apply(saveEdit(this.context, device.id, { known: true })),
     });
     this.banner.hidden = !banner;
     redraw(this.banner, [banner]);
@@ -284,13 +281,15 @@ class DevicesView {
     if (!device) return;
     const detail = this.detailFor === device.id ? this.detail : undefined;
     redraw(this.sideContent, sidePanel(device, detail, {
-      onRename: () => this.rename(this.selected()),
-      onTag: () => this.addTag(this.selected()),
+      onRename: () => this.apply(renameDevice(this.context, this.selected())),
+      onTag: () => this.apply(addTags(this.context, this.selected(), this.devices)),
       onClose: () => this.close(),
     }));
   }
 
   leave() {
+    this.list.stop();
+    beside.removeEventListener('change', this.onResize);
     clearTimeout(this.detailTimer);
     cancelAnimationFrame(this.frame);
   }

@@ -1,23 +1,24 @@
 package resources
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 )
 
 const (
 	indexFile = "index.html"
-	// The first Node.js major version that loads ES modules from .js files
-	// without a package.json.
-	minimumNode = 22
-	maxLines    = 500
+	// The first Node.js version that loads ES modules from .js files without a
+	// package.json.
+	minimumNodeMajor = 22
+	minimumNodeMinor = 7
+	maxLines         = 500
 )
 
 func uiFiles(t *testing.T) map[string]string {
@@ -98,6 +99,26 @@ func TestDashboardKeepsToThePolicy(t *testing.T) {
 	}
 }
 
+// loadsModules reports whether a Node.js version, as "22.7.0", can run the tests.
+func loadsModules(version string) bool {
+	var major, minor int
+	if _, err := fmt.Sscanf(version, "%d.%d", &major, &minor); err != nil {
+		return false
+	}
+	return major > minimumNodeMajor || major == minimumNodeMajor && minor >= minimumNodeMinor
+}
+
+func TestLoadsModules(t *testing.T) {
+	for version, want := range map[string]bool{
+		"22.7.0": true, "22.12.1": true, "26.0.0": true,
+		"22.6.0": false, "20.19.0": false, "": false, "nonsense": false,
+	} {
+		if got := loadsModules(version); got != want {
+			t.Errorf("loadsModules(%q) = %v, want %v", version, got, want)
+		}
+	}
+}
+
 // TestDashboardModules runs the JavaScript tests in uitest. Building and testing
 // Network Atlas must not need Node.js, so they are skipped where it is missing.
 func TestDashboardModules(t *testing.T) {
@@ -105,10 +126,9 @@ func TestDashboardModules(t *testing.T) {
 	if err != nil {
 		t.Skip("node is not installed")
 	}
-	version, err := exec.Command(node, "-p", "process.versions.node.split('.')[0]").Output()
-	major, parseErr := strconv.Atoi(strings.TrimSpace(string(version)))
-	if err != nil || parseErr != nil || major < minimumNode {
-		t.Skipf("node %d or later is needed", minimumNode)
+	version, err := exec.Command(node, "-p", "process.versions.node").Output()
+	if err != nil || !loadsModules(string(version)) {
+		t.Skipf("node %d.%d or later is needed", minimumNodeMajor, minimumNodeMinor)
 	}
 	tests, err := filepath.Glob("uitest/*.test.js")
 	if err != nil || len(tests) == 0 {
