@@ -17,7 +17,7 @@ const tiers = [
   },
   {
     id: 'inventory', title: 'Inventory', action: 'Run the inventory',
-    text: 'The slow, rarely changing parts: services, names, and the hardware and listening sockets of this machine.',
+    text: 'The slow, rarely changing parts: services, names, service banners, and the hardware and listening sockets of this machine.',
     note: reachText,
   },
 ];

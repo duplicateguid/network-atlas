@@ -39,6 +39,10 @@ func TestTargets(t *testing.T) {
 	must(t, app.merger.Observe(t.Context(), []model.Observation{{
 		Source: model.SourceNmap, Tier: model.TierSweep, Addresses: []string{"192.168.50.40"}, Reach: model.ReachAnswered,
 	}}))
+	// Online too, but outside the approved subnet.
+	must(t, app.merger.Observe(t.Context(), []model.Observation{{
+		Source: model.SourceNmap, Tier: model.TierSweep, Addresses: []string{otherIP}, Reach: model.ReachAnswered,
+	}}))
 	host := func(address, mac, iface string) model.ProbeHost {
 		return model.ProbeHost{Address: netip.MustParseAddr(address), MAC: mac, Interface: iface}
 	}
@@ -114,7 +118,7 @@ func TestAStoppedProberHasNoState(t *testing.T) {
 
 func TestNetworkProbers(t *testing.T) {
 	for tier, want := range map[model.Tier][]string{
-		model.TierSweep: {model.SourceUPnP, "banner"}, model.TierInventory: {"names"},
+		model.TierSweep: {model.SourceUPnP}, model.TierInventory: {"names", "banner"},
 	} {
 		var names []string
 		for _, prober := range networkProbers(tier) {
