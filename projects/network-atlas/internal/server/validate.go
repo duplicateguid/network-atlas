@@ -11,11 +11,10 @@ import (
 
 const (
 	tagSeparator = ","
-	// The most characters that a name, a type or a tag, and a note may have, and
-	// the most tags that a device may have.
+	// The most characters that a name, a type, a model or a tag, and a note may
+	// have.
 	maxLabel = 100
 	maxNote  = 4000
-	maxTags  = 32
 	// noteControls are the control characters that a note may hold.
 	noteControls = "\n\r\t"
 )
@@ -30,9 +29,10 @@ var bidiControls = &unicode.RangeTable{R16: []unicode.Range16{
 // cleanEdit trims what the user typed, so that a blank value removes an edit as
 // an empty one does, and refuses what is too long or cannot be shown.
 func cleanEdit(edit model.DeviceEdit) (model.DeviceEdit, error) {
-	edit.Name, edit.Type, edit.Note = trimmed(edit.Name), trimmed(edit.Type), trimmed(edit.Note)
+	edit.Name, edit.Type = trimmed(edit.Name), trimmed(edit.Type)
+	edit.Model, edit.Note = trimmed(edit.Model), trimmed(edit.Note)
 	if !fitsIfSet(edit.Name, maxLabel, "") || !fitsIfSet(edit.Type, maxLabel, "") ||
-		!fitsIfSet(edit.Note, maxNote, noteControls) {
+		!fitsIfSet(edit.Model, maxLabel, "") || !fitsIfSet(edit.Note, maxNote, noteControls) {
 		return edit, model.ErrInvalid
 	}
 	if edit.Tags == nil {
@@ -56,7 +56,7 @@ func cleanTags(typed []string) ([]string, error) {
 			tags = append(tags, tag)
 		}
 	}
-	if len(tags) > maxTags {
+	if len(tags) > model.MaxTags {
 		return nil, model.ErrInvalid
 	}
 	return tags, nil

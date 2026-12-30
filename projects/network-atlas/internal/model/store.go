@@ -112,7 +112,8 @@ type EnrichmentStore interface {
 	// earlier suggestion for the same field. A new value gets a new fact ID.
 	AddSuggestions(ctx context.Context, deviceID string, facts []Fact) error
 	// ResolveSuggestion removes a suggestion. Accepting it first stores its
-	// value at LevelYours and records a ChangeEdited.
+	// value at LevelYours; suggested tags are added to the shown ones, up to
+	// MaxTags. A ChangeEdited is recorded only when the shown value changes.
 	ResolveSuggestion(ctx context.Context, deviceID, factID string, action SuggestionAction, at time.Time) (Device, error)
 	// ClearSuggestions removes every suggestion and returns how many.
 	ClearSuggestions(ctx context.Context) (int, error)

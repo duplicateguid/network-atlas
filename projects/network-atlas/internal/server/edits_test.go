@@ -110,6 +110,21 @@ func TestEditDeviceLeavesOutWhatIsNotSent(t *testing.T) {
 	}
 }
 
+func TestEditDeviceModel(t *testing.T) {
+	for name, test := range map[string]struct{ body, want string }{
+		"trimmed": {`{"model":"  NUC 13 Pro "}`, "NUC 13 Pro"},
+		"cleared": {`{"model":"   "}`, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEditing(t)
+			answer := sendFor[model.DeviceResponse](t, e, http.MethodPatch, editedPath, test.body)
+			if edit := e.store.edits[0]; edit.Model == nil || *edit.Model != test.want || answer.Device.Model != test.want {
+				t.Errorf("stored %+v, answered model %q", edit, answer.Device.Model)
+			}
+		})
+	}
+}
+
 func TestTagsThatCannotBeStored(t *testing.T) {
 	for _, tags := range []string{`["a,b"]`, `[","]`, `["ok",""]`, `[" "]`} {
 		e := newEditing(t)
@@ -302,13 +317,16 @@ func TestEditLimits(t *testing.T) {
 		status int
 	}{
 		{"longest", map[string]any{"name": long(maxLabel), "type": long(maxLabel), "note": long(maxNote), "tags": []string{long(maxLabel)}}, http.StatusOK},
-		{"most tags", map[string]any{"tags": tags(maxTags)}, http.StatusOK},
+		{"most tags", map[string]any{"tags": tags(model.MaxTags)}, http.StatusOK},
 		{"lines in a note", map[string]any{"note": "a\r\n\tb"}, http.StatusOK},
 		{"long name", map[string]any{"name": long(maxLabel + 1)}, http.StatusBadRequest},
 		{"long type", map[string]any{"type": long(maxLabel + 1)}, http.StatusBadRequest},
+		{"longest model", map[string]any{"model": long(maxLabel)}, http.StatusOK},
+		{"long model", map[string]any{"model": long(maxLabel + 1)}, http.StatusBadRequest},
+		{"tab in a model", map[string]any{"model": "a\tb"}, http.StatusBadRequest},
 		{"long tag", map[string]any{"tags": []string{long(maxLabel + 1)}}, http.StatusBadRequest},
 		{"long note", map[string]any{"note": long(maxNote + 1)}, http.StatusBadRequest},
-		{"too many tags", map[string]any{"tags": tags(maxTags + 1)}, http.StatusBadRequest},
+		{"too many tags", map[string]any{"tags": tags(model.MaxTags + 1)}, http.StatusBadRequest},
 		{"newline in a name", map[string]any{"name": "a\nb"}, http.StatusBadRequest},
 		{"tab in a tag", map[string]any{"tags": []string{"a\tb"}}, http.StatusBadRequest},
 		{"escape in a type", map[string]any{"type": "a\x1bb"}, http.StatusBadRequest},

@@ -119,6 +119,9 @@ type EnrichQueue interface {
 	// RunNow starts a request without waiting for it. It returns ErrDisabled,
 	// ErrBusy or ErrDailyLimit when it cannot.
 	RunNow(ctx context.Context) error
+	// RunDevice is RunNow for one device, waiting or not. A device that is not
+	// stored is ErrNotFound.
+	RunDevice(ctx context.Context, deviceID string) error
 	// Status returns everything in AIStatus but CLI, which is nil and which the
 	// server fills from AgentCLI.
 	Status(ctx context.Context) (AIStatus, error)

@@ -15,8 +15,6 @@ import (
 	"udit.ca/network-atlas/internal/model"
 )
 
-const firstMigration = "migrations/0001_initial.sql"
-
 func TestOpenCreatesPrivateFiles(t *testing.T) {
 	directory := filepath.Join(t.TempDir(), "new", "data")
 	path := filepath.Join(directory, FileName)
@@ -74,7 +72,7 @@ func TestConnectionSettings(t *testing.T) {
 	s := openTest(t)
 	for pragma, want := range map[string]string{
 		"journal_mode": walMode, "foreign_keys": "1", "secure_delete": "1", "busy_timeout": "10000",
-		"user_version": "1",
+		"user_version": "2",
 	} {
 		var got string
 		must(t, s.writer.QueryRowContext(t.Context(), "PRAGMA "+pragma).Scan(&got))
@@ -106,13 +104,26 @@ func TestOpenRefusesANewerSchema(t *testing.T) {
 	wantError(t, err, ErrNewerSchema)
 }
 
+// migrationsOf returns the released migrations with more added after them.
 func migrationsOf(t *testing.T, more map[string]string) fstest.MapFS {
 	t.Helper()
-	first, err := migrationFiles.ReadFile(firstMigration)
-	must(t, err)
-	files := fstest.MapFS{firstMigration: {Data: first}}
+	files := releasedMigrations(t, currentSchema)
 	for name, script := range more {
 		files["migrations/"+name] = &fstest.MapFile{Data: []byte(script)}
+	}
+	return files
+}
+
+// releasedMigrations returns the first count migrations of the program.
+func releasedMigrations(t *testing.T, count int) fstest.MapFS {
+	t.Helper()
+	names, err := migrationNames(migrationFiles)
+	must(t, err)
+	files := fstest.MapFS{}
+	for _, name := range names[:count] {
+		script, err := migrationFiles.ReadFile(name)
+		must(t, err)
+		files[name] = &fstest.MapFile{Data: script}
 	}
 	return files
 }
@@ -121,8 +132,8 @@ func TestMigrateUpgradesAnExistingDatabase(t *testing.T) {
 	s := openTest(t)
 	applyDevices(t, s, router())
 	files := migrationsOf(t, map[string]string{
-		"0002_colour.sql": "ALTER TABLE devices ADD COLUMN colour TEXT NOT NULL DEFAULT 'aqua';",
-		"0003_amber.sql":  "UPDATE devices SET colour = colour || ' amber';",
+		"0003_colour.sql": "ALTER TABLE devices ADD COLUMN colour TEXT NOT NULL DEFAULT 'aqua';",
+		"0004_amber.sql":  "UPDATE devices SET colour = colour || ' amber';",
 	})
 	for range 2 { // the second time there is nothing left to apply
 		must(t, migrate(t.Context(), s.writer, files))
@@ -136,7 +147,7 @@ func TestMigrateUpgradesAnExistingDatabase(t *testing.T) {
 
 func TestMigrateRollsBackAFailedMigration(t *testing.T) {
 	s := openTest(t)
-	files := migrationsOf(t, map[string]string{"0002_broken.sql": "CREATE TABLE half (id INTEGER); SELECT * FROM nowhere;"})
+	files := migrationsOf(t, map[string]string{"0003_broken.sql": "CREATE TABLE half (id INTEGER); SELECT * FROM nowhere;"})
 	if err := migrate(t.Context(), s.writer, files); err == nil {
 		t.Fatal("a broken migration was applied")
 	}
@@ -144,7 +155,7 @@ func TestMigrateRollsBackAFailedMigration(t *testing.T) {
 	must(t, err)
 	var tables int
 	must(t, s.reader.QueryRowContext(t.Context(), "SELECT count(*) FROM sqlite_master WHERE name = 'half'").Scan(&tables))
-	if version != 1 || tables != 0 {
+	if version != currentSchema || tables != 0 {
 		t.Errorf("version %d with %d tables of the failed migration", version, tables)
 	}
 }

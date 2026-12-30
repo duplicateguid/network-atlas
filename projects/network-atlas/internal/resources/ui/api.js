@@ -72,6 +72,6 @@ export const decideSuggestion = (id, factId, action) =>
 export const scanNow = (tier = 'sweep') => request('POST', '/scans', { tier });
 export const approveSubnet = (cidr) => request('POST', '/subnets', { cidr });
 export const saveSettings = (patch) => request('PATCH', settingsPath, patch);
-/** action is "run" or "test". */
-export const enrich = (action) => request('POST', '/enrich', { action });
+/** action is "run" or "test". deviceId has a run ask about that one device, also when it was answered before. */
+export const enrich = (action, deviceId) => request('POST', '/enrich', { action, deviceId });
 export const clearSuggestions = () => request('DELETE', '/suggestions');

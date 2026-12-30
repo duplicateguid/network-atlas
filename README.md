@@ -119,6 +119,7 @@ The repository contains one Go module, the application in `projects/network-atla
 ```bash
 task test     # gofmt, go vet, race tests, and 85% statement-coverage gate
 task build    # native CGO-disabled build into artifacts/
+task dev      # test, build, install to ~/bin and restart the service
 gol build projects # what CI runs: test, release build, smoke test
 task          # build, then test
 task snapshot # build and collect

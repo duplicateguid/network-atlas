@@ -152,7 +152,7 @@ func TestPreviewMatchesTheFixture(t *testing.T) {
 	for index := range h.store.devices {
 		device := &h.store.devices[index]
 		device.EvidenceHash = "now"
-		state := model.Enrichment{DeviceID: device.ID, EvidenceHash: "now", Status: device.Enrichment}
+		state := model.Enrichment{DeviceID: device.ID, EvidenceHash: "now", Status: device.Enrichment, ProposedNames: []string{"Earlier"}}
 		if device.Enrichment == model.EnrichmentQueued || device.Enrichment == model.EnrichmentFailed {
 			state.EvidenceHash = ""
 		}
@@ -161,6 +161,10 @@ func TestPreviewMatchesTheFixture(t *testing.T) {
 	got, want := h.status(t), fixture.Scans.AI
 	if got.Waiting != want.Waiting || got.Enriched != want.Enriched || got.SuggestionsWaiting != want.SuggestionsWaiting {
 		t.Errorf("status = %+v, want %+v", got, want)
+	}
+	// The fixture shows every field. A preview never carries the rejected names.
+	for index := range want.Preview.Devices {
+		want.Preview.Devices[index].RejectedNames = nil
 	}
 	if first, second := withoutKeys(got.Preview), withoutKeys(want.Preview); !reflect.DeepEqual(first, second) {
 		t.Errorf("preview =\n%+v, want\n%+v", first, second)

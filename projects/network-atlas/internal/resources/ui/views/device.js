@@ -4,10 +4,13 @@ import * as api from '../api.js';
 import { el, empty, failure, loading, panel, redraw } from '../components.js';
 import { addTags, renameDevice, saveEdit } from '../device-actions.js';
 import { displayName } from '../device-info.js';
+import { onEscape } from '../escape.js';
 import { CHANGE_RECORDED, DEVICE_CHANGED, DEVICE_REMOVED, RESYNC, SCAN_PROGRESS } from '../events.js';
+import { forgetDevice, showDevice } from '../place.js';
 import { singleFlight } from '../single-flight.js';
-import { decide, forget, removeTag, setType } from './device/edits.js';
-import { header, tiles } from './device/header.js';
+import { acceptAll, reviewItem } from '../suggestions.js';
+import { analyse, decide, forget, removeTag, setModel, setType, watchAnswer } from './device/edits.js';
+import { aiStrip, header, tiles, trail } from './device/header.js';
 import { createNote } from './device/note.js';
 import * as sections from './device/sections.js';
 
@@ -15,6 +18,8 @@ const second = 1000;
 const agesTick = 15 * second;
 const reloadDelay = second;
 const notFound = 404;
+const devicesHref = '#/devices';
+const nothingNew = 'Suggest again brought nothing new';
 const identityHeading = 'device-identity';
 const factAttribute = 'data-fact';
 const actionAttribute = 'data-action';
@@ -36,12 +41,15 @@ class DeviceView {
     this.deciding = false;
     this.removingTag = false;
     this.gone = false;
+    this.awaited = null; // watches the answer to "Suggest again"
     this.source = null; // of the evidence on screen
     this.allHistory = false;
     this.flight = singleFlight(() => this.fetchDetail(), reloadDelay);
     this.problem = el('div');
+    this.trail = el('nav', { class: 'row apart dim device-trail', 'aria-label': 'Breadcrumb' });
     // Takes the focus when a tag, and with it the focused button, goes.
     this.header = el('div', { class: 'stack tight', tabindex: '-1', role: 'group', 'aria-label': 'Device' });
+    this.strip = area();
     this.tiles = el('div', { class: 'tiles device-tiles' });
     this.identity = area();
     this.services = area();
@@ -54,13 +62,14 @@ class DeviceView {
   mount() {
     this.root.append(loading('Reading the stored device'));
     this.listen();
+    this.stopEscape = onEscape(() => { location.hash = devicesHref; });
     this.flight.request();
   }
 
   build() {
     this.identitySection = focusableSection(identityHeading, 'Identity, and where each fact comes from', this.identity);
-    this.root.replaceChildren(el('div', { class: 'stack device-view' },
-      this.problem, this.header, this.tiles,
+    this.root.replaceChildren(el('div', { class: 'stack centred device-view' },
+      this.trail, this.problem, this.header, this.strip, this.tiles,
       el('div', { class: 'columns' },
         el('div', { class: 'wide stack' },
           this.identitySection, section('Services', this.services), section('Raw evidence', this.evidence)),
@@ -90,7 +99,9 @@ class DeviceView {
     try {
       const detail = await api.device(this.id, this.context.signal);
       if (this.gone) return;
-      if (edits === this.edits) this.show(detail); // else an edit was answered meanwhile, with newer facts
+      if (edits !== this.edits) return; // an edit was answered meanwhile, with newer facts
+      this.show(detail);
+      if (this.awaited?.isAnsweredWithNothing(detail.device)) this.context.notify(nothingNew, 'violet');
     } catch (error) {
       if (this.gone || error.name === 'AbortError') return;
       if (error.status === notFound) this.showGone('Device not found');
@@ -102,6 +113,7 @@ class DeviceView {
     if (this.context.signal.aborted) return;
     if (!this.detail) this.build();
     this.detail = detail;
+    showDevice(this.id, displayName(detail.device));
     this.context.setNetwork(detail.network);
     this.context.setTitle(displayName(detail.device));
     this.problem.replaceChildren();
@@ -112,7 +124,7 @@ class DeviceView {
   showProblem(error) {
     const box = failure('Device unavailable', error, () => this.flight.request());
     if (this.detail) this.problem.replaceChildren(box);
-    else this.root.replaceChildren(el('div', { class: 'stack' }, el('h1', null, 'Device'), box));
+    else this.root.replaceChildren(el('div', { class: 'stack centred' }, el('h1', null, 'Device'), box));
   }
 
   showGone(title) {
@@ -120,11 +132,12 @@ class DeviceView {
     this.flight.stop();
     this.detail = null;
     this.gone = true;
+    forgetDevice(this.id);
     // A merge removes a device too, so what was typed is kept on screen.
-    this.root.replaceChildren(el('div', { class: 'stack' }, el('h1', null, 'Device'),
+    this.root.replaceChildren(el('div', { class: 'stack centred' }, el('h1', null, 'Device'),
       empty(title, 'It may have been forgotten, or merged into another device. If it is on the network, it is stored again when it is next seen.'),
       this.note.kept(),
-      el('div', null, el('a', { class: 'btn on', href: '#/devices' }, 'All devices'))));
+      el('div', null, el('a', { class: 'btn on', href: devicesHref }, 'All devices'))));
   }
 
   // --- Edits ---
@@ -161,11 +174,36 @@ class DeviceView {
     if (!decided) this.flight.request(); // it may have been replaced by another
   }
 
+  async acceptAll() {
+    if (this.deciding) return;
+    const item = reviewItem(this.detail.device);
+    if (!item) return;
+    this.deciding = true;
+    // The strip goes with the suggestions.
+    this.header.focus({ preventScroll: true });
+    const { missed, responses } = await acceptAll(this.context, [item]);
+    await this.apply(responses.at(-1));
+    this.deciding = false;
+    if (missed || !responses.length) this.flight.request();
+    if (responses.length) this.context.notify(`Accepted ${responses.length} of ${item.factIds.length} suggestions`, 'violet');
+  }
+
+  async suggestAgain() {
+    const awaited = watchAnswer(this.detail.device);
+    this.awaited = awaited;
+    if (!await analyse(this.context, this.id)) return;
+    awaited.sent();
+    // What was being fetched may be from before the request.
+    this.edits += 1;
+    this.flight.request();
+  }
+
   async forget() {
     const forgotten = await forget(this.context, this.detail.device);
     if (!forgotten) return;
     this.note.discard(); // only the user's own forget throws the note away
-    if (!this.context.signal.aborted) location.hash = '#/devices';
+    forgetDevice(this.id);
+    if (!this.context.signal.aborted) location.hash = devicesHref;
   }
 
   // One at a time: each sends the whole list, so two would undo each other.
@@ -185,14 +223,18 @@ class DeviceView {
   render() {
     if (!this.detail) return;
     const { device, evidence, history } = this.detail;
+    redraw(this.trail, trail(this.id));
     redraw(this.header, header(device, {
+      onSuggest: () => this.suggestAgain(),
       onRename: () => this.apply(renameDevice(this.context, this.detail.device)),
       onTag: () => this.addTag(),
       onRemoveTag: (tag) => this.removeTag(tag),
       onType: () => this.apply(setType(this.context, this.detail.device)),
+      onModel: () => this.apply(setModel(this.context, this.detail.device)),
       onKnown: () => this.apply(saveEdit(this.context, this.id, { known: true })),
       onForget: () => this.forget(),
     }));
+    redraw(this.strip, aiStrip(device, () => this.acceptAll()));
     redraw(this.tiles, tiles(device));
     this.renderIdentity(device);
     redraw(this.services, sections.services(device));
@@ -221,6 +263,7 @@ class DeviceView {
   }
 
   leave() {
+    this.stopEscape();
     this.flight.stop();
     this.note.leave();
   }

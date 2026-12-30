@@ -2,6 +2,7 @@ package enrich
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"udit.ca/network-atlas/internal/model"
@@ -13,9 +14,14 @@ const maxPromptBytes = 100 << 10
 
 const (
 	instruction = `You identify devices on a home network from what a scanner noticed about them.
-For each device, say what it most likely is, which product it may be and a short name its owner would recognise. Use only the evidence. Say unknown, or leave a text empty, when the evidence does not show it.
+For each device, say what it most likely is, which product it may be and a short name its owner would recognise. Use only the evidence and what is commonly known about it, such as that phones, tablets and laptops use private MAC addresses.
+When the evidence is thin, give the most likely type with low confidence and say in the rationale what it rests on. Say unknown only when no type is more likely than the others. Leave the model or the name empty when the evidence does not show it.
+Give at most 2 tags of at most 30 characters each, which say what the device is used for or where it belongs. A tag must not repeat the type, the vendor or the model. Leave the list empty when the evidence shows neither.
 
 Reply with one JSON object that follows the JSON Schema below. Write no other text and no code fence.
+`
+
+	againInstruction = `The owner asks again about a device and wants another name. Its rejectedNames were proposed before: propose a name that differs from all of them, or leave the name empty.
 `
 
 	retryInstruction = `An earlier answer to this question was not JSON that follows the schema. Check yours before you reply.
@@ -41,14 +47,17 @@ func encodeEvidence(value any) string {
 
 // buildPrompt puts the request below a fixed instruction and the schema of the
 // answer. It starts with a letter, so no CLI can take it for a flag.
-func buildPrompt(request model.EnrichRequest, again bool) (string, error) {
+func buildPrompt(request model.EnrichRequest, retry bool) (string, error) {
 	schema, err := AnswerSchema(request)
 	if err != nil {
 		return "", err
 	}
 	var prompt strings.Builder
 	prompt.WriteString(instruction)
-	if again {
+	if slices.ContainsFunc(request.Devices, func(device model.EnrichDevice) bool { return len(device.RejectedNames) > 0 }) {
+		prompt.WriteString(againInstruction)
+	}
+	if retry {
 		prompt.WriteString(retryInstruction)
 	}
 	prompt.Write(schema)

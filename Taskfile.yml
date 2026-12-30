@@ -21,6 +21,21 @@ tasks:
       - task: build
       - task: test
 
+  dev:
+    desc: Test, build, install to ~/bin and restart the service on the new program
+    cmds:
+      # The tests come first: when they fail, the service is left as it was.
+      - task: test
+      - task: build
+      - task: smoke
+      - task: install
+
+  install:
+    desc: Install the built program to ~/bin and restart the service on it
+    cmds:
+      - sh '{{.ROOT_DIR}}/scripts/install.sh' '{{.EXECUTABLE}}'
+    silent: true
+
   build:
     desc: Build the standalone Go executable
     deps: [clean]

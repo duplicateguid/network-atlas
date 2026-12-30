@@ -199,7 +199,7 @@ func (q *Queue) refresh(ctx context.Context) {
 // runSettled starts the request that follows a scan. When one is still out it
 // returns a channel that says when to try again.
 func (q *Queue) runSettled() <-chan time.Time {
-	err := q.start()
+	err := q.start("")
 	switch {
 	case errors.Is(err, model.ErrBusy):
 		return time.After(q.settle)
@@ -216,7 +216,19 @@ func (q *Queue) RunNow(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return q.start()
+	return q.start("")
+}
+
+// RunDevice implements model.EnrichQueue. The request outlives ctx and ends
+// with Run.
+func (q *Queue) RunDevice(ctx context.Context, deviceID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if deviceID == "" {
+		return model.ErrNotFound
+	}
+	return q.start(deviceID)
 }
 
 func (q *Queue) logf(format string, arguments ...any) {
