@@ -24,7 +24,7 @@ TLS defaults to enabled on native Linux and disabled on WSL. Set `tls.enabled` e
 A new installation probes nothing: no subnet is approved. Approve only networks you are authorized to probe.
 
 1. Open **Scans** and approve your private network.
-2. Choose **Run the inventory**, then **Run a sweep**.
+2. Choose **Run a sweep**, wait for it to finish, then choose **Run the inventory**.
 
 The first inventory runs as soon as the server starts, before you have approved anything, and counts as that day's. Without step 2, names and service banners wait until the next inventory at 06:00. The next scheduled sweep picks up the approval by itself.
 

@@ -31,7 +31,7 @@ task build
 artifacts/network-atlas serve
 ```
 
-Open <https://127.0.0.1:8000/>. Nothing is probed until you approve a network: open **Scans**, approve your network, then choose **Run the inventory** and **Run a sweep** (otherwise names and service banners wait until 06:00). Run `artifacts/network-atlas tls trust` to trust the local certificate authority; see [Getting started](docs/content/docs/getting-started.md).
+Open <https://127.0.0.1:8000/>. Nothing is probed until you approve a network: open **Scans**, approve your network, choose **Run a sweep**, wait for it to finish, then choose **Run the inventory** (otherwise names and service banners wait until 06:00). Run `artifacts/network-atlas tls trust` to trust the local certificate authority; see [Getting started](docs/content/docs/getting-started.md).
 
 ### Background service
 
@@ -83,7 +83,7 @@ network-atlas update
 | Sweep | every 15 minutes | Host discovery and UPnP on approved networks. |
 | Inventory | daily at 06:00 | Names, mDNS services, service banners, and this machine's hardware and sockets. |
 
-Probes go only to private, directly connected IPv4 subnets that you approved. Banners are read from ports 22, 80, 443, 8080 and 8443, one connection per port, once a day, without verifying certificates. There are no logins, vulnerability checks or Internet scans. mDNS queries are the exception to approval: avahi sends them on every interface it uses. See [Discovery and probes](docs/content/docs/reference/collection.md). Run discovery only on networks you are authorized to probe.
+Probes go only to private, directly connected IPv4 subnets that you approved. Every sweep (every 15 minutes by default) makes TCP connection attempts to ports 80 and 443 of every address in an approved subnet. Banners are read from ports 22, 80, 443, 8080 and 8443 of online hosts, one connection per port, once a day by default (an inventory can also be run on request), without verifying certificates. There are no logins, vulnerability checks or Internet scans. Two things are not limited to approved subnets: avahi sends mDNS queries on every interface it uses, and each sweep asks this machine's DNS servers, wherever they are, for the names of the hosts found. See [Discovery and probes](docs/content/docs/reference/collection.md). Run discovery only on networks you are authorized to probe.
 
 ## Configuration
 

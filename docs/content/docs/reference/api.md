@@ -44,7 +44,9 @@ curl --cacert ~/.config/network-atlas/tls/ca.pem \
   -d '{"tier":"inventory"}' https://127.0.0.1:8000/api/scans
 ```
 
-There is no sign-in: anyone who can reach the server can read. A refresh of the model list also needs the header `X-Network-Atlas: 1`. Testing the CLI and refreshing models answer `409` while AI is off.
+There is no sign-in: anyone who can reach the server can read. A refresh of the model list also needs the header `X-Network-Atlas: 1`. `{"action": "run"}`, testing the CLI and refreshing models answer `409` while AI is off.
+
+With AI on, a plain `GET /api/ai/models?cli=copilot` starts `copilot` when its list is over an hour old. This includes a request from a LAN client if the server is bound to a LAN address.
 
 ## Events
 

@@ -18,18 +18,25 @@ network-data/
 
 ## Database
 
-`atlas.db` is the source of truth: devices, addresses, facts, services, sightings, changes, scan runs, collector states and the state of AI enrichment. Only its owner can read it.
+`atlas.db` is the source of truth: devices, addresses, facts, services, sightings, changes, scan runs, collector states and the state of AI enrichment. The database files are readable by their owner only.
 
 | Kept | For |
 | --- | --- |
 | Sightings | 90 days |
 | Raw evidence shown on a device page | 7 days |
-| Changes | for good |
+| Changes, including the history of a forgotten device | for good |
+| Scan runs and AI call records | for good |
 | Devices and your edits | until you forget the device |
 
 ## Raw captures
 
 Each sweep and each inventory gets a new directory. Command captures include the command, start and finish times, output, and exit status where available. The captures of a run that Network Atlas made and marked are deleted after 7 days; what was read from them stays in the database. Unmarked directories, such as runs of an earlier release, are never deleted.
+
+Raw captures are written with mode `0644` in directories with mode `0755`, subject to your umask. They are private only if `network-data/` itself has mode `0700`. Network Atlas gives it that mode when it creates it with the database, but an existing directory keeps its mode, so an upgraded installation may have `0755`. To close it to other users:
+
+```bash
+chmod 700 network-data
+```
 
 | Raw file | Tier | Source or purpose |
 | --- | --- | --- |

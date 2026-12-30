@@ -55,6 +55,6 @@ ai:
     services: true   # services and probe results
 ```
 
-There is no key to set. See [AI enrichment](ai-enrichment.md) for what is sent. A full MAC address, raw captures and usernames are never sent, and no setting changes that.
+There is no key to set. See [AI enrichment](ai-enrichment.md) for what is sent. A full MAC address, raw captures and your username on this machine are never sent, and no setting changes that.
 
 Saving settings in the dashboard rewrites the file, without its comments.

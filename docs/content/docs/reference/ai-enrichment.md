@@ -28,12 +28,13 @@ A request sends data about your network to the provider of the CLI you chose.
 | Service names, model, UPnP type and service banners | `ai.send.services` |
 | Whether the device uses a private MAC address | always |
 
-Never sent: full MAC addresses, MAC vendor prefixes, IP addresses as fields, raw captures, your username on this machine, your notes, your tags and anything else you typed. MAC addresses and your username are removed from every string.
+Never sent: full MAC addresses, the vendor prefixes of recorded devices, IP addresses as fields, raw captures, your username on this machine, your notes, your tags and anything else you typed. MAC addresses, the vendor prefixes of recorded devices and your username are removed from every string.
 
 The limits of that:
 
 - Names and banners are text that devices choose. They can contain people's names, such as a phone named after its owner, or an IP address.
+- Turning off `ai.send.names` does not remove names that are inside page titles, certificate subjects or model text. Those are sent under `ai.send.services`.
 - Only the username of the account that runs Network Atlas is redacted.
-- The vendor name is sent, and the last half of the address of an interface that the atlas has no record of could be in a name. See [the decision on what is sent](../adrs/014-ai-payload.md).
+- The last half of the address of an interface that the atlas has no record of could be in a name, and so could a cut address of an unrecorded device, which cannot be recognised. The vendor name, when sent, narrows the possible prefixes and gives the prefix away for a vendor that has only one. See [the decision on what is sent](../adrs/014-ai-payload.md).
 
 The Scans view previews the next request before you turn enrichment on. The CLI gets the keys, tokens and proxies in the environment of Network Atlas, but not the known variables that point it at another endpoint or make it record or export what it is given. Other ways to do so remain, such as settings that an administrator manages. While a call runs, the prompt is visible to other users of this machine in the process list.
