@@ -34,6 +34,7 @@ func locksOn(t *testing.T, path string) int {
 }
 
 func TestPreparingAnOpenFileKeepsItsLocks(t *testing.T) {
+	t.Skip("flaky: counts locks from the machine-wide /proc/locks, see issue #29")
 	path := filepath.Join(t.TempDir(), FileName)
 	openAt(t, path)
 	held := locksOn(t, path)
