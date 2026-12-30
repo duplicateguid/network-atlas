@@ -8,6 +8,7 @@ import { createModels } from './models.js';
 import { cliIds, cliLabel, lastCheckText, modelsText, moment, previewText } from './text.js';
 
 const wholeNumber = /^\d{1,9}$/;
+const staleText = 'Shown with the saved settings. Save to update it.';
 
 export const readAI = ({ enabled, cli, model, dailyLimit, send }) => ({
   enabled, cli, model, limit: String(dailyLimit), names: send.names, services: send.services,
@@ -97,7 +98,8 @@ export function createAI(signal, actions) {
       el('div', { class: 'label' }, 'What is sent'),
       checkbox('Vendor, hostnames and advertised names', inputs.names),
       checkbox('Services and probe results', inputs.services),
-      el('div', { class: 'dim' }, 'Never sent: full MAC addresses, raw captures, usernames, your notes and tags.'),
+      el('div', { class: 'dim' }, 'Never sent: full MAC addresses, raw captures, your username on this machine, your notes and tags.'),
+      el('div', { class: 'dim' }, 'Only that username is redacted, so device names may contain people’s names. Whether a device uses a private MAC address is sent whatever is ticked.'),
     ],
   });
 
@@ -112,7 +114,8 @@ export function createAI(signal, actions) {
   const state = el('span');
   const previewTitle = el('div', { class: 'label' });
   const preview = el('pre', { class: 'raw preview', tabindex: '0', 'aria-label': 'The next request' });
-  const previewPlace = el('div', { class: 'stack tight' }, previewTitle, preview);
+  const previewStale = el('div', { class: 'dim small', role: 'status' });
+  const previewPlace = el('div', { class: 'stack tight' }, previewTitle, previewStale, preview);
   const standing = el('div', { class: 'stack tight', tabindex: '-1' });
 
   function showModels() {
@@ -145,6 +148,8 @@ export function createAI(signal, actions) {
     progress.hidden = !testing;
     const text = testHint(stored, values);
     if (hint.textContent !== text) hint.textContent = text;
+    const stale = stored.names !== values.names || stored.services !== values.services ? staleText : '';
+    if (previewStale.textContent !== stale) previewStale.textContent = stale;
     const place = whereFound(status?.cli, values.cli);
     if (found.textContent !== place) found.textContent = place;
   }
@@ -190,7 +195,7 @@ export function createAI(signal, actions) {
           el('dl', { class: 'facts' }, el('dt', null, 'Last test'), checked))),
       el('div', { class: 'stack' }, previewPlace, standing)),
     el('p', { class: 'dim flush' },
-      'Network Atlas keeps no key: the CLI uses its own sign-in. Waiting devices go in one request after a scan, and a device is sent again only when what is known about it changes. Answers are suggestions for you to accept or dismiss.'));
+      'Network Atlas keeps no key: the CLI uses its own sign-in. Waiting devices go in one request after a scan. A request holds at most 20 devices and the rest wait. An answered device is sent again only when what is known about it changes; one without a usable answer is tried again. Answers are suggestions for you to accept or dismiss.'));
 
   return { node, updateSettings, updateStatus };
 }

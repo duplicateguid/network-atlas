@@ -4,7 +4,7 @@ import { chip, el, panel, redraw } from '../../components.js';
 import { redrawKeyed } from '../changes/focus.js';
 import { action } from './form.js';
 import { progressBar, progressWords } from './runs.js';
-import { isRunning, tierText } from './text.js';
+import { isRunning, reachText, tierText } from './text.js';
 
 const tiers = [
   {
@@ -18,6 +18,7 @@ const tiers = [
   {
     id: 'inventory', title: 'Inventory', action: 'Run the inventory',
     text: 'The slow, rarely changing parts: services, names, and the hardware and listening sockets of this machine.',
+    note: reachText,
   },
 ];
 
@@ -26,6 +27,7 @@ function tierPanel(tier, status, schedule, onRun) {
   return [
     el('div', { class: 'tier-head' }, el('h2', null, tier.title), chip(mark.text, mark.tone)),
     el('div', { class: 'dim' }, tier.text),
+    tier.note && el('div', { class: 'dim small' }, tier.note),
     el('div', { class: 'mono' }, figures),
     tier.action && el('div', { class: 'tier-action' },
       action(tier.action, () => onRun(tier.id), { 'data-key': tier.id, 'aria-disabled': String(status.running) })),

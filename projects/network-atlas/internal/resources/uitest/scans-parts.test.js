@@ -177,6 +177,19 @@ test('what is typed on during a save is not taken for a change elsewhere', () =>
   assert.deepEqual([draft.patch(), draft.outdated()], [{ a: 3 }, false]);
 });
 
+test('a change back during a save is kept until the answer', () => {
+  const draft = simple();
+  draft.set('a', 2);
+  draft.hold(true);
+  draft.set('a', 1);
+  draft.update({ a: 1, b: 1 }); // read before the save
+  draft.update({ a: 2, b: 1 }, true);
+  draft.hold(false);
+  assert.deepEqual([draft.values().a, draft.patch(), draft.outdated()], [1, { a: 1 }, false]);
+  draft.set('a', 2);
+  assert.equal(draft.dirty(), false);
+});
+
 test('live updates are merged', () => {
   const { scans } = fixture();
   const [run] = scans.runs;

@@ -1,6 +1,7 @@
 // The networks this machine is on, and which of them may be probed.
 
 import { button, chip, el, panel } from '../../components.js';
+import { reachText } from './text.js';
 
 function subnetRow({ cidr, interface: device, gateway, approved }, onApprove) {
   const details = [device, gateway && `gateway ${gateway}`].filter(Boolean).join(' · ');
@@ -19,7 +20,7 @@ export function ranges(subnets, approved = [], onApprove) {
   const waiting = subnets.some((subnet) => !subnet.approved);
   return panel({ tone: waiting ? 'amber' : undefined, class: 'stack tight' },
     el('h2', null, 'Approved ranges'),
-    el('span', { class: 'dim' }, 'Probes go only to private networks this machine is on and that you approved here.'),
+    el('span', { class: 'dim' }, reachText),
     subnets.length + absent.length
       ? el('ul', { class: 'ranges' }, subnets.map((subnet) => subnetRow(subnet, onApprove)), absent.map(absentRow))
       : el('span', null, 'This machine is on no private network.'));

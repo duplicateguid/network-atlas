@@ -84,8 +84,11 @@ export function createForm({ section, label, read, compose, controls, check, bod
     event.preventDefault();
     if (isBusy(save) || sending) return;
     sending = true;
+    const patch = draft.patch();
+    draft.hold(true);
     show();
-    const done = await onSave({ [section]: draft.patch() });
+    const done = await onSave({ [section]: patch });
+    draft.hold(false);
     sending = false;
     saved = done;
     show();
