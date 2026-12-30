@@ -48,6 +48,9 @@ const (
 // EnrichCommand is the body of POST /api/enrich.
 type EnrichCommand struct {
 	Action EnrichAction `json:"action"`
+	// DeviceID has EnrichRun ask about that device alone, also when it was
+	// answered before. Empty means the devices that are waiting.
+	DeviceID string `json:"deviceId,omitempty"`
 }
 
 // ClearedSuggestions answers DELETE /api/suggestions.

@@ -2,7 +2,7 @@
 // they show changed, so that focus and animations survive live updates.
 
 import { chip, chipLink, el, presenceBar, running, table } from '../../components.js';
-import { describe, displayName, primaryAddress, serviceSummary, stateOf } from '../../device-info.js';
+import { describe, displayName, isUnanswered, primaryAddress, serviceSummary, stateOf } from '../../device-info.js';
 import { deviceHref } from '../../routes.js';
 
 const columns = [
@@ -22,7 +22,8 @@ export function enrichmentMark(device) {
     case 'analysing': return el('div', { class: 'enrichment' }, chip('Analysing', violet), running('Analysing', violet));
     case 'suggested': return el('div', { class: 'enrichment' }, chipLink('Suggestion ready', violet, deviceHref(device.id)));
     case 'failed': return el('div', { class: 'enrichment' }, chip('Analysis failed', 'red'), el('span', { class: 'dim small' }, 'tried again next run'));
-    default: return null;
+    default: return isUnanswered(device)
+      ? el('div', { class: 'enrichment' }, chip('Analysed', violet), el('span', { class: 'dim small' }, 'still unidentified')) : null;
   }
 }
 

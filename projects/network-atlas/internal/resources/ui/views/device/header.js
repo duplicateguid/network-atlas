@@ -1,14 +1,20 @@
 // The top of the device view: what it is, what can be done, and the key figures.
 
 import { button, chip, el, panel } from '../../components.js';
-import { displayName, primaryAddress, sourceLabel, stateOf, typeLabel } from '../../device-info.js';
+import { displayName, evidenceText, isUnanswered, primaryAddress, sourceLabel, stateOf, typeLabel } from '../../device-info.js';
 import { ago, date } from '../../format.js';
 import { enrichmentMark } from '../devices/table.js';
 
 const tagChip = (tag, onRemove) => el('span', { class: 'chip plain' }, tag,
   el('button', { type: 'button', class: 'textlink tag-remove', 'aria-label': `Remove tag ${tag}`, title: 'Remove tag', onclick: () => onRemove(tag) }, '×'));
 
-/** actions: { onRename, onTag, onRemoveTag(tag), onType, onKnown, onForget }. */
+/** Why there is no suggestion, and a way to ask again. */
+const unanswered = (device, onAnalyse) => el('div', { class: 'row' },
+  chip('Analysed', 'violet'),
+  el('span', { class: 'dim wrap' }, `Still unidentified. Only this is known to go on: ${evidenceText(device)}.`),
+  button('Analyse again', onAnalyse));
+
+/** actions: { onRename, onTag, onRemoveTag(tag), onType, onKnown, onForget, onAnalyse }. */
 export function header(device, actions) {
   const state = stateOf(device);
   return [
@@ -27,7 +33,7 @@ export function header(device, actions) {
         button('Set type', actions.onType),
         button('Forget', actions.onForget, { kind: 'danger' }))),
     // A suggestion that is ready is in the identity table below.
-    device.enrichment !== 'suggested' && enrichmentMark(device),
+    isUnanswered(device) ? unanswered(device, actions.onAnalyse) : device.enrichment !== 'suggested' && enrichmentMark(device),
   ];
 }
 

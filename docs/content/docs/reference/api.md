@@ -25,7 +25,7 @@ The server answers JSON under `/api/`. An error is usually `{"error": "..."}` wi
 | `POST /api/subnets` | `{"cidr": "..."}` approves a connected private subnet. |
 | `GET`, `PATCH /api/settings` | Read or change the schedule and AI settings. |
 | `GET /api/ai/models?cli=claude` | Models of a CLI; `refresh=true` reads them again. |
-| `POST /api/enrich` | `{"action": "run"}` or `"test"`. |
+| `POST /api/enrich` | `{"action": "run"}` or `"test"`. With `"deviceId"`, a run asks about that one device, also when it was answered before. |
 | `GET /api/events` | Server-sent events. |
 
 `/network-data/latest.json` is the [snapshot](data-layout.md#snapshot-schema). Every `GET` route also answers `HEAD`.

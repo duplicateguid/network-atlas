@@ -104,9 +104,23 @@ func (q *Queue) recover(ctx context.Context) error {
 	return nil
 }
 
-// start sends a request with the waiting devices, if there are any, and returns
-// without waiting for the answer.
-func (q *Queue) start() error {
+// chooseDevices returns the devices of a request: those waiting, or the one with
+// the ID if that is not empty.
+func chooseDevices(devices []model.Device, known states, only string) ([]model.Device, error) {
+	if only == "" {
+		return nextDevices(devices, known, nil), nil
+	}
+	for _, device := range devices {
+		if device.ID == only {
+			return []model.Device{device}, nil
+		}
+	}
+	return nil, model.ErrNotFound
+}
+
+// start sends a request with the waiting devices, if there are any, or with the
+// one device named by only. It returns without waiting for the answer.
+func (q *Queue) start(only string) error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if q.stopped {
@@ -134,9 +148,9 @@ func (q *Queue) start() error {
 	if callsSince(today, startOfDay(now)) >= settings.AI.DailyLimit {
 		return model.ErrDailyLimit
 	}
-	next := nextDevices(devices, known, nil)
-	if len(next) == 0 {
-		return nil
+	next, err := chooseDevices(devices, known, only)
+	if err != nil || len(next) == 0 {
+		return err
 	}
 	next, request, err := fitRequest(next, devices, settings.AI.Send, q.redact)
 	if err != nil {

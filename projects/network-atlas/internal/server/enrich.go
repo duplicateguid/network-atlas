@@ -91,7 +91,7 @@ func (h *handler) enrich(r *http.Request) (any, error) {
 	}
 	switch command.Action {
 	case model.EnrichRun:
-		return h.enrichNow(r.Context())
+		return h.enrichNow(r.Context(), command.DeviceID)
 	case model.EnrichTest:
 		return h.testCLI(r.Context())
 	default:
@@ -120,8 +120,13 @@ func cliError(err error) error {
 	return err
 }
 
-func (h *handler) enrichNow(ctx context.Context) (model.AIStatus, error) {
-	if err := h.backend.Queue.RunNow(ctx); err != nil {
+// enrichNow asks about one device, or about those waiting when deviceID is empty.
+func (h *handler) enrichNow(ctx context.Context, deviceID string) (model.AIStatus, error) {
+	run := h.backend.Queue.RunNow
+	if deviceID != "" {
+		run = func(ctx context.Context) error { return h.backend.Queue.RunDevice(ctx, deviceID) }
+	}
+	if err := run(ctx); err != nil {
 		return model.AIStatus{}, err
 	}
 	status, err := h.aiStatus(ctx)

@@ -14,9 +14,12 @@ Turn it on in the **Scans** view or with [`ai.enabled`](configuration.md#ai-enri
 - A request starts shortly after a sweep or inventory, or when you choose to enrich now.
 - A device waits when its evidence changed since it was last answered, unless both its type and its name are already stated by the device or set by you.
 - One request holds at most 20 devices; the rest wait for the next. Only one is out at a time.
+- **Analyse again** on the page of a device that is still unidentified asks about that device alone, without waiting for its evidence to change.
 - `daily_limit` (default 5) caps the calls in a calendar day. A retry after an unusable answer counts, so the limit can be passed by one. A test of the CLI does not count.
 
 Answers are stored as suggestions with the model and confidence. A suggestion never overrides anything: you accept or dismiss it on the device page.
+
+When the evidence is thin, the model is asked for the most likely type with low confidence. A device that answers nothing and has a private MAC address may be suggested as a phone for that reason alone, so read the rationale before accepting. A device that was asked about and got no type shows **Analysed, still unidentified**, and its page says what there was to go on.
 
 ## Privacy
 

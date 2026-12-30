@@ -6,7 +6,7 @@ import { addTags, renameDevice, saveEdit } from '../device-actions.js';
 import { displayName } from '../device-info.js';
 import { CHANGE_RECORDED, DEVICE_CHANGED, DEVICE_REMOVED, RESYNC, SCAN_PROGRESS } from '../events.js';
 import { singleFlight } from '../single-flight.js';
-import { decide, forget, removeTag, setType } from './device/edits.js';
+import { analyse, decide, forget, removeTag, setType } from './device/edits.js';
 import { header, tiles } from './device/header.js';
 import { createNote } from './device/note.js';
 import * as sections from './device/sections.js';
@@ -192,6 +192,7 @@ class DeviceView {
       onType: () => this.apply(setType(this.context, this.detail.device)),
       onKnown: () => this.apply(saveEdit(this.context, this.id, { known: true })),
       onForget: () => this.forget(),
+      onAnalyse: () => analyse(this.context, this.id), // the events show how it goes
     }));
     redraw(this.tiles, tiles(device));
     this.renderIdentity(device);

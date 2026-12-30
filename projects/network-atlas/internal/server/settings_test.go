@@ -239,6 +239,7 @@ func TestRefusalsOfTheBackend(t *testing.T) {
 		{http.MethodPost, enrichRoute, `{"action":"run"}`, model.ErrDisabled, failRunNow, http.StatusConflict},
 		{http.MethodPost, enrichRoute, `{"action":"run"}`, model.ErrBusy, failRunNow, http.StatusConflict},
 		{http.MethodPost, enrichRoute, `{"action":"run"}`, model.ErrDailyLimit, failRunNow, http.StatusTooManyRequests},
+		{http.MethodPost, enrichRoute, `{"action":"run","deviceId":"gone"}`, model.ErrNotFound, failRunNow, http.StatusNotFound},
 		{http.MethodPost, enrichRoute, testBody, broken, failCLI, http.StatusInternalServerError},
 		{http.MethodGet, modelsRoute + "?cli=other", "", model.ErrInvalid, failCLI, http.StatusBadRequest},
 		{http.MethodGet, settingsRoute, "", broken, failSettings, http.StatusInternalServerError},

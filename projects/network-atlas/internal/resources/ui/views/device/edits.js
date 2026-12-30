@@ -37,6 +37,9 @@ export async function decide(context, id, factId, action) {
   return response;
 }
 
+/** Asks the model about one device, whether or not it was answered before. */
+export const analyse = (context, id) => context.attempt(() => api.enrich('run', id));
+
 /** Resolves with whether the device was forgotten. */
 export async function forget(context, device, ask = confirm) {
   const sure = await ask({

@@ -180,7 +180,8 @@ func (s *fakeScheduler) Reload(ctx context.Context) error {
 type fakeQueue struct {
 	model.EnrichQueue
 	runs    int
-	refusal error // of RunNow
+	asked   []string // the devices of RunDevice
+	refusal error    // of RunNow and RunDevice
 	status  model.AIStatus
 	failure error
 }
@@ -189,6 +190,11 @@ func (q *fakeQueue) Status(context.Context) (model.AIStatus, error) { return q.s
 
 func (q *fakeQueue) RunNow(context.Context) error {
 	q.runs++
+	return q.refusal
+}
+
+func (q *fakeQueue) RunDevice(_ context.Context, id string) error {
+	q.asked = append(q.asked, id)
 	return q.refusal
 }
 

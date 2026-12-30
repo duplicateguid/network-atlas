@@ -29,6 +29,25 @@ export function typeLabel(type) {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
+const probeFields = ['model', 'upnp-type', 'ssh-banner', 'http-title', 'http-server', 'tls-subject'];
+
+/** Whether a model was asked what the device is, and that is still open. */
+export const isUnanswered = (device) => device.enrichment === 'done' && isUnidentified(device);
+
+/** What discovery found that could tell a model what the device is, in words. */
+export function evidenceText(device) {
+  const facts = (device.facts ?? []).filter(({ level, value }) => value && (level === 'stated' || level === 'derived'));
+  const has = (...fields) => facts.some(({ field }) => fields.includes(field));
+  const found = [
+    has('name', 'hostname') && 'a name',
+    has('vendor') && 'the vendor',
+    (device.services ?? []).some(({ source }) => source !== 'ss') && 'its services',
+    has(...probeFields) && 'its answers to probes',
+  ].filter(Boolean);
+  if (found.length) return found.join(', ');
+  return device.privateMac ? 'a private MAC address' : 'its MAC address';
+}
+
 /** The address to show: a current one, IPv4 before IPv6. */
 export function primaryAddress(device) {
   const addresses = device.addresses ?? [];

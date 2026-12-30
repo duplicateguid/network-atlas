@@ -28,6 +28,7 @@ test('requests go to the documented routes', async () => {
     [() => api.scanNow(), 'POST', '/api/scans', { tier: 'sweep' }],
     [() => api.approveSubnet('10.0.0.0/24'), 'POST', '/api/subnets', { cidr: '10.0.0.0/24' }],
     [() => api.enrich('test'), 'POST', '/api/enrich', { action: 'test' }],
+    [() => api.enrich('run', 'd1'), 'POST', '/api/enrich', { action: 'run', deviceId: 'd1' }],
     [() => api.clearSuggestions(), 'DELETE', '/api/suggestions'],
   ];
   for (const [call, method, url, body] of cases) {

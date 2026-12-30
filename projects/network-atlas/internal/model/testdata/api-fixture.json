@@ -2234,7 +2234,8 @@
       "cidr": "192.168.60.0/24"
     },
     "enrich": {
-      "action": "test"
+      "action": "run",
+      "deviceId": "d8"
     },
     "patchSettings": {
       "schedule": {
