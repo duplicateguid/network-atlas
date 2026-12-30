@@ -100,7 +100,7 @@ func TestCleanTakesOutEverySpelling(t *testing.T) {
 
 // Two interfaces of one box share the vendor part, and both may advertise the
 // name made from the address of one of them.
-func TestRequestDoesNotCompleteAnotherMACPrefix(t *testing.T) {
+func TestRequestHoldsNoTailOfAnotherKnownMAC(t *testing.T) {
 	for _, name := range []string{
 		"printer-005301 printer-005302", "printer-0-53-1 printer-0-53-2", "lamp-00-53-01/00_53_02",
 		"LAMP 0 : 53 : 1 and 0x00 0x53 0x02", "n005301x005302",
@@ -199,7 +199,7 @@ func TestCleanTakesOutCutAddresses(t *testing.T) {
 		{"cam 00:00:5e:00:53 hall", "cam * hall"},
 		{"cam 0-0-5e-0-53 hall", "cam * hall"},
 		{"cam 00005E0054 hall", "cam * hall"},
-		{"cam 00005E0 hall", "cam 00005E0 hall"},
+		{"cam 00005E0 hall", "cam * hall"},
 	} {
 		if got := redact.clean(testCase.text); got != testCase.want {
 			t.Errorf("clean(%q) = %q, want %q", testCase.text, got, testCase.want)
