@@ -32,4 +32,15 @@ The changes view lists what happened on the network over the last 24 hours, 7 da
 
 Your own edits are not in this list; they are in the history of each device. A long list is shown 50 changes at a time.
 
+The scans view shows how Network Atlas looks for devices, and holds its settings:
+
+- the scan that is running, with its progress, and buttons to run a sweep or the inventory now;
+- each collector with its last run, how long it took and what it found, and the most recent runs;
+- the schedule of the sweep and the inventory;
+- the private networks this machine is on. A network is probed only after you approve it. An approval is for the address range, so it also holds on another network that uses the same range, and it can only be taken back in the configuration file;
+- AI enrichment: whether it is on, which agent CLI and model it uses, the daily call limit and what is sent, with a preview of the next request. Full MAC addresses, raw captures and usernames are never sent. The CLI can be tested, and its models refreshed, only while AI is on;
+- how much is stored, and a button to export the snapshot, which holds the full MAC and IP addresses of your devices.
+
+Settings change when you choose Save, and only from the machine that Network Atlas runs on. What you have not saved stays as you typed it when the page updates, but is lost when you leave the view.
+
 `/network-map.html`, the address of the earlier page, shows the dashboard too. The snapshot stays available at `/network-data/latest.json`.

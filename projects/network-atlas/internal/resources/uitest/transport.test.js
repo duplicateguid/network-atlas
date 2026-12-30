@@ -40,6 +40,15 @@ test('requests go to the documented routes', async () => {
   }
 });
 
+test('only a refresh of the models names the client', async () => {
+  for (const [refresh, want] of [[true, '1'], [false, undefined]]) {
+    const calls = answer('{}');
+    await api.models({ cli: 'copilot', refresh });
+    assert.equal(calls[0].headers['X-Network-Atlas'], want);
+    assert.equal(calls[0].headers.Accept, 'application/json');
+  }
+});
+
 test('failures carry a message and a status', async () => {
   answer('{"error":"device not found"}', 404);
   await assert.rejects(api.device('x'), { name: 'ApiError', status: 404, message: 'device not found' });
