@@ -1,0 +1,156 @@
+package model
+
+import "time"
+
+// EnrichmentStatus is where a device stands with AI enrichment. Empty means
+// nothing is waiting or happening.
+type EnrichmentStatus string
+
+// The enrichment statuses of a device.
+const (
+	EnrichmentQueued    EnrichmentStatus = "queued"
+	EnrichmentAnalysing EnrichmentStatus = "analysing"
+	EnrichmentSuggested EnrichmentStatus = "suggested" // suggestions wait for the user
+	EnrichmentDone      EnrichmentStatus = "done"      // answered, nothing waiting
+	EnrichmentFailed    EnrichmentStatus = "failed"
+)
+
+// Enrichment is the stored enrichment state of one device. The Store fills
+// Device.Enrichment from Status, but reports EnrichmentDone for a device marked
+// EnrichmentSuggested that has no suggestion left.
+type Enrichment struct {
+	DeviceID string
+	// EvidenceHash is the hash the device had when it was last answered, so it
+	// is sent again only when that changes.
+	EvidenceHash string
+	Status       EnrichmentStatus
+	UpdatedAt    time.Time
+	Error        string
+}
+
+// AIRun is one call to the agent CLI. The daily limit counts them.
+type AIRun struct {
+	ID         string
+	SentAt     time.Time
+	FinishedAt time.Time // zero while running
+	CLI        string
+	Model      string
+	DeviceIDs  []string
+	Error      string
+}
+
+// NamedValue is a value with the source it came from, as sent to a model.
+type NamedValue struct {
+	Value  string `json:"value"`
+	Source string `json:"source"`
+}
+
+// EnrichDevice is everything about one device that may leave the machine.
+type EnrichDevice struct {
+	// Key is opaque and only matches the answer to the device.
+	Key        string `json:"key"`
+	Vendor     string `json:"vendor,omitempty"`
+	PrivateMAC bool   `json:"privateMac"`
+	MACPrefix  string `json:"macPrefix,omitempty"`
+	// MAC is filled only when the user allows the full address to be sent.
+	MAC      string       `json:"mac,omitempty"`
+	Names    []NamedValue `json:"names"`
+	Services []string     `json:"services"`
+	Probes   []NamedValue `json:"probes"`
+}
+
+// EnrichRequest is one prompt's worth of devices.
+type EnrichRequest struct {
+	Devices []EnrichDevice `json:"devices"`
+}
+
+// Confidence is how sure a model says it is.
+type Confidence string
+
+// The confidence values of an answer.
+const (
+	ConfidenceLow    Confidence = "low"
+	ConfidenceMedium Confidence = "medium"
+	ConfidenceHigh   Confidence = "high"
+)
+
+// EnrichAnswer is a model's answer about one device. It is untrusted input.
+type EnrichAnswer struct {
+	Type       DeviceType `json:"type,omitempty"`
+	Model      string     `json:"model,omitempty"`
+	Name       string     `json:"name,omitempty"`
+	Confidence Confidence `json:"confidence"`
+	Rationale  string     `json:"rationale"`
+}
+
+// EnrichResult is the answer to an EnrichRequest, keyed by EnrichDevice.Key.
+// A key that is absent stays queued.
+type EnrichResult struct {
+	CLI     string                  `json:"cli"`
+	Model   string                  `json:"model"`
+	Answers map[string]EnrichAnswer `json:"answers"`
+}
+
+// CLICheck is the outcome of testing the agent CLI.
+type CLICheck struct {
+	At         time.Time `json:"at"`
+	OK         bool      `json:"ok"`
+	DurationMS int64     `json:"durationMs"`
+	Error      string    `json:"error,omitempty"`
+}
+
+// CLIInfo is what is known about the configured agent CLI.
+type CLIInfo struct {
+	CLI       string    `json:"cli"` // "claude" or "copilot"
+	Path      string    `json:"path,omitempty"`
+	Found     bool      `json:"found"`
+	LastCheck *CLICheck `json:"lastCheck,omitempty"` // passed or failed
+	// LastSuccessAt is the last time a check or a request worked.
+	LastSuccessAt time.Time `json:"lastSuccessAt,omitzero"`
+}
+
+// ModelSource says where a model list came from.
+type ModelSource string
+
+// The sources of a model list.
+const (
+	ModelsFromCLI      ModelSource = "cli"
+	ModelsFromStale    ModelSource = "stale"    // a refresh failed
+	ModelsFromFallback ModelSource = "fallback" // nothing was ever read
+)
+
+// AIModel is one model the agent CLI offers.
+type AIModel struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// ModelList answers GET /api/ai/models.
+type ModelList struct {
+	CLI    string      `json:"cli"`
+	Source ModelSource `json:"source"`
+	Models []AIModel   `json:"models"`
+}
+
+// AIBatch is a request that is out with the agent CLI.
+type AIBatch struct {
+	SentAt    time.Time `json:"sentAt"`
+	DeviceIDs []string  `json:"deviceIds"`
+}
+
+// AIStatus is the standing of enrichment for the devices and scans views.
+type AIStatus struct {
+	Enabled            bool      `json:"enabled"`
+	CLI                CLIInfo   `json:"cli"`
+	Analysing          *AIBatch  `json:"analysing,omitempty"`
+	Waiting            int       `json:"waiting"` // devices queued
+	Enriched           int       `json:"enriched"`
+	SuggestionsWaiting int       `json:"suggestionsWaiting"`
+	CallsToday         int       `json:"callsToday"`
+	DailyLimit         int       `json:"dailyLimit"`
+	LastRunAt          time.Time `json:"lastRunAt,omitzero"`
+	LastRunDevices     int       `json:"lastRunDevices"`
+	LastError          string    `json:"lastError,omitempty"`
+	// Preview is the next request, sent with the scans view only.
+	Preview *EnrichRequest `json:"preview,omitempty"`
+}
