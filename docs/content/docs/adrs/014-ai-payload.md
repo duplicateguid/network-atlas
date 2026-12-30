@@ -14,7 +14,7 @@ Enrichment sends data about the local network to a model outside the machine. A 
 
 ## Decision
 
-A request holds only the vendor, names, services and probe results of each device. It holds no full MAC address, no username and no raw captures.
+A request holds only the vendor, names, services and probe results of each device, and whether its MAC address is private. It holds no full MAC address, no username and no raw captures. No vendor prefix is sent as a field, and the prefixes of recorded devices are stripped from every string.
 
 ## Rejected alternatives
 
@@ -23,5 +23,9 @@ A request holds only the vendor, names, services and probe results of each devic
 ## Consequences
 
 - Any further field has to be a deliberate addition to this decision, not a side effect of a larger device record.
-- The model sees the vendor but not the full MAC address.
+- The model sees the vendor name but is not given the vendor prefix. A device may advertise the last half of a MAC address that the atlas has no record of, and the prefix would complete it.
+- These limits are accepted:
+  - A cut address whose prefix matches no recorded device cannot be recognised.
+  - The last half of the address of an unrecorded interface is still sent.
+  - The vendor name is still sent. It narrows the possible prefixes, and gives the prefix away for a vendor that has only one.
 - Names and service names are sent, and they can themselves be personal, such as a phone named after its owner.

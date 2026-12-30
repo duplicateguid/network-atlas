@@ -60,9 +60,6 @@ func describe(key string, device model.Device, send model.AISend, redact redacto
 		Services:   []string{},
 		Probes:     []model.NamedValue{},
 	}
-	if mac != nil && !result.PrivateMAC {
-		result.MACPrefix = mac[:vendorOctets].String()
-	}
 	facts := discoveredFacts(device.Facts)
 	if send.Names {
 		result.Vendor = redact.clean(strongest(facts, model.FieldVendor))

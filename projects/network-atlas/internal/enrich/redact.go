@@ -43,9 +43,9 @@ var errNoUsername = errors.New("enrich: the local username is needed to remove i
 // request.
 type redactor struct {
 	username *regexp.Regexp
-	// parts find the device parts of the known MAC addresses, any of which
-	// together with an EnrichDevice.MACPrefix may give a full address, and the
-	// starts of those addresses that a cut name may hold.
+	// parts find the device parts of the known MAC addresses, which a vendor
+	// name could help to complete, and the starts of those addresses that a cut
+	// name may hold.
 	parts []macPart
 }
 

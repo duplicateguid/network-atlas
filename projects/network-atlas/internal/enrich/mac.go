@@ -12,11 +12,6 @@ const (
 	macOctets    = 6
 	vendorOctets = 3
 
-	// headOctets is how much of the start of a known address is taken out. A
-	// name that was cut to fit, as NetBIOS does at 15 characters, may hold all
-	// but the end of one.
-	headOctets = 4
-
 	// hexDigit is one digit of an address.
 	hexDigit = `[0-9a-f]`
 	// gapSign is one thing that may stand between two digits of an address: a
@@ -54,10 +49,11 @@ func newMACTail(mac []byte) macPart {
 	return newMACPart(mac[vendorOctets:], macOctets-vendorOctets, "")
 }
 
-// newMACHead finds an address that was cut off after headOctets or more, with
-// all the hex digits that directly follow it.
+// newMACHead finds the vendor prefix of an address, alone or with more of the
+// address, as a name that was cut to fit holds it (NetBIOS cuts at 15
+// characters), and all the hex digits that directly follow.
 func newMACHead(mac []byte) macPart {
-	return newMACPart(mac, headOctets, hexDigit+`*`)
+	return newMACPart(mac, vendorOctets, hexDigit+`*`)
 }
 
 // newMACPart finds the first least octets, and as many of the further ones as

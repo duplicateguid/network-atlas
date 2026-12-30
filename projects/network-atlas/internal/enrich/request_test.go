@@ -107,15 +107,64 @@ func TestRequestHoldsNoFullMAC(t *testing.T) {
 	}
 }
 
-func TestRequestDoesNotCompleteTheMACPrefix(t *testing.T) {
+func TestRequestHoldsNoTailOfAKnownMAC(t *testing.T) {
 	for _, name := range []string{"lamp-005301", "lamp-00-53-01", "LAMP_5E005301", "lamp-0-53-1", "lamp 0 53 01"} {
 		payload := marshalled(t, testRedactor(t, testUser), deviceSaying(name))
-		if !strings.Contains(payload, `"macPrefix":"00:00:5e"`) {
-			t.Fatalf("no prefix in %s", payload)
-		}
 		if digits := readDigits(payload); strings.Contains(digits, "005301") || strings.Contains(digits, "5301") {
 			t.Errorf("%s: the request holds the rest of the address: %s", name, payload)
 		}
+	}
+}
+
+// The tail of an interface that is not recorded cannot be recognised, so nothing
+// in the request may give the vendor prefix that completes it.
+func TestRequestDoesNotCompleteTheTailOfAnUnrecordedMAC(t *testing.T) {
+	const vendorPrefix, tail = "00005e", "005399" // of 00:00:5e:00:53:99
+	const privatePrefix = "02005e"
+	device := newDevice("d1")
+	device.Facts = append(device.Facts, fact(model.FieldHostname, "printer-"+tail, model.SourceMDNS, model.LevelStated))
+	private := device
+	private.MAC, private.PrivateMAC = "02:00:5e:00:53:02", true
+	payload := marshalled(t, testRedactor(t, testUser), device, private)
+	digits := readDigits(payload)
+	if !strings.Contains(digits, tail) {
+		t.Fatalf("the tail is not in the request, so this checks nothing: %s", payload)
+	}
+	for _, prefix := range []string{vendorPrefix, privatePrefix} {
+		if strings.Contains(digits, prefix) {
+			t.Errorf("the request holds the vendor prefix %s: %s", prefix, payload)
+		}
+	}
+}
+
+// An advertised name may hold the prefix of a recorded device without the rest
+// of its address, or with the rest of another one.
+func TestRequestHoldsNoVendorPrefixOfAKnownMAC(t *testing.T) {
+	const vendorPrefix = "00005e"
+	for name, testCase := range map[string]struct {
+		field       model.Field
+		value, kept string
+	}{
+		"cut by NetBIOS":        {model.FieldHostname, "AXIS-00005E77334", "AXIS-"},
+		"with part of the tail": {model.FieldHostname, "AXIS-00005E7733", "AXIS-"},
+		"separated":             {model.FieldHostname, "cam 00:00:5e:77:33", "cam "},
+		"alone in a hostname":   {model.FieldHostname, "AXIS-00005E", "AXIS-"},
+		"in the vendor":         {model.FieldVendor, "Vendor 00:00:5E", "Vendor "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			device := newDevice("d1")
+			device.Facts = []model.Fact{
+				fact(testCase.field, testCase.value, model.SourceMDNS, model.LevelStated),
+				fact(model.FieldModel, "axis-773344", model.SourceMDNS, model.LevelStated),
+			}
+			payload := marshalled(t, testRedactor(t, testUser), device)
+			if !strings.Contains(payload, testCase.kept) {
+				t.Fatalf("the value is not in the request, so this checks nothing: %s", payload)
+			}
+			if strings.Contains(readDigits(payload), vendorPrefix) {
+				t.Errorf("the request holds the vendor prefix: %s", payload)
+			}
+		})
 	}
 }
 
@@ -203,7 +252,7 @@ func TestDescribeSendsOnlyDiscoveredFacts(t *testing.T) {
 		},
 	}
 	want := model.EnrichDevice{
-		Key: "a1", Vendor: "New", MACPrefix: "00:00:5e",
+		Key: "a1", Vendor: "New",
 		Names: []model.NamedValue{
 			{Value: "TV", Source: model.SourceMDNS},
 			{Value: "Rule name", Source: model.SourceRules},
@@ -221,7 +270,7 @@ func TestDescribeSendsOnlyDiscoveredFacts(t *testing.T) {
 		t.Errorf("describe =\n%+v, want\n%+v", got, want)
 	}
 
-	empty := model.EnrichDevice{Key: "a1", MACPrefix: "00:00:5e", Names: []model.NamedValue{}, Services: []string{}, Probes: []model.NamedValue{}}
+	empty := model.EnrichDevice{Key: "a1", Names: []model.NamedValue{}, Services: []string{}, Probes: []model.NamedValue{}}
 	names, services := want, want
 	names.Services, names.Probes = empty.Services, empty.Probes
 	services.Vendor, services.Names = "", empty.Names
@@ -239,23 +288,23 @@ func TestDescribeSendsOnlyDiscoveredFacts(t *testing.T) {
 	}
 }
 
-func TestDescribeMACPrefix(t *testing.T) {
+func TestDescribePrivateMAC(t *testing.T) {
 	for _, testCase := range []struct {
-		name, mac, prefix string
-		flag, private     bool
+		name, mac     string
+		flag, private bool
 	}{
-		{"public", "00:00:5e:00:53:01", "00:00:5e", false, false},
-		{"marked private", "00:00:5e:00:53:01", "", true, true},
-		{"private by its bit", "02:00:5e:00:53:01", "", false, true},
-		{"none", "", "", false, false},
-		{"not an address", "lamp", "", false, false},
-		{"EUI-64", "00:00:5e:ff:fe:00:53:01", "", false, false},
+		{"public", "00:00:5e:00:53:01", false, false},
+		{"marked private", "00:00:5e:00:53:01", true, true},
+		{"private by its bit", "02:00:5e:00:53:01", false, true},
+		{"none", "", false, false},
+		{"not an address", "lamp", false, false},
+		{"EUI-64", "00:00:5e:ff:fe:00:53:01", false, false},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			device := model.Device{MAC: testCase.mac, PrivateMAC: testCase.flag}
 			got := describe("a1", device, model.AISend{}, testRedactor(t, testUser))
-			if got.MACPrefix != testCase.prefix || got.PrivateMAC != testCase.private {
-				t.Errorf("got prefix %q, private %v", got.MACPrefix, got.PrivateMAC)
+			if got.PrivateMAC != testCase.private {
+				t.Errorf("private = %v, want %v", got.PrivateMAC, testCase.private)
 			}
 		})
 	}
