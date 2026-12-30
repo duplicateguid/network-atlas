@@ -199,7 +199,8 @@ type Device struct {
 
 	// MissedSweeps and EvidenceHash are stored and not sent to clients.
 	MissedSweeps int `json:"-"`
-	// EvidenceHash is a hash over the distinct Service.Name values and the
+	// EvidenceHash is a hash over the distinct Service.Name values, without
+	// those from SourceSockets (they are not sent), and the
 	// field, port and value of the stated and derived facts for FieldName,
 	// FieldHostname, FieldVendor, FieldModel, FieldPrivateMAC, FieldUPnPType,
 	// FieldSSHBanner, FieldHTTPTitle, FieldHTTPServer and FieldTLSSubject,
