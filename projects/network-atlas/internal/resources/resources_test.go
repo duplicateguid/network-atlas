@@ -135,7 +135,7 @@ func TestDashboardModules(t *testing.T) {
 		t.Fatalf("no tests found: %v", err)
 	}
 	// Reading them here makes go test run again when only they change.
-	for _, name := range append([]string{"uitest/helpers.js", "../model/testdata/api-fixture.json"}, tests...) {
+	for _, name := range append([]string{"uitest/helpers.js", "uitest/dom.js", "../model/testdata/api-fixture.json"}, tests...) {
 		if _, err := os.ReadFile(name); err != nil {
 			t.Fatal(err)
 		}

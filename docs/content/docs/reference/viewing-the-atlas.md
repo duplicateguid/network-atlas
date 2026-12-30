@@ -18,6 +18,8 @@ Opening a device shows everything known about it:
 - its services, the raw evidence behind them, presence over 30 days and its history, including your own edits;
 - buttons to rename, tag, set the type of or forget the device, and a note.
 
+Forgetting a device removes its facts, tags, note and presence, but its past changes stay in Changes. If a device is removed or merged into another while you are writing its note, the unsaved text stays on screen to copy.
+
 What you set yourself wins over anything discovered. Clearing a name or type shows the discovered one again. An accepted suggestion for the model stays: there is no edit that changes or removes it.
 
 `/network-map.html`, the address of the earlier page, shows the dashboard too. The snapshot stays available at `/network-data/latest.json`.

@@ -15,8 +15,14 @@ const second = 1000;
 const agesTick = 15 * second;
 const reloadDelay = second;
 const notFound = 404;
+const identityHeading = 'device-identity';
+const factAttribute = 'data-fact';
+const actionAttribute = 'data-action';
 
-const section = (title, content, attributes) => el('section', { class: 'stack tight', ...attributes }, el('h2', null, title), content);
+const section = (title, content) => el('section', { class: 'stack tight' }, el('h2', null, title), content);
+/** A section that can be given the focus, and is then named by its heading. */
+const focusableSection = (id, title, content) =>
+  el('section', { class: 'stack tight', tabindex: '-1', 'aria-labelledby': id }, el('h2', { id }, title), content);
 const sidePanel = (title, content) => panel({ tag: 'section', class: 'stack tight' }, el('h2', null, title), content);
 const area = () => el('div', { class: 'stack tight' });
 
@@ -28,11 +34,14 @@ class DeviceView {
     this.detail = null; // the last model.DeviceResponse
     this.edits = 0; // counts the answers to edits
     this.deciding = false;
+    this.removingTag = false;
+    this.gone = false;
     this.source = null; // of the evidence on screen
     this.allHistory = false;
     this.flight = singleFlight(() => this.fetchDetail(), reloadDelay);
     this.problem = el('div');
-    this.header = area();
+    // Takes the focus when a tag, and with it the focused button, goes.
+    this.header = el('div', { class: 'stack tight', tabindex: '-1', role: 'group', 'aria-label': 'Device' });
     this.tiles = el('div', { class: 'tiles device-tiles' });
     this.identity = area();
     this.services = area();
@@ -49,7 +58,7 @@ class DeviceView {
   }
 
   build() {
-    this.identitySection = section('Identity, and where each fact comes from', this.identity, { tabindex: '-1' });
+    this.identitySection = focusableSection(identityHeading, 'Identity, and where each fact comes from', this.identity);
     this.root.replaceChildren(el('div', { class: 'stack device-view' },
       this.problem, this.header, this.tiles,
       el('div', { class: 'columns' },
@@ -70,7 +79,7 @@ class DeviceView {
     // The events have neither presence, evidence nor history, so fetch those too.
     on(DEVICE_CHANGED, ifMine(reload));
     on(CHANGE_RECORDED, ifMine(reload));
-    on(DEVICE_REMOVED, ifMine(() => this.showGone('This device was forgotten')));
+    on(DEVICE_REMOVED, ifMine(() => this.showGone('This device was removed or merged')));
     on(SCAN_PROGRESS, ({ scan }) => scan.status !== 'running' && reload());
     on(RESYNC, reload);
     every(agesTick, () => this.render());
@@ -80,9 +89,10 @@ class DeviceView {
     const { edits } = this;
     try {
       const detail = await api.device(this.id, this.context.signal);
+      if (this.gone) return;
       if (edits === this.edits) this.show(detail); // else an edit was answered meanwhile, with newer facts
     } catch (error) {
-      if (error.name === 'AbortError') return;
+      if (this.gone || error.name === 'AbortError') return;
       if (error.status === notFound) this.showGone('Device not found');
       else this.showProblem(error);
     }
@@ -106,12 +116,14 @@ class DeviceView {
   }
 
   showGone(title) {
+    if (this.gone) return;
     this.flight.stop();
-    this.note.discard();
     this.detail = null;
     this.gone = true;
+    // A merge removes a device too, so what was typed is kept on screen.
     this.root.replaceChildren(el('div', { class: 'stack' }, el('h1', null, 'Device'),
-      empty(title, 'If it is on the network, it is stored again when it is next seen.'),
+      empty(title, 'It may have been forgotten, or merged into another device. If it is on the network, it is stored again when it is next seen.'),
+      this.note.kept(),
       el('div', null, el('a', { class: 'btn on', href: '#/devices' }, 'All devices'))));
   }
 
@@ -151,9 +163,21 @@ class DeviceView {
 
   async forget() {
     const forgotten = await forget(this.context, this.detail.device);
-    if (!forgotten || this.context.signal.aborted) return;
-    this.note.discard();
-    location.hash = '#/devices';
+    if (!forgotten) return;
+    this.note.discard(); // only the user's own forget throws the note away
+    if (!this.context.signal.aborted) location.hash = '#/devices';
+  }
+
+  // One at a time: each sends the whole list, so two would undo each other.
+  async removeTag(tag) {
+    if (this.removingTag) return;
+    this.removingTag = true;
+    // Otherwise the focus would land on the button that removes the next tag.
+    this.header.focus({ preventScroll: true });
+    await this.apply(removeTag(this.context, this.detail.device, tag));
+    this.removingTag = false;
+    // A click that was ignored focused a button, and the redraw moved that on.
+    if (this.header.contains(document.activeElement)) this.header.focus({ preventScroll: true });
   }
 
   // --- Drawing ---
@@ -164,13 +188,13 @@ class DeviceView {
     redraw(this.header, header(device, {
       onRename: () => this.apply(renameDevice(this.context, this.detail.device)),
       onTag: () => this.addTag(),
-      onRemoveTag: (tag) => this.apply(removeTag(this.context, this.detail.device, tag)),
+      onRemoveTag: (tag) => this.removeTag(tag),
       onType: () => this.apply(setType(this.context, this.detail.device)),
       onKnown: () => this.apply(saveEdit(this.context, this.id, { known: true })),
       onForget: () => this.forget(),
     }));
     redraw(this.tiles, tiles(device));
-    redraw(this.identity, sections.identity(device, (factId, action) => this.decide(factId, action)));
+    this.renderIdentity(device);
     redraw(this.services, sections.services(device));
     redraw(this.evidence, sections.evidence(evidence, this.source, (source) => {
       this.source = source;
@@ -181,6 +205,19 @@ class DeviceView {
       this.allHistory = true;
       this.render();
     }));
+  }
+
+  // redraw restores the focus by position, which here could be the button of
+  // another suggestion. Put it back on the same one, or else on the section.
+  renderIdentity(device) {
+    const active = document.activeElement;
+    const action = this.identity.contains(active) && active.getAttribute(actionAttribute);
+    const factId = action && active.closest(`[${factAttribute}]`).getAttribute(factAttribute);
+    redraw(this.identity, sections.identity(device, (id, choice) => this.decide(id, choice)));
+    if (!action) return;
+    const row = [...this.identity.querySelectorAll(`[${factAttribute}]`)].find((node) => node.getAttribute(factAttribute) === factId);
+    const same = row && [...row.querySelectorAll('button')].find((node) => node.getAttribute(actionAttribute) === action);
+    (same ?? this.identitySection).focus({ preventScroll: true });
   }
 
   leave() {

@@ -6,7 +6,7 @@
 .tag-remove{margin-left:6px;padding:2px 4px;letter-spacing:0;color:var(--dim)}
 .tone-yours{color:#c9d8ff}
 .flush{margin:0}
-section:focus{outline:0}
+.device-view [tabindex="-1"]:focus{outline:0}
 
 .device-facts,.device-services{min-width:620px;table-layout:fixed}
 .device-facts th:nth-child(1){width:16%}
