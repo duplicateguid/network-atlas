@@ -3,10 +3,10 @@
 import { button, el, panel } from './components.js';
 
 /** Shows a dialog and resolves with the value given to close, or null when dismissed. */
-function ask(title, build) {
+function ask(title, build, describedBy) {
   return new Promise((resolve) => {
     let answer = null;
-    const dialog = el('dialog', { class: 'dialog', 'aria-label': title });
+    const dialog = el('dialog', { class: 'dialog', 'aria-label': title, 'aria-describedby': describedBy });
     const close = (value) => {
       answer = value;
       dialog.close();
@@ -21,8 +21,10 @@ function ask(title, build) {
   });
 }
 
-const actions = (close, submit) =>
-  el('div', { class: 'row' }, submit, button('Cancel', () => close(null)));
+const actions = (close, submit, cancel) =>
+  el('div', { class: 'row' }, submit, button('Cancel', () => close(null), cancel));
+
+const messageId = 'dialog-message';
 
 /**
  * Asks for a line of text. Resolves with the trimmed text, which may be empty,
@@ -44,9 +46,12 @@ export function askText({ title, label, value = '', placeholder, hint, submit = 
   });
 }
 
-/** Asks before something that cannot be undone. Resolves with true or false. */
+/**
+ * Asks before something that cannot be undone. Resolves with true or false.
+ * Cancel has the focus, so that a held Enter does not agree.
+ */
 export const confirm = async ({ title, text, submit, kind = 'danger' }) =>
   Boolean(await ask(title, (close) => [
-    el('p', { class: 'dim' }, text),
-    actions(close, button(submit, () => close(true), { kind })),
-  ]));
+    el('p', { id: messageId, class: 'dim' }, text),
+    actions(close, button(submit, () => close(true), { kind }), { autofocus: true }),
+  ], messageId));
