@@ -146,7 +146,7 @@ func TestFixtureFactsFollowFirstSeen(t *testing.T) {
 
 func TestFixtureEnrichmentAgrees(t *testing.T) {
 	fixture := decodeFixture(t)
-	queued, enriched := 0, 0
+	queued, enriched, failed := 0, 0, 0
 	var analysing []string
 	for _, device := range fixture.Devices.Devices {
 		switch device.Enrichment {
@@ -157,10 +157,11 @@ func TestFixtureEnrichmentAgrees(t *testing.T) {
 		case EnrichmentSuggested, EnrichmentDone:
 			enriched++
 		case EnrichmentFailed:
+			failed++
 		}
 	}
 	status := fixture.Devices.AI
-	if queued != status.Waiting || enriched != status.Enriched || len(fixture.Scans.AI.Preview.Devices) != queued {
+	if queued != status.Waiting || enriched != status.Enriched || len(fixture.Scans.AI.Preview.Devices) != queued+failed {
 		t.Errorf("%d queued and %d enriched do not match the AI status", queued, enriched)
 	}
 	if status.Analysing == nil || !slices.Equal(status.Analysing.DeviceIDs, analysing) {
@@ -170,5 +171,31 @@ func TestFixtureEnrichmentAgrees(t *testing.T) {
 	scans.Preview = nil
 	if !reflect.DeepEqual(status, scans) {
 		t.Errorf("the devices and scans views disagree:\n%+v\n%+v", status, scans)
+	}
+}
+
+func TestFixtureSendsNoProcessNamesOrOtherFacts(t *testing.T) {
+	fixture := decodeFixture(t)
+	var processes []string
+	for _, device := range fixture.Devices.Devices {
+		for _, service := range device.Services {
+			if service.Source == SourceSockets {
+				processes = append(processes, service.Name)
+			}
+		}
+	}
+	sent := []Field{FieldModel, FieldUPnPType, FieldSSHBanner, FieldHTTPTitle, FieldHTTPServer, FieldTLSSubject}
+	for _, device := range fixture.Scans.AI.Preview.Devices {
+		for _, name := range device.Services {
+			if slices.Contains(processes, name) {
+				t.Errorf("%s: %s is a process name", device.Key, name)
+			}
+		}
+		for _, probe := range device.Probes {
+			field, _, _ := strings.Cut(probe.Value, ":")
+			if !slices.Contains(sent, Field(field)) {
+				t.Errorf("%s: probe %q is not a field that may be sent", device.Key, probe.Value)
+			}
+		}
 	}
 }

@@ -14,13 +14,14 @@ const (
 )
 
 // LevelPrecedence lists the levels, strongest first. Between two facts for one
-// field the stronger level wins, within a level the later ObservedAt, at equal
-// times the source earlier in SourcePrecedence, and for one source the lower
-// port. Suggested facts never fill a resolved field of Device; they are only offered.
+// field the stronger level wins, within a level the source earlier in
+// SourcePrecedence, for one source the later ObservedAt, and at equal times the
+// lower port. Suggested facts never fill a resolved field of Device; they are
+// only offered.
 var LevelPrecedence = []Level{LevelYours, LevelStated, LevelDerived, LevelSuggested}
 
-// SourcePrecedence lists the sources, strongest first, to break a tie between
-// facts of one level observed at the same time. A source not listed ranks last.
+// SourcePrecedence lists the sources, strongest first, to choose between facts
+// of one level. A source not listed ranks last.
 var SourcePrecedence = []string{
 	SourceUser,
 	SourceMDNS, SourceUPnP, SourceNetBIOS, SourceLLMNR, SourceDNS, SourceBanner,

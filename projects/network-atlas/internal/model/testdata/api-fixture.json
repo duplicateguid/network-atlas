@@ -32,7 +32,7 @@
           "ok": true,
           "durationMs": 2100
         },
-        "lastSuccessAt": "2026-12-29T13:19:00Z"
+        "lastSuccessAt": "2026-12-29T13:02:00Z"
       },
       "analysing": {
         "sentAt": "2026-12-29T13:31:46Z",
@@ -43,11 +43,11 @@
       "waiting": 2,
       "enriched": 6,
       "suggestionsWaiting": 1,
-      "callsToday": 2,
+      "callsToday": 3,
       "dailyLimit": 5,
       "lastRunAt": "2026-12-29T13:19:00Z",
-      "lastRunDevices": 3,
-      "lastError": "claude: no usable answer for one device"
+      "lastRunDevices": 1,
+      "lastError": "claude: exit status 1"
     },
     "devices": [
       {
@@ -679,7 +679,7 @@
             "value": "Intel NUC",
             "source": "ai",
             "level": "suggested",
-            "observedAt": "2026-12-29T13:19:00Z",
+            "observedAt": "2026-12-29T12:50:00Z",
             "suggestion": {
               "cli": "claude",
               "model": "haiku",
@@ -1802,7 +1802,7 @@
           "ok": true,
           "durationMs": 2100
         },
-        "lastSuccessAt": "2026-12-29T13:19:00Z"
+        "lastSuccessAt": "2026-12-29T13:02:00Z"
       },
       "analysing": {
         "sentAt": "2026-12-29T13:31:46Z",
@@ -1813,11 +1813,11 @@
       "waiting": 2,
       "enriched": 6,
       "suggestionsWaiting": 1,
-      "callsToday": 2,
+      "callsToday": 3,
       "dailyLimit": 5,
       "lastRunAt": "2026-12-29T13:19:00Z",
-      "lastRunDevices": 3,
-      "lastError": "claude: no usable answer for one device",
+      "lastRunDevices": 1,
+      "lastError": "claude: exit status 1",
       "preview": {
         "devices": [
           {
@@ -1855,6 +1855,31 @@
             "probes": [
               {
                 "value": "model: LG webOS TV",
+                "source": "mdns"
+              }
+            ]
+          },
+          {
+            "key": "c3",
+            "vendor": "Google",
+            "privateMac": false,
+            "macPrefix": "00:00:5e",
+            "names": [
+              {
+                "value": "Kitchen Speaker",
+                "source": "mdns"
+              },
+              {
+                "value": "nest-mini-22.local",
+                "source": "mdns"
+              }
+            ],
+            "services": [
+              "_googlecast._tcp"
+            ],
+            "probes": [
+              {
+                "value": "model: Google Nest Mini",
                 "source": "mdns"
               }
             ]
@@ -2184,11 +2209,11 @@
         "waiting": 2,
         "enriched": 6,
         "suggestionsWaiting": 1,
-        "callsToday": 2,
+        "callsToday": 3,
         "dailyLimit": 5,
         "lastRunAt": "2026-12-29T13:19:00Z",
-        "lastRunDevices": 3,
-        "lastError": "claude: no usable answer for one device"
+        "lastRunDevices": 1,
+        "lastError": "claude: exit status 1"
       }
     }
   ],

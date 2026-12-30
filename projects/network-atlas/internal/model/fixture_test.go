@@ -266,11 +266,14 @@ func TestFixtureCountsMatchDevices(t *testing.T) {
 
 // beats reports whether a fact is preferred to another of the same level.
 func beats(fact, other Fact) bool {
-	if other.Value == "" || !fact.ObservedAt.Equal(other.ObservedAt) {
-		return other.Value == "" || fact.ObservedAt.After(other.ObservedAt)
+	if other.Value == "" {
+		return true
 	}
 	if rank, otherRank := sourceRank(fact.Source), sourceRank(other.Source); rank != otherRank {
 		return rank < otherRank
+	}
+	if !fact.ObservedAt.Equal(other.ObservedAt) {
+		return fact.ObservedAt.After(other.ObservedAt)
 	}
 	return fact.Port < other.Port
 }
