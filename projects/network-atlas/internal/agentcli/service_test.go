@@ -282,3 +282,33 @@ func TestSanitizeModel(t *testing.T) {
 		}
 	}
 }
+
+func TestCloseStopsRunningCLIsAndStartsNoMore(t *testing.T) {
+	m := newMachine(t)
+	m.install(Claude, hang)
+	service := New(using(Claude, ""))
+	asked := make(chan error, 1)
+	go func() {
+		_, err := service.Ask(context.Background(), question)
+		asked <- err
+	}()
+	for deadline := time.After(time.Minute); m.starts(Claude) == 0; {
+		select {
+		case <-deadline:
+			t.Fatal("the CLI did not start")
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+	service.Close()
+	// Close returns only once the run is over, so its directory is gone too.
+	m.expectCleanTemp()
+	if err := <-asked; !errors.Is(err, context.Canceled) {
+		t.Errorf("Ask() = %v", err)
+	}
+	if _, err := service.Ask(context.Background(), question); !errors.Is(err, errClosed) {
+		t.Errorf("Ask() after Close = %v", err)
+	}
+	if _, err := service.listWithin(context.Background(), time.Second); !errors.Is(err, errClosed) {
+		t.Errorf("listing after Close = %v", err)
+	}
+}

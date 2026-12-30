@@ -9,7 +9,8 @@
 // out for a while, longer each time that it still times out, and one that does
 // not apply to this machine is not run at all.
 //
-// Nothing here deletes old run directories.
+// Every run directory is marked as the collector's own, and Prune deletes the
+// marked ones once they are old. It never deletes any other.
 package collector
 
 import (
@@ -25,8 +26,7 @@ import (
 )
 
 const (
-	noApprovedSubnets  = "No approved subnets to probe."
-	noConnectedSubnets = "No directly connected IPv4 subnets found."
+	noApprovedSubnets = "No approved subnets to probe."
 )
 
 // Options are the parts of a Runner. Only Root is needed.
@@ -95,27 +95,7 @@ func (r *Runner) Run(ctx context.Context, request model.ScanRequest, progress fu
 	default:
 		return Result{}, fmt.Errorf("%w: unknown tier %q", model.ErrInvalid, request.Tier)
 	}
-	return r.collect(ctx, plan{
-		tiers: []model.Tier{request.Tier}, subnets: request.Subnets, noSubnets: noApprovedSubnets,
-	}, progress)
-}
-
-// Collect runs the collectors of both tiers into one new run directory below
-// outputRoot and returns its path. It probes every private, directly connected
-// IPv4 subnet.
-func Collect(ctx context.Context, outputRoot string, out io.Writer) (string, error) {
-	return New(Options{Root: outputRoot, Log: out}).collectAll(ctx)
-}
-
-func (r *Runner) collectAll(ctx context.Context) (string, error) {
-	r.logf("Only private, directly connected IPv4 subnets receive host-discovery probes.")
-	result, err := r.collect(ctx, plan{
-		tiers: []model.Tier{model.TierSweep, model.TierInventory}, connected: true, noSubnets: noConnectedSubnets,
-	}, nil)
-	if err != nil {
-		return "", err
-	}
-	return result.Directory, nil
+	return r.collect(ctx, plan{tiers: []model.Tier{request.Tier}, subnets: request.Subnets}, progress)
 }
 
 func (r *Runner) collect(ctx context.Context, work plan, progress func(model.ScanProgress)) (Result, error) {

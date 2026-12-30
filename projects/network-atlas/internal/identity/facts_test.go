@@ -1,8 +1,10 @@
 package identity
 
 import (
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"udit.ca/network-atlas/internal/model"
 )
@@ -134,5 +136,33 @@ func TestEvidenceHash(t *testing.T) {
 			test.change(&device)
 			expect(t, "changed", evidenceHash(device) != want, test.changed)
 		})
+	}
+}
+
+func TestWhatADeviceSaysIsStoredAtABoundedLength(t *testing.T) {
+	long := strings.Repeat("é", 4*maxValueRunes)
+	seen := &observation{Observation: model.Observation{
+		Source: model.SourceMDNS,
+		Facts:  []model.Fact{{Field: model.FieldName, Value: long, Detail: long, Level: model.LevelStated}},
+		Services: []model.Service{
+			{Name: long, Instance: long, Label: long, Process: long},
+		},
+	}}
+	facts, services := cleanFacts(seen), cleanServices(seen)
+	if len(facts) != 1 || len(services) != 1 {
+		t.Fatalf("facts %d, services %d", len(facts), len(services))
+	}
+	for name, check := range map[string]struct {
+		text  string
+		limit int
+	}{
+		"value": {facts[0].Value, maxValueRunes}, "detail": {facts[0].Detail, maxTextRunes},
+		"service": {services[0].Name, maxTextRunes}, "instance": {services[0].Instance, maxTextRunes},
+		"label": {services[0].Label, maxTextRunes}, "process": {services[0].Process, maxTextRunes},
+		"short": {bounded("é", 1), 1},
+	} {
+		if got := utf8.RuneCountInString(check.text); got != check.limit || !utf8.ValidString(check.text) {
+			t.Errorf("%s: %d runes, want %d", name, got, check.limit)
+		}
 	}
 }

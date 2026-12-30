@@ -200,3 +200,39 @@ func TestEvidenceExpiresWithRawCaptures(t *testing.T) {
 		t.Errorf("the fact went with its evidence: %q", name)
 	}
 }
+
+// A listener hears one service at a time, so it does not replace what a sweep or
+// inventory listed until that is old.
+func TestListenerEvidenceDefersToAnInventory(t *testing.T) {
+	const inventoried = "three services"
+	at := func(offset time.Duration, tier model.Tier, text string) model.Evidence {
+		item := evidenceAt(testNow.Add(offset), text)
+		item.Tier = tier
+		return item
+	}
+	tests := []struct {
+		name          string
+		first, second model.Evidence
+		want          string
+	}{
+		{"a listener soon after", at(0, model.TierInventory, inventoried), at(time.Hour, model.TierListen, "one"), inventoried},
+		{"a listener soon after a sweep", at(0, model.TierSweep, inventoried), at(time.Hour, model.TierListen, "one"), inventoried},
+		{"a listener much later", at(0, model.TierInventory, inventoried), at(listenDeference, model.TierListen, "one"), "one"},
+		{"an inventory after a listener", at(0, model.TierListen, "one"), at(time.Hour, model.TierInventory, inventoried), inventoried},
+		{"a listener after a listener", at(0, model.TierListen, "one"), at(time.Hour, model.TierListen, "two"), "two"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			s := openTest(t)
+			for _, item := range []model.Evidence{test.first, test.second} {
+				apply(t, s, model.Update{
+					Devices: []model.Device{router()}, Evidence: map[string][]model.Evidence{routerID: {item}},
+				})
+			}
+			stored := read(t, s.Evidence, routerID)
+			if len(stored) != 1 || stored[0].Text != test.want {
+				t.Errorf("evidence = %+v, want %q", stored, test.want)
+			}
+		})
+	}
+}

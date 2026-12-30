@@ -85,7 +85,7 @@ func (s *Scheduler) reserve(tier model.Tier, trigger model.ScanTrigger) (context
 	began := time.Now()
 	now := began.Round(0)
 	state.active = &activeRun{began: began, run: model.ScanRun{
-		ID: newRunID(now), Tier: tier, Trigger: trigger, Status: model.ScanRunning, StartedAt: now,
+		ID: NewRunID(now), Tier: tier, Trigger: trigger, Status: model.ScanRunning, StartedAt: now,
 	}}
 	if trigger == model.TriggerSchedule {
 		state.next = s.table.after(tier, now)
@@ -94,8 +94,9 @@ func (s *Scheduler) reserve(tier model.Tier, trigger model.ScanTrigger) (context
 	return s.life, state.active, nil
 }
 
-// newRunID returns an ID that sorts by time and is safe as a file name.
-func newRunID(at time.Time) string {
+// NewRunID returns the ID of a scan run that starts at a time. It sorts by time
+// and is safe as a file name.
+func NewRunID(at time.Time) string {
 	return at.UTC().Format(runIDLayout) + "-" + strings.ToLower(rand.Text()[:runIDSuffix])
 }
 

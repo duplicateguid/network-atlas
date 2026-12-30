@@ -21,6 +21,12 @@ const (
 	// and time.
 	EvidenceRetention = 7 * 24 * time.Hour
 
+	// listenDeference is how long the evidence of a sweep or inventory is kept
+	// in place of a newer one from a listener. A listener hears one service at a
+	// time, so what it heard is less than what an inventory, which runs daily,
+	// listed.
+	listenDeference = 48 * time.Hour
+
 	// metadataFile is the capture that contains the local username.
 	metadataFile = "metadata.txt"
 
@@ -72,10 +78,11 @@ func (s *Store) Evidence(ctx context.Context, deviceID string) ([]model.Evidence
 }
 
 // saveEvidence keeps the latest evidence of each source, so importing an old run
-// does not replace what a later scan found. Of two observed at the same time,
-// the survivor of a merge wins over a device merged into it, so evidence of a
-// merged device has to be newer to replace any. Evidence from metadata.txt is
-// dropped.
+// does not replace what a later scan found. A listener's evidence replaces that
+// of a sweep or inventory only once the latter is listenDeference old. Of two
+// observed at the same time, the survivor of a merge wins over a device merged
+// into it, so evidence of a merged device has to be newer to replace any.
+// Evidence from metadata.txt is dropped.
 func (s *Store) saveEvidence(
 	ctx context.Context, tx *sql.Tx, evidence map[string][]model.Evidence, target redirects,
 ) error {
@@ -89,8 +96,10 @@ func (s *Store) saveEvidence(
 			_, err := tx.ExecContext(ctx, `INSERT INTO evidence (device_id, source, source_file, tier, observed_at, text)
 				VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (device_id, source) DO UPDATE SET source_file = excluded.source_file,
 				tier = excluded.tier, observed_at = excluded.observed_at, text = excluded.text
-				WHERE excluded.observed_at > evidence.observed_at OR (excluded.observed_at = evidence.observed_at AND ?)`,
-				target.of(deviceID), item.Source, item.SourceFile, item.Tier, nanos(item.ObservedAt), item.Text, own)
+				WHERE (excluded.observed_at > evidence.observed_at OR (excluded.observed_at = evidence.observed_at AND ?))
+				AND NOT (excluded.tier = ? AND evidence.tier <> ? AND excluded.observed_at - evidence.observed_at < ?)`,
+				target.of(deviceID), item.Source, item.SourceFile, item.Tier, nanos(item.ObservedAt), item.Text, own,
+				model.TierListen, model.TierListen, int64(listenDeference))
 			if err != nil {
 				return fmt.Errorf("evidence of %q: %w", deviceID, err)
 			}

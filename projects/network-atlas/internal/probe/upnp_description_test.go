@@ -454,3 +454,18 @@ func TestCleanUPnPText(t *testing.T) {
 		}
 	}
 }
+
+// A device may answer with several root devices. The one that says the most is
+// stated also when it answers after as many generic ones as are read.
+func TestUPnPStatesTheBestOfTheLastReplyThatIsRead(t *testing.T) {
+	one, other := upnpServeTwoDevices(t)
+	var locations []string
+	for index := range upnpMaxPerAddress - 1 {
+		locations = append(locations, fmt.Sprintf("%s/basic?reply=%d", one, index))
+	}
+	facts := upnpStatedFacts(t, upnpProbeOnce(t, append(locations, other+"/printer")...))
+	index := slices.IndexFunc(facts, func(fact model.Fact) bool { return fact.Field == model.FieldName })
+	if index < 0 || facts[index].Value != "Printer" {
+		t.Errorf("facts = %+v", facts)
+	}
+}
