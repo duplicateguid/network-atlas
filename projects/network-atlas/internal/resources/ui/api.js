@@ -25,8 +25,8 @@ async function errorFrom(response) {
   return new ApiError(message, response.status);
 }
 
-async function request(method, path, body, signal) {
-  const options = { method, signal, cache: 'no-store', headers: { Accept: 'application/json' } };
+async function request(method, path, body, signal, headers) {
+  const options = { method, signal, cache: 'no-store', headers: { Accept: 'application/json', ...headers } };
   if (body !== undefined) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
@@ -43,7 +43,7 @@ async function request(method, path, body, signal) {
   return response.json();
 }
 
-const get = (path, signal) => request('GET', path, undefined, signal);
+const get = (path, signal, headers) => request('GET', path, undefined, signal, headers);
 
 function query(values) {
   const parameters = new URLSearchParams();
@@ -60,7 +60,9 @@ export const changes = (range, signal) => get(`/changes${query({ range })}`, sig
 export const scans = (signal) => get('/scans', signal);
 export const collectors = (signal) => get('/collectors', signal);
 export const settings = (signal) => get(settingsPath, signal);
-export const models = ({ cli, refresh } = {}, signal) => get(`/ai/models${query({ cli, refresh })}`, signal);
+/** refresh has the server ask the CLI again, which it only does for a client that names itself. */
+export const models = ({ cli, refresh } = {}, signal) =>
+  get(`/ai/models${query({ cli, refresh })}`, signal, refresh ? { 'X-Network-Atlas': '1' } : undefined);
 
 export const editDevice = (id, edit) => request('PATCH', devicePath(id), edit);
 export const forgetDevice = (id) => request('DELETE', devicePath(id));
