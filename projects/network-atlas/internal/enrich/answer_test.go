@@ -11,7 +11,7 @@ import (
 	"udit.ca/network-atlas/internal/model"
 )
 
-const goodEntry = `{"type":"tv","model":"Model X","name":"Hall TV","confidence":"high","rationale":"It says so."}`
+const goodEntry = `{"type":"tv","model":"Model X","name":"Hall TV","tags":["cinema"],"confidence":"high","rationale":"It says so."}`
 
 func twoDevices() model.EnrichRequest {
 	return model.EnrichRequest{Devices: []model.EnrichDevice{{Key: "a1"}, {Key: "b2"}}}
@@ -105,7 +105,7 @@ func TestAnswerSchemaListsEveryDeviceAndField(t *testing.T) {
 		t.Errorf("answers = %+v", answers)
 	}
 	entry := answers.Properties["b2"]
-	if len(entry.Properties) != 5 || len(entry.Required) != 5 {
+	if len(entry.Properties) != 6 || len(entry.Required) != 6 {
 		t.Errorf("entry = %+v", entry)
 	}
 	if got := entry.Properties["type"].Enum; len(got) != len(deviceTypes) || !slices.Contains(got, "nas") {
@@ -153,7 +153,7 @@ func TestSuggestedFacts(t *testing.T) {
 			}
 			var got []model.Field
 			details := model.Suggestion{CLI: "claude", Model: "haiku", EvidenceHash: "h"}
-			for _, fact := range suggestedFacts(model.Device{Facts: testCase.facts}, answer, details, at) {
+			for _, fact := range suggestedFacts(model.Device{Facts: testCase.facts}, answer, nil, false, details, at) {
 				got = append(got, fact.Field)
 				want := model.Suggestion{CLI: "claude", Model: "haiku", EvidenceHash: "h", Confidence: "high", Rationale: "It says so."}
 				if *fact.Suggestion != want || fact.Level != model.LevelSuggested || fact.Source != model.SourceAI || !fact.ObservedAt.Equal(at) {

@@ -25,6 +25,7 @@ const (
 	typeKey       = "type"
 	modelKey      = "model"
 	nameKey       = "name"
+	tagsKey       = "tags"
 	confidenceKey = "confidence"
 	rationaleKey  = "rationale"
 
@@ -46,6 +47,8 @@ type schema struct {
 	Description          string            `json:"description,omitempty"`
 	Enum                 []string          `json:"enum,omitempty"`
 	MaxLength            int               `json:"maxLength,omitempty"`
+	Items                *schema           `json:"items,omitempty"`
+	MaxItems             int               `json:"maxItems,omitempty"`
 	Properties           map[string]schema `json:"properties,omitempty"`
 	Required             []string          `json:"required,omitempty"`
 	AdditionalProperties *bool             `json:"additionalProperties,omitempty"`
@@ -66,6 +69,15 @@ func textSchema(description string, limit int) schema {
 	}
 }
 
+func listSchema(description string, items schema, limit int) schema {
+	return schema{
+		Type:        "array",
+		Description: fmt.Sprintf("%s At most %d.", description, limit),
+		Items:       &items,
+		MaxItems:    limit,
+	}
+}
+
 func enumSchema[T ~string](description string, values []T) schema {
 	result := schema{Type: stringType, Description: description}
 	for _, value := range values {
@@ -78,9 +90,12 @@ func enumSchema[T ~string](description string, values []T) schema {
 // whose "answers" has one entry for each device, under its key.
 func AnswerSchema(request model.EnrichRequest) (json.RawMessage, error) {
 	entry := objectSchema(map[string]schema{
-		typeKey:       enumSchema("What the device is, or unknown.", deviceTypes),
-		modelKey:      textSchema("The likely product, or empty when the evidence does not show it.", maxNameRunes),
-		nameKey:       textSchema("A short name to suggest to the owner, or empty.", maxNameRunes),
+		typeKey:  enumSchema("What the device is, or unknown.", deviceTypes),
+		modelKey: textSchema("The likely product, or empty when the evidence does not show it.", maxNameRunes),
+		nameKey:  textSchema("A short name to suggest to the owner, or empty.", maxNameRunes),
+		tagsKey: listSchema(
+			"What the device is used for or where it belongs, or empty when the evidence shows neither. Never the type, vendor or model.",
+			textSchema("A short label.", maxTagRunes), maxTags),
 		confidenceKey: enumSchema("How sure the answer is.", confidences),
 		rationaleKey:  textSchema("One sentence naming the evidence behind the answer.", maxRationaleRunes),
 	})
@@ -137,7 +152,7 @@ func decodeStrict(data []byte, target any) error {
 
 // checkAnswer returns the answer with surrounding space removed, or an error
 // that wraps model.ErrInvalid. An answer that identifies nothing is valid: the
-// model has seen the device and cannot tell.
+// model has seen the device and cannot tell. Unusable tags are left out.
 func checkAnswer(answer model.EnrichAnswer) (model.EnrichAnswer, error) {
 	if answer.Type != "" && !slices.Contains(deviceTypes, answer.Type) {
 		return model.EnrichAnswer{}, fmt.Errorf("%w: unknown device type", model.ErrInvalid)
@@ -163,6 +178,7 @@ func checkAnswer(answer model.EnrichAnswer) (model.EnrichAnswer, error) {
 	if answer.Rationale == "" {
 		return model.EnrichAnswer{}, fmt.Errorf("%w: no rationale", model.ErrInvalid)
 	}
+	answer.Tags = usableTags(answer.Tags)
 	return answer, nil
 }
 
@@ -172,8 +188,11 @@ func acceptableText(text string, limit int) bool {
 
 // suggestedFacts returns what an answer adds to what is known about a device.
 // It leaves out a field that the user or the device itself settled, and a value
-// that a rule had already worked out.
-func suggestedFacts(device model.Device, answer model.EnrichAnswer, details model.Suggestion, at time.Time) []model.Fact {
+// that a rule had already worked out. Tags add to those of the user, so they are
+// never settled. When the user asked again, neither is the name.
+func suggestedFacts(
+	device model.Device, answer model.EnrichAnswer, own spellings, again bool, details model.Suggestion, at time.Time,
+) []model.Fact {
 	details.Confidence = answer.Confidence
 	details.Rationale = answer.Rationale
 	discovered := discoveredFacts(device.Facts)
@@ -185,9 +204,21 @@ func suggestedFacts(device model.Device, answer model.EnrichAnswer, details mode
 		{model.FieldType, string(answer.Type)},
 		{model.FieldModel, answer.Model},
 		{model.FieldName, answer.Name},
+		{model.FieldTags, strings.Join(newTags(device, answer, own), tagSeparator)},
 	} {
-		if !identifies(proposal.field, proposal.value) || isSettled(device, proposal.field) ||
-			strings.EqualFold(proposal.value, strongest(discovered, proposal.field)) {
+		if !identifies(proposal.field, proposal.value) {
+			continue
+		}
+		var known bool
+		switch {
+		case proposal.field == model.FieldTags: // newTags left out what is known
+		case proposal.field == model.FieldName && again:
+			known = strings.EqualFold(proposal.value, device.Name)
+		default:
+			known = isSettled(device, proposal.field) ||
+				strings.EqualFold(proposal.value, strongest(discovered, proposal.field))
+		}
+		if known {
 			continue
 		}
 		suggestion := details

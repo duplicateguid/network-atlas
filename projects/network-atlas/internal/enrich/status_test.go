@@ -152,7 +152,7 @@ func TestPreviewMatchesTheFixture(t *testing.T) {
 	for index := range h.store.devices {
 		device := &h.store.devices[index]
 		device.EvidenceHash = "now"
-		state := model.Enrichment{DeviceID: device.ID, EvidenceHash: "now", Status: device.Enrichment}
+		state := model.Enrichment{DeviceID: device.ID, EvidenceHash: "now", Status: device.Enrichment, ProposedNames: []string{"Earlier"}}
 		if device.Enrichment == model.EnrichmentQueued || device.Enrichment == model.EnrichmentFailed {
 			state.EvidenceHash = ""
 		}
