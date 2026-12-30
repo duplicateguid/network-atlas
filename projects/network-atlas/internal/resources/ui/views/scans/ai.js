@@ -195,7 +195,7 @@ export function createAI(signal, actions) {
           el('dl', { class: 'facts' }, el('dt', null, 'Last test'), checked))),
       el('div', { class: 'stack' }, previewPlace, standing)),
     el('p', { class: 'dim flush' },
-      'Network Atlas keeps no key: the CLI uses its own sign-in. Waiting devices go in one request after a scan. A request holds at most 20 devices and the rest wait. An answered device is sent again only when what is known about it changes; one without a usable answer is tried again. Answers are suggestions for you to accept or dismiss.'));
+      'Network Atlas keeps no key: the CLI uses its own sign-in, or a key or token from the environment. Waiting devices go in one request after a scan. A request holds at most 20 devices and the rest wait. An answered device is sent again only when what is known about it changes; one without a usable answer is tried again. Answers are suggestions for you to accept or dismiss.'));
 
   return { node, updateSettings, updateStatus };
 }
