@@ -1,0 +1,186 @@
+# What Network Atlas concludes from the evidence about a device.
+#
+# A rule applies when one of the conditions under `when` holds and none under
+# `unless` does. A condition holds when each of its keys does, and a key when one
+# of its values does. Text is matched as a whole and without regard to case;
+# `*` stands for any text.
+#
+#   name          a name or hostname
+#   vendor, model
+#   upnp          a UPnP device type
+#   banner        an SSH banner, HTTP title or server, or TLS subject
+#   gateway       true for the default gateway
+#   this_machine  true for the machine Network Atlas runs on
+#   service       an mDNS service type, or the name of a listening program
+#   instance      the name that an mDNS announcement gave itself
+#   port          the port of a service
+#
+# `service`, `instance` and `port` in one condition are about one service.
+
+# For the type, and apart from that for the name, the first rule that applies
+# and gives one decides. A rule gives a `type`, a `name`, or with
+# `name_from_instance` the instance of the service it matched. What a device
+# says about itself, and what the user says, wins over these.
+devices:
+  - id: this-machine
+    when:
+      - this_machine: true
+    type: computer
+
+  - id: nest-hub
+    when:
+      - model: [Google Nest Hub]
+    type: display
+
+  - id: nest-mini
+    when:
+      - model: [Google Nest Mini]
+    type: speaker
+
+  - id: lg-webos
+    when:
+      - instance: ["*LG webOS TV*"]
+    type: tv
+    name_from_instance: true
+
+  - id: tv
+    when:
+      - name: ["*webos*", "*oled*", "* tv*"]
+      - model: ["*webos*", "*oled*", "* tv*"]
+    type: tv
+
+  - id: upnp-printer
+    when:
+      - upnp: ["*:device:Printer:*"]
+    type: printer
+
+  - id: eero
+    when:
+      - name: ["*eero*"]
+      - vendor: [eero]
+      - service: [_eerogw._tcp]
+    type: router
+
+  - id: gateway
+    when:
+      - gateway: true
+      - upnp: ["*:device:InternetGatewayDevice:*"]
+    type: router
+
+  - id: routeros
+    when:
+      - banner: ["SSH-*-ROSSSH*"]
+    type: router
+
+  - id: canon
+    when:
+      - name: ["*canon*"]
+      - vendor: ["*canon*"]
+    type: peripheral
+
+  # An eero is better known by its own hostname.
+  - id: gateway-name
+    when:
+      - gateway: true
+    unless:
+      - name: ["eero*"]
+    name: Gateway
+
+# The first rule that applies gives a service its label. Only `service`,
+# `instance` and `port` can be used. A port says nothing about a service that
+# names its mDNS type.
+services:
+  - label: SSH
+    when:
+      - port: [22]
+      - service: [_ssh._tcp]
+  - label: Samba
+    when:
+      - port: [137, 138, 139, 445]
+      - service: [_smb._tcp]
+  - label: CUPS
+    when:
+      - port: [631]
+  - label: KDE Connect
+    when:
+      - port: [1716]
+      - service: [_kdeconnect._udp]
+  - label: xrdp
+    when:
+      - port: [3389]
+  - label: Avahi / mDNS
+    when:
+      - port: [5353]
+  - label: SANE
+    when:
+      - port: [6566]
+  - label: Jellyfin
+    when:
+      - port: [7359, 8096]
+  - label: cloudflared
+    when:
+      - port: [20241]
+  - label: Arcanum
+    when:
+      - service: [arc]
+  - label: Kimi Code
+    when:
+      - service: [kimi-code]
+
+  - label: Google Cast
+    when:
+      - service: [_googlecast._tcp]
+  - label: Google Zone
+    when:
+      - service: [_googlezone._tcp]
+  - label: Google cross-device
+    when:
+      - service: [_googcrossdevice._tcp]
+  - label: Thread mesh
+    when:
+      - service: [_meshcop._udp]
+  - label: Thread relay
+    when:
+      - service: [_trel._udp]
+  - label: Matter
+    when:
+      - service: [_matter._tcp]
+  - label: eero
+    when:
+      - service: [_eero._tcp]
+  - label: eero gateway
+    when:
+      - service: [_eerogw._tcp]
+  - label: eero ebid
+    when:
+      - service: [_eero-ebid._tcp]
+  - label: HomeKit accessory
+    when:
+      - service: [_hap._tcp]
+  - label: AirPlay
+    when:
+      - service: [_airplay._tcp]
+  - label: AirPlay audio
+    when:
+      - service: [_raop._tcp]
+  - label: Device Info
+    when:
+      - service: [_device-info._tcp]
+  - label: IPP
+    when:
+      - service: [_ipp._tcp]
+  - label: IPP over TLS
+    when:
+      - service: [_ipps._tcp]
+  - label: HTTP
+    when:
+      - service: [_http._tcp]
+  - label: HTTPS
+    when:
+      - service: [_https._tcp]
+  - label: Companion Link
+    when:
+      - service: [_companion-link._tcp]
+  - label: Spotify Connect
+    when:
+      - service: [_spotify-connect._tcp]
