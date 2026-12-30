@@ -28,10 +28,10 @@ const actions = (close, submit) =>
  * Asks for a line of text. Resolves with the trimmed text, which may be empty,
  * or null when cancelled. options is a list of values to offer.
  */
-export function askText({ title, label, value = '', placeholder, hint, submit = 'Save', options = [] }) {
+export function askText({ title, label, value = '', placeholder, hint, submit = 'Save', options = [], maxLength = 200 }) {
   return ask(title, (close) => {
     const listId = options.length ? 'dialog-options' : undefined;
-    const input = el('input', { class: 'field', type: 'text', value, placeholder, list: listId, autocomplete: 'off', maxlength: 200, autofocus: true });
+    const input = el('input', { class: 'field', type: 'text', value, placeholder, list: listId, autocomplete: 'off', maxlength: maxLength, autofocus: true });
     const send = (event) => {
       event.preventDefault();
       close(input.value.trim());
