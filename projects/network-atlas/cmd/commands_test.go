@@ -182,6 +182,28 @@ func TestRootAndCommandConstruction(t *testing.T) {
 	_ = newLifecycleCmd("status")
 }
 
+func TestUpdateExempt(t *testing.T) {
+	isolateConfig(t)
+	root := newRootCmd()
+	for name, want := range map[string]bool{
+		"import":   true,
+		"generate": true,
+		"daemon":   true,
+		"serve":    true,
+		"collect":  false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			command, _, err := root.Find([]string{name})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := updateExempt().Matches(command); got != want {
+				t.Errorf("exempt = %t, want %t", got, want)
+			}
+		})
+	}
+}
+
 func TestDaemonCommandsWithServiceBoundariesStubbed(t *testing.T) {
 	isolateConfig(t)
 	originalStart, originalStop, originalRestart := daemonStart, daemonStop, daemonRestart

@@ -22,6 +22,23 @@ func Execute() error {
 	return basecli.Execute(ctx, newRootCmd())
 }
 
+// updateExempt lists the commands that run without the release check, which
+// uses the network and can replace the binary and start it again. import and
+// generate only work on local data, and import migrates it.
+func updateExempt() basecli.Exemption {
+	return basecli.Exemption{Commands: []string{
+		basecli.CommandVersion,
+		basecli.CommandCompletion,
+		basecli.CommandUpdate,
+		basecli.CommandCommands,
+		basecli.CommandMan,
+		"daemon",
+		"serve",
+		"import",
+		"generate",
+	}}
+}
+
 func newRootCmd() *cobra.Command {
 	cfg, configErr := config.Load()
 	updatesDisabled := configErr == nil && !cfg.IsAutoUpdateEnabled()
@@ -38,15 +55,7 @@ func newRootCmd() *cobra.Command {
 			Disabled:   updatesDisabled,
 			Repo:       "duplicateguid/network-atlas",
 			BinaryName: "network-atlas",
-			Exempt: basecli.Exemption{Commands: []string{
-				basecli.CommandVersion,
-				basecli.CommandCompletion,
-				basecli.CommandUpdate,
-				basecli.CommandCommands,
-				basecli.CommandMan,
-				"daemon",
-				"serve",
-			}},
+			Exempt:     updateExempt(),
 		},
 		Commands: []*cobra.Command{
 			newCollectCmd(),
