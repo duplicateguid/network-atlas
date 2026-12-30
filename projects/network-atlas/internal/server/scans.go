@@ -10,14 +10,15 @@ import (
 )
 
 const (
+	scansPath      = apiPrefix + "scans"
 	recentRunLimit = 20
 	// listenLookback is how far back the listen tier looks for its last event.
 	listenLookback = 7 * 24 * time.Hour
 )
 
 func (h *handler) scanRoutes(mux *http.ServeMux) {
-	mux.HandleFunc(getRoute+apiPrefix+"scans", read(h, h.scans))
-	mux.HandleFunc(getRoute+apiPrefix+"collectors", read(h, h.collectors))
+	mux.HandleFunc(getRoute+scansPath, respond(h, h.scans))
+	mux.HandleFunc(getRoute+apiPrefix+"collectors", respond(h, h.collectors))
 }
 
 // collectors answers GET /api/collectors.
