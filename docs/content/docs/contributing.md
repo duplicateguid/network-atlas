@@ -26,6 +26,8 @@ go vet ./...
 go build .
 ```
 
+Device types, derived names and service labels come from the rule table in `internal/rules/rules.yaml`, whose header describes the format. To recognize another device or service, add a rule there and a case to the tests of that package.
+
 Every pull request must use [Conventional Commits](https://www.conventionalcommits.org/) and strictly increase the semantic version in the root `version.yaml`. CI runs [golem](https://github.com/duplicateguid/golem)'s shared workflow: `gol build projects` runs `task test`, builds the executable, and runs CLI smoke tests.
 
 After a successful push to `main`, CI creates GitHub Release `v<version>` at that commit and attaches the tested Linux executable as `network-atlas`. Releases are immutable: if the tag exists, the job warns and publishes nothing.

@@ -1,0 +1,41 @@
+/* Rules only the scans view uses. */
+.scans-view [tabindex="-1"]:focus{outline:0}
+.scans-view form:focus-visible,.ranges li:focus-visible{outline:2px solid var(--aqua)}
+.btn[aria-disabled=true]{opacity:.5;cursor:default}
+.btn[aria-disabled=true]:not(.primary,.danger):hover{background:rgba(25,245,207,.12);color:#b9e6dc}
+.flush{margin:0}
+
+.scan-progress{display:block;width:100%;height:6px;border:0;appearance:none;background:var(--track)}
+.scan-progress::-webkit-progress-bar{background:var(--track)}
+.scan-progress::-webkit-progress-value{background:var(--aqua)}
+.scan-progress::-moz-progress-bar{background:var(--aqua)}
+
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.tier-head{display:flex;align-items:center;gap:10px}
+.tier-head h2{flex:1 1 auto;min-width:0}
+.tier-action{margin-top:auto}
+
+.scan-table{min-width:760px}
+.col-collector,.col-started{width:20%}.col-tier{width:11%}.col-last-run,.col-why{width:14%}.col-took{width:11%}.col-result{width:16%}.col-found{width:28%}
+
+/* One control in each line, its label on the left */
+.setting{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
+.setting-control{max-width:100%}
+.setting .field{max-width:100%}
+.setting .limit{width:96px;text-align:right}
+.setting .time{width:auto}
+.setting-check{display:flex;align-items:center;gap:10px;min-height:32px}
+input[type=checkbox]{flex:none;width:16px;height:16px;margin:0;accent-color:var(--aqua)}
+
+.ranges{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.mono-values dd{font:13px var(--mono)}
+
+.ai-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px 28px;align-items:start}
+.preview{max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-figures{grid-template-columns:120px minmax(0,1fr)}
+.ai-readouts{display:flex;flex-wrap:wrap;gap:12px 28px}
+
+/* The side has wrapped below the tables: use the width. */
+@media (max-width:1015px){
+  .scans-view .side{max-width:none}
+}

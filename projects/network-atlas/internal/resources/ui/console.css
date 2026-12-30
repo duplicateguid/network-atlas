@@ -1,0 +1,167 @@
+/* The look every view shares. A view's own rules go in views/<name>.css.
+   Styles are never set in markup: the content security policy blocks that. */
+@font-face{font-family:Oxanium;font-weight:400 600;font-display:swap;src:url(/ui/fonts/oxanium-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Oxanium;font-weight:400 600;font-display:swap;src:url(/ui/fonts/oxanium-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Share Tech Mono";font-weight:400;font-display:swap;src:url(/ui/fonts/share-tech-mono-latin.woff2) format("woff2")}
+
+:root{
+  --void:#02060a; --hull:#050d12; --well:#111b23; --track:#12202a;
+  --aqua:#19f5cf; --aqua-dim:#0f9c86; --aqua-mid:#14c9aa; --aqua-ink:#03231c; --aqua-wash:rgba(25,245,207,.05);
+  --amber:#ffae1a; --amber-dim:#c27a00;
+  --violet:#c084ff; --violet-dim:#7a4bd0;
+  --blue:#3fa9ff; --red:#ff6b7c;
+  --text:#dff5f0; --dim:#9db0ba; --away:#8299a3;
+  --display:Oxanium,system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,monospace;
+  --notch:14px;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--void)}
+body{margin:0;min-height:100vh;position:relative;color:var(--text);font:14px/1.45 var(--display);background:radial-gradient(ellipse at 50% 0,rgba(25,245,207,.1),transparent 60%) no-repeat}
+/* Scan lines. They are fixed in place and never move. */
+body::after{content:"";position:fixed;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(rgba(255,255,255,.022) 0 1px,transparent 1px 3px)}
+[hidden]{display:none!important}
+a{color:var(--aqua);text-decoration:none}
+a:hover{color:#c5fff1}
+:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}
+main:focus{outline:0}
+.skip{position:absolute;left:-999px;top:0;z-index:20;padding:10px 16px;background:var(--aqua);color:var(--aqua-ink)}
+.skip:focus{left:0}
+.noscript{padding:28px}
+
+/* Type */
+h1,h2{margin:0;font-family:var(--display);font-weight:500;text-transform:uppercase;letter-spacing:.2em;text-shadow:0 0 12px rgba(25,245,207,.55)}
+h1{font-size:20px}
+h2{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+h2::before{content:"";flex:none;width:14px;height:8px;background:var(--aqua);clip-path:polygon(0 0,100% 0,60% 100%,0 100%)}
+h2::after{content:"";flex:1;min-width:12px;height:1px;background:linear-gradient(90deg,var(--aqua-dim),transparent)}
+strong{font-weight:600}
+.mono{font-family:var(--mono);font-size:13px}
+.dim{color:var(--dim)}
+.small{font-size:12px}
+.label{font:400 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.wrap{overflow-wrap:anywhere}
+
+/* Tones. They set the text colour that chips, readouts and segments follow. */
+.tone-aqua{color:var(--aqua)}
+.tone-amber{color:var(--amber)}
+.tone-violet{color:var(--violet)}
+.tone-blue{color:var(--blue)}
+.tone-red{color:var(--red)}
+.tone-dim{color:var(--dim)}
+
+/* Masthead */
+.masthead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:6px 28px 0}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px 0}
+.brand svg{fill:none;stroke:var(--aqua);stroke-width:1.4}
+.brand-name{font-size:17px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;text-shadow:0 0 12px rgba(25,245,207,.6)}
+#host{text-transform:uppercase;overflow-wrap:anywhere}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 auto}
+.tab{padding:13px 22px;color:var(--dim);font:400 12px var(--mono);letter-spacing:.2em;text-transform:uppercase;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.tab:hover{color:var(--text)}
+.tab[aria-current],.tab[aria-current]:hover{background:var(--aqua);color:var(--aqua-ink)}
+.tab[aria-current]:focus-visible{outline-color:var(--aqua-ink)}
+.masthead-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 0}
+.link{display:inline-flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.1em}
+.beacon{flex:none;width:8px;height:8px;background:currentColor;box-shadow:0 0 8px currentColor}
+.link.live .beacon{color:var(--aqua);animation:breathe 2.4s ease-in-out infinite}
+.link.lost .beacon{color:var(--amber)}
+.rule{height:6px;margin:0 28px;background:repeating-linear-gradient(90deg,var(--aqua-dim) 0 1px,transparent 1px 12px)}
+main{display:block;padding:20px 28px 32px}
+
+/* Layout helpers */
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.stack.tight{gap:8px}
+.stack>:empty{display:none}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.row.apart{justify-content:space-between}
+.grow{flex:1 1 240px;min-width:0}
+.columns{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.columns>.wide{flex:999 1 620px;min-width:0}
+.columns>.side{flex:1 1 320px;max-width:400px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+
+/* Notched panel. The border is the panel's own colour behind an inset plate. */
+.panel{--edge:var(--aqua-dim);--plate:var(--hull);--lit:var(--aqua);--sheen:rgba(25,245,207,.09);
+  --shape:polygon(0 0,calc(100% - var(--notch)) 0,100% var(--notch),100% 100%,var(--notch) 100%,0 calc(100% - var(--notch)));
+  position:relative;padding:16px;background:var(--edge);clip-path:var(--shape)}
+.panel::before{content:"";position:absolute;inset:1px;background:linear-gradient(135deg,var(--sheen),transparent 45%) var(--plate);clip-path:var(--shape)}
+.panel::after{content:"";position:absolute;top:0;left:22px;width:72px;height:3px;background:var(--lit);box-shadow:0 0 10px var(--lit);animation:breathe 5s ease-in-out infinite}
+.panel>*{position:relative}
+.panel.amber{--edge:var(--amber-dim);--plate:#0f0b04;--lit:var(--amber);--sheen:rgba(255,174,26,.08)}
+.panel.violet{--edge:var(--violet-dim);--plate:#0b0714;--lit:var(--violet);--sheen:rgba(192,132,255,.1)}
+.panel.red{--edge:#a33343;--plate:#12060a;--lit:var(--red);--sheen:rgba(255,107,124,.08)}
+
+/* Glowing number over a segmented bar */
+.readout{font:500 44px/1 var(--display);text-shadow:0 0 16px currentColor}
+.segments{height:4px;margin:8px 0;background:repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 10px)}
+
+.chip{display:inline-flex;align-items:center;font:400 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 8px currentColor}
+.chip::before{content:"[\a0"}
+.chip::after{content:"\a0]"}
+.chip.plain{text-shadow:none;text-transform:none;letter-spacing:.04em;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 18px;border:0;background:rgba(25,245,207,.12);color:#b9e6dc;font:400 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.btn:hover{background:rgba(25,245,207,.22);color:#eafffa}
+.btn.on,.btn[aria-pressed=true]{background:#1d5a4e;color:#eafffa}
+.btn.primary{background:var(--aqua);color:var(--aqua-ink)}
+.btn.primary:hover{background:#7dfbe4}
+.btn.primary:focus-visible{outline-color:var(--aqua-ink);outline-offset:-4px}
+.btn.danger{background:rgba(255,107,124,.12);color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.textlink{padding:0;border:0;background:none;color:var(--aqua);font:400 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.textlink:hover{color:#c5fff1}
+
+/* Form fields: one underlined well for every input */
+.field{width:100%;min-height:36px;padding:0 12px;border:0;border-bottom:1px solid var(--aqua-dim);background:var(--well);color:#e6eef1;font:inherit}
+textarea.field{padding:10px 12px;resize:vertical}
+select.field{width:auto}
+.field::placeholder{color:var(--dim)}
+
+/* Table */
+.table-scroll{overflow-x:auto}
+.table{width:100%;border-collapse:separate;border-spacing:0 4px}
+.table th,.table td{padding:9px 12px;text-align:left;vertical-align:middle;font-weight:400;background:var(--aqua-wash)}
+.table tbody th{box-shadow:inset 3px 0 0 var(--aqua-dim)}
+.table thead th{padding-bottom:2px;background:transparent;color:var(--aqua);font:400 11px var(--mono);letter-spacing:.18em;text-transform:uppercase}
+.table tr.selected>*{background:rgba(25,245,207,.16)}
+.table tr.selected>th{box-shadow:inset 4px 0 0 var(--aqua)}
+
+/* Term and value pairs */
+.facts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;margin:0}
+.facts dt{color:var(--dim)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.facts.figures{grid-template-columns:minmax(0,1fr) auto}
+.facts.figures dd{text-align:right}
+
+/* When a device was seen, one bar for each block of time */
+.presence{display:flex;gap:1px}
+.presence i{flex:1 1 4px;min-width:1px;max-width:4px;height:14px;background:var(--track)}
+.presence i.seen{background:var(--aqua-mid)}
+
+/* Work in progress of unknown length */
+.running{height:3px;color:var(--amber);background:linear-gradient(90deg,transparent,currentColor,transparent) 50% 0/40% 100% no-repeat var(--track);animation:run 2.4s linear infinite}
+.running.violet{color:var(--violet)}
+
+.raw{margin:0;padding:14px;overflow-x:auto;border-left:2px solid var(--aqua);background:var(--aqua-wash);color:#b9c8d0;font:13px/1.6 var(--mono)}
+
+/* Dialog */
+.dialog{width:min(440px,calc(100vw - 32px));padding:0;border:0;background:none;color:var(--text)}
+.dialog::backdrop{background:rgba(2,6,10,.8)}
+.dialog .panel{padding:20px}
+
+.notices{position:fixed;right:28px;bottom:28px;z-index:10;display:flex;flex-direction:column;gap:8px;width:min(400px,calc(100vw - 56px))}
+
+@keyframes breathe{50%{opacity:.45}}
+@keyframes run{from{background-position:-70% 0}to{background-position:170% 0}}
+
+@media (max-width:700px){
+  .masthead,main{padding-left:14px;padding-right:14px}
+  .rule{margin:0 14px}
+  .tab{padding:13px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

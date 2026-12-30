@@ -16,9 +16,11 @@ network-atlas daemon stop
 network-atlas daemon remove
 ```
 
-`install` persists an absolute data root, writes and enables `network-atlas.service`, starts it, and waits for a verified `/api/health` response. It also attempts login lingering so the service can survive logout. `remove` only removes the user unit; captures, configuration, certificates, and logs remain.
+`install` persists an absolute data root (`network-data` under `--root`), writes and enables `network-atlas.service`, starts it, and waits for a verified `/api/health` response. It also attempts login lingering so the service can survive logout. `remove` only removes the user unit; captures, configuration, certificates, and logs remain.
 
 The daemon serves both the configured `server_port` and a hostname URL at `https://network-atlas:<bare_port>`. During installation, it selects an available random `bare_port` and saves it in the configuration; set that top-level value yourself to override it, then run `network-atlas daemon restart`. If `127.0.0.1 network-atlas` is absent from `/etc/hosts`, installation runs `sudo` to add it and prompts for elevation when necessary. No privileged ports or sysctl changes are used. The daemon itself never modifies `/etc/hosts` or system trust stores.
+
+While it runs, the service [listens and scans](reference/collection.md), and serves the dashboard and [API](reference/api.md). One server at a time can use a data directory, so stop the service before you run `serve` on the same one. The service adds `~/.local/bin` to its `PATH`, where an [agent CLI](reference/ai-enrichment.md) is often installed.
 
 The service files are:
 

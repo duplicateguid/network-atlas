@@ -2,21 +2,22 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"udit.ca/network-atlas/internal/hostsetup"
-	"udit.ca/network-atlas/internal/resources"
 	localtls "udit.ca/network-atlas/internal/tls"
+)
+
+const (
+	writeTimeout    = 15 * time.Second
+	shutdownTimeout = 5 * time.Second
 )
 
 type Options struct {
@@ -31,56 +32,20 @@ type Options struct {
 	BareHostname  string
 	BarePort      int
 	Log           io.Writer
+	// Hostnames are further names that a request may use as its Host. Loopback,
+	// "network-atlas", the name of this machine, ListenAddress, BareHostname
+	// and the address that a connection arrives on are always served; any other
+	// Host is refused.
+	Hostnames []string
+	// Backend is what the /api routes work with. Without it they are absent and the
+	// snapshot is read from DataRoot.
+	Backend *Backend
 }
 
 var (
 	listenBareFn = net.Listen
 	hostCheckFn  = hostsetup.Check
 )
-
-func Handler(dataRoot, version string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			w.Header().Set("Allow", "GET, HEAD")
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		var content []byte
-		contentType := ""
-		switch r.URL.Path {
-		case "/", "/network-map.html":
-			content = resources.NetworkMap
-			contentType = "text/html; charset=utf-8"
-		case "/network-data/latest.json":
-			var err error
-			content, err = os.ReadFile(filepath.Join(dataRoot, "latest.json"))
-			if err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			contentType = "application/json; charset=utf-8"
-		case "/api/health":
-			content, _ = json.Marshal(map[string]string{"status": "ok", "service": "network-atlas", "version": version})
-			content = append(content, '\n')
-			contentType = "application/json; charset=utf-8"
-		default:
-			http.NotFound(w, r)
-			return
-		}
-		header := w.Header()
-		header.Set("Content-Type", contentType)
-		header.Set("Content-Length", strconv.Itoa(len(content)))
-		header.Set("Cache-Control", "no-store")
-		header.Set("X-Content-Type-Options", "nosniff")
-		header.Set("X-Frame-Options", "DENY")
-		header.Set("Referrer-Policy", "no-referrer")
-		header.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")
-		w.WriteHeader(http.StatusOK)
-		if r.Method == http.MethodGet {
-			_, _ = w.Write(content)
-		}
-	})
-}
 
 func Serve(ctx context.Context, options Options) error {
 	log := options.Log
@@ -101,20 +66,12 @@ func Serve(ctx context.Context, options Options) error {
 		}
 		certFile, keyFile = paths.ServerCert, paths.ServerKey
 	}
-	httpServer := &http.Server{
-		Handler:           Handler(options.DataRoot, options.Version),
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      15 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
+	httpServer := newHTTPServer(options)
 	shutdownDone := make(chan struct{})
 	go func() {
 		defer close(shutdownDone)
 		<-ctx.Done()
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = httpServer.Shutdown(shutdownCtx)
+		shutdown(httpServer)
 	}()
 	scheme := "http"
 	if options.TLSEnabled {
@@ -135,6 +92,34 @@ func Serve(ctx context.Context, options Options) error {
 	}
 	_ = listener.Close()
 	return err
+}
+
+// newHTTPServer serves what options describe. Shutting it down ends the open
+// event streams, which it would otherwise wait for.
+func newHTTPServer(options Options) *http.Server {
+	h := newHandler(options)
+	httpServer := &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       60 * time.Second,
+		// An HTTP/2 write timeout ends a stream but not a connection that
+		// accepts no bytes, which would keep the stream's handler waiting.
+		HTTP2: &http.HTTP2Config{WriteByteTimeout: writeTimeout},
+	}
+	httpServer.RegisterOnShutdown(h.endStreams)
+	return httpServer
+}
+
+// shutdown lets the requests in progress finish, and cuts off those that take
+// longer than shutdownTimeout.
+func shutdown(httpServer *http.Server) {
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if httpServer.Shutdown(ctx) != nil {
+		_ = httpServer.Close()
+	}
 }
 
 func startBareListener(httpServer *http.Server, options Options, certFile, keyFile, scheme string, log io.Writer) {

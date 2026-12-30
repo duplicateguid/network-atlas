@@ -8,13 +8,11 @@
 
 The local network, at a glance.
 
-Network Atlas is a native Go CLI and local web dashboard. It collects a point-in-time inventory of the current Linux machine, its private local network, attached USB and PCI hardware, advertised network services, and selected listening sockets. The embedded HTML page presents the resulting JSON as an interactive graph.
+Network Atlas is a native Go CLI and local web dashboard for Linux. It remembers the devices on your network in a local database: when each one first appeared, when it was last seen and what changed. While it runs, it listens for devices, scans on a schedule and updates the page without a reload. It probes only the subnets that you approve.
 
-Collection remains manual: there is no scheduler, polling loop, backend mutation API, or embedded fallback snapshot.
+![The Network Atlas devices view with fictional demonstration data](docs/static/images/network-atlas-overview.png)
 
-![Network Atlas overview with fictional demonstration data](docs/static/images/network-atlas-overview.png)
-
-The screenshots in this README use entirely fictional hostnames, addresses, hardware, and services.
+The screenshots in this README and the documentation use entirely fictional hostnames, addresses, hardware, and services.
 
 ## Documentation
 
@@ -23,22 +21,17 @@ http://localhost:1313.
 
 ## Quick start
 
-Building requires Linux, [Go](https://go.dev/) 1.27.5 or newer, and [Task](https://taskfile.dev/). The collector uses the system tools listed below when available.
+Building requires Linux, [Go](https://go.dev/) 1.27.5 or newer, and [Task](https://taskfile.dev/).
 
 ```bash
 # Build artifacts/network-atlas
 task build
 
-# Collect raw evidence, generate a snapshot, and publish latest.json
-network-atlas collect
-
-# Serve the page on loopback HTTPS
-network-atlas serve
+# Run the dashboard on loopback HTTPS; it listens and scans while it runs
+artifacts/network-atlas serve
 ```
 
-Open <https://127.0.0.1:8000/network-map.html>. The first HTTPS start creates a local certificate authority and server certificate. To trust that CA in the system and supported browser stores, run `artifacts/network-atlas tls trust` interactively; this can request `sudo` access and may install `mkcert` and NSS tools on apt-based systems. Alternatively, use `tls export-ca` and import the certificate yourself. The CLI's health checks always verify TLS against the local CA; they never disable certificate verification.
-
-TLS defaults to enabled on native Linux and disabled on WSL. Set `tls.enabled` explicitly in the configuration to override either default. Certificate generation itself needs no elevated privileges and the background daemon never invokes `sudo`.
+Open <https://127.0.0.1:8000/>. Nothing is probed until you approve a network: open **Scans**, approve your network, choose **Run a sweep**, wait for it to finish, then choose **Run the inventory** (otherwise names and service banners wait until 06:00). Run `artifacts/network-atlas tls trust` to trust the local certificate authority; see [Getting started](docs/content/docs/getting-started.md).
 
 ### Background service
 
@@ -69,8 +62,9 @@ Logs rotate at 10 MiB, with four gzip archives. `daemon foreground` is the syste
 ## Commands
 
 ```bash
-network-atlas collect [--output-root network-data]
-network-atlas generate [RUN] [--output-root network-data] [--publish]
+network-atlas collect [--output-root DIR]
+network-atlas generate [--output-root DIR] [--publish]
+network-atlas import [RUN] [--output-root DIR]
 network-atlas validate SNAPSHOT
 network-atlas schema
 network-atlas serve [--root .] [--bind 127.0.0.1] [--port 8000]
@@ -79,99 +73,44 @@ network-atlas tls status|trust|regenerate|export-ca
 network-atlas update
 ```
 
-- `collect` creates a timestamped raw run, generates its `snapshot.json`, and atomically publishes `latest.json`.
-- `generate` converts an existing raw run into JSON. With no `RUN`, it selects the newest complete run under `--output-root`; `--publish` also replaces `latest.json`.
-- `validate` checks the snapshot version, required fields, node categories, statuses, unique IDs, facts, services, and evidence.
-- `schema` prints the packaged JSON Schema.
-- `serve` runs in the foreground and serves only `/`, `/network-map.html`, `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed.
-- `tls status` shows configuration and certificate expiry, `trust` performs interactive CA trust setup, `regenerate` replaces the CA and server certificate, and `export-ca [PATH]` writes the CA to a file or standard output.
+`serve` and the daemon serve the dashboard, the [API](docs/content/docs/reference/api.md) (including edits, from this machine only) and `/network-data/latest.json`. See [Commands](docs/content/docs/reference/commands.md).
 
-The configuration supports `data_root`, `listen_address`, `server_port`, `bare_port`, `tls.enabled`, `tls.cert_file`, and `tls.key_file`. Custom certificate and key paths must be supplied together. Set `auto_update: false` to disable release update checks and omit the `update` command.
+## Discovery and scope
 
-For example, to regenerate and publish an existing collection:
+| Tier | When | What it does |
+| --- | --- | --- |
+| Listen | all the time | Watches the neighbour table and mDNS announcements. Sends no probes. |
+| Sweep | every 15 minutes | Host discovery and UPnP on approved networks. |
+| Inventory | daily at 06:00 | Names, mDNS services, service banners, and this machine's hardware and sockets. |
 
-```bash
-network-atlas generate network-data/20261121-160233 --publish
+Probes go only to private, directly connected IPv4 subnets that you approved. Every sweep (every 15 minutes by default) makes TCP connection attempts to ports 80 and 443 of every address in an approved subnet. Banners are read from ports 22, 80, 443, 8080 and 8443 of online hosts, one connection per port, once a day by default (an inventory can also be run on request), without verifying certificates. HTTPS banners need TLS 1.2 or later, so devices that offer only TLS 1.0 or 1.1 show no certificate details. There are no logins, vulnerability checks or Internet scans. Two things are not limited to approved subnets: avahi sends mDNS queries on every interface it uses, and each sweep asks this machine's DNS servers, wherever they are, for the names of the hosts found. See [Discovery and probes](docs/content/docs/reference/collection.md). Run discovery only on networks you are authorized to probe.
+
+## Configuration
+
+Settings are in `~/.config/network-atlas/config.yaml`; see [Configuration](docs/content/docs/reference/configuration.md).
+
+```yaml
+scan:
+  sweep_interval: 15m     # 0 sweeps only on request
+  inventory_at: "06:00"   # "" runs the inventory only on request
+  approved_subnets: []    # nothing is probed until a subnet is listed
+ai:
+  enabled: false
 ```
 
-A run without `collection-complete.txt` is rejected. Generation and validation happen before publication, and a failed generation does not replace a valid `latest.json`.
+There is no sign-in, so binding a LAN address lets every client on that network read everything.
 
-## Viewing the atlas
+## AI enrichment
 
-The packaged `network-map.html` fetches `network-data/latest.json` with browser caching disabled. Its source is stored under `projects/network-atlas/internal/resources/` and embedded in the executable, so no separate HTML file is required at runtime. The page supports:
+Off by default. When on, it asks the signed-in `claude` or `copilot` CLI to suggest what unidentified devices are, without tools or an API key of its own. It sends vendor, names, service names and banners to that provider, never full MAC addresses, raw captures, your username, notes or tags. Names that devices choose can contain people's names. Suggestions change nothing until you accept them. See [AI enrichment](docs/content/docs/reference/ai-enrichment.md).
 
-- all observed nodes in one graph, with additional rings as the inventory grows;
-- category cards that filter the graph;
-- text search across names, addresses, services, facts, and evidence;
-- device selection with details beside the graph on wide screens;
-- manual snapshot reload;
-- collection-time, snapshot-ID, and partial-collection status displays.
+## Data
 
-Missing JSON, malformed JSON, unsupported schema major versions, and incomplete snapshots produce visible error messages. If a reload fails after a successful load, the last valid graph remains visible.
+Everything is kept in `atlas.db` in the data directory (`network-data/`). Raw captures that Network Atlas made are deleted after 7 days, sightings after 90 days; changes are kept. The data holds MAC and IP addresses and hostnames, so keep it local. `latest.json` is exported in snapshot schema `1.0.0`. See [Data layout](docs/content/docs/reference/data-layout.md).
 
-![Filtered network graph and fictional device details](docs/static/images/network-atlas-device-details.png)
+## Collection requirements
 
-## Data layout
-
-Both `network-data/` and `artifacts/` are intentionally excluded from Git.
-
-```text
-network-data/
-├── YYYYMMDD-HHMMSS/
-│   ├── metadata.txt
-│   ├── ip-addresses.txt
-│   ├── ... other raw command captures ...
-│   ├── collection-complete.txt
-│   └── snapshot.json
-└── latest.json
-artifacts/
-└── network-atlas
-```
-
-Each collection gets a new directory and earlier raw runs are never overwritten. Command captures include the command, start and finish times, output, and exit status where available.
-
-| Raw file | Source or purpose |
-| --- | --- |
-| `metadata.txt` | Collection time, hostname, kernel, user, working directory |
-| `ip-addresses.txt`, `ip-links.txt` | Interfaces, addresses, links |
-| `ipv4-routes.txt`, `ipv6-routes.txt` | Routing tables |
-| `ipv4-connected-routes.txt` | Directly connected IPv4 subnets used to scope discovery |
-| `ip-neighbors-before.txt`, `ip-neighbors-after.txt` | Neighbor cache before and after discovery |
-| `nmcli-status.txt`, `nmcli-device-details.txt` | NetworkManager state, DNS, and device details |
-| `networkctl-status.txt` | systemd-networkd state |
-| `local-sockets.txt` | Listening TCP and UDP sockets from `ss -tulpen` |
-| `usb-devices.txt`, `usb-tree.txt` | USB inventory and topology |
-| `pci-devices.txt` | PCI inventory |
-| `bluetooth-*.txt` | Controller, paired-device, and connected-device captures |
-| `nmap-<subnet>.txt` | Host discovery for each eligible subnet |
-| `mdns-services.txt` | mDNS/DNS-SD advertisements |
-| `mdns-address-names.txt` | mDNS name resolution for IPv4 neighbors |
-| `collection-complete.txt` | Written last to mark a finished collection |
-
-### Snapshot schema
-
-Snapshots retain schema version `1.0.0`. The canonical JSON Schema is at `projects/network-atlas/internal/resources/network-snapshot.schema.json` and is embedded in the executable.
-
-Top-level fields are `schemaVersion`, `snapshotId`, `collectedAt`, `generatedAt`, `host`, `status`, `collectors`, `warnings`, and `nodes`. Every node has a stable ID within the snapshot, display fields, status, facts, structured services, addresses, and evidence references back to raw files. Unknown roles remain unknown rather than being inferred from incomplete evidence.
-
-## Collection requirements and scope
-
-The standalone Go executable does not require Go at runtime. Collection uses these Linux commands when available:
-
-| Tool | Used for |
-| --- | --- |
-| `ip` (iproute2), `ss` | Interfaces, routes, neighbors, sockets |
-| `nmcli`, `networkctl` | NetworkManager and systemd-networkd status |
-| `lsusb`, `lspci` | USB and PCI devices |
-| `bluetoothctl` | Bluetooth controller and device state |
-| `nmap` | Host discovery and the local MAC-prefix database |
-| `avahi-browse`, `avahi-resolve-address` | mDNS services and names |
-
-A missing or failed tool does not discard other evidence. Its status is recorded, the snapshot is marked `partial`, and the page displays a warning. Collector subprocesses have timeouts; Bluetooth commands and mDNS discovery therefore may add a short delay on machines where those services do not respond.
-
-Active discovery is restricted to private, directly connected IPv4 subnets in `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16`, as reported by `ip -4 route show proto kernel scope link`. Other connected subnets are skipped and noted. Discovery uses `nmap -sn` host probes with limited retries and host timeouts—not port enumeration, vulnerability checks, logins, or Internet scans.
-
-Raw snapshots can contain hostnames, IP and MAC addresses, usernames, service names, and hardware details. Keep them local and review them before sharing. Run discovery only on networks you are authorized to probe.
+The executable does not require Go at runtime. It uses `ip`, `ss`, `nmcli`, `networkctl`, `lsusb`, `lspci`, `bluetoothctl`, `nmap`, `avahi-browse` and `avahi-resolve-address` when available. A missing tool does not discard other evidence.
 
 ## Development and CI entry points
 

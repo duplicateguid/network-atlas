@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,12 +10,14 @@ import (
 )
 
 type Config struct {
-	DataRoot      string    `yaml:"data_root"`
-	ListenAddress string    `yaml:"listen_address"`
-	ServerPort    int       `yaml:"server_port"`
-	BarePort      int       `yaml:"bare_port,omitempty"`
-	TLS           TLSConfig `yaml:"tls"`
-	AutoUpdate    *bool     `yaml:"auto_update,omitempty"`
+	DataRoot      string     `yaml:"data_root"`
+	ListenAddress string     `yaml:"listen_address"`
+	ServerPort    int        `yaml:"server_port"`
+	BarePort      int        `yaml:"bare_port,omitempty"`
+	TLS           TLSConfig  `yaml:"tls"`
+	AutoUpdate    *bool      `yaml:"auto_update,omitempty"`
+	Scan          ScanConfig `yaml:"scan"`
+	AI            AIConfig   `yaml:"ai"`
 }
 
 type TLSConfig struct {
@@ -24,7 +27,7 @@ type TLSConfig struct {
 }
 
 func Default() *Config {
-	return &Config{DataRoot: "network-data", ListenAddress: "127.0.0.1", ServerPort: 8000}
+	return &Config{DataRoot: "network-data", ListenAddress: "127.0.0.1", ServerPort: 8000, Scan: defaultScan(), AI: defaultAI()}
 }
 
 func (c *Config) Validate() error {
@@ -46,7 +49,10 @@ func (c *Config) Validate() error {
 	if (c.TLS.CertFile == "") != (c.TLS.KeyFile == "") {
 		return fmt.Errorf("tls cert_file and key_file must be set together")
 	}
-	return nil
+	if err := c.Scan.Validate(); err != nil {
+		return err
+	}
+	return c.AI.Validate()
 }
 
 func (t TLSConfig) ResolveEnabled(isWSL bool) bool {
@@ -125,7 +131,31 @@ func SaveTo(cfg *Config, path string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0o644)
+	return replaceFile(path, data)
+}
+
+// replaceFile writes a file in one step, so that another reader sees the old
+// content or the new and never a part. It keeps the mode of an existing file,
+// and writes through a symlink to it.
+func replaceFile(path string, data []byte) error {
+	mode := os.FileMode(0o644)
+	if target, err := filepath.EvalSymlinks(path); err == nil {
+		path = target
+	}
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
+	file, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*")
+	if err != nil {
+		return err
+	}
+	// After a rename there is nothing left to remove.
+	defer func() { _ = os.Remove(file.Name()) }()
+	_, writeErr := file.Write(data)
+	if err := errors.Join(writeErr, file.Chmod(mode), file.Close()); err != nil {
+		return err
+	}
+	return os.Rename(file.Name(), path)
 }
 
 func (c *Config) AbsoluteDataRoot() (string, error) {
