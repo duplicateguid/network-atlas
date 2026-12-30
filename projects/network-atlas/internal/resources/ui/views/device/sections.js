@@ -12,14 +12,9 @@ const shortHistory = 12;
 const columns = (...labels) => labels.map((label) => ({ label }));
 const dim = (text) => el('p', { class: 'dim flush' }, text);
 
-function decisions(row, onDecide) {
-  return [
-    el('div', { class: 'row fact-decision' },
-      button('Accept', () => onDecide(row.id, 'accept'), { 'data-action': 'accept', 'aria-label': `Accept ${row.label} ${row.value}` }),
-      button('Dismiss', () => onDecide(row.id, 'dismiss'), { 'data-action': 'dismiss', 'aria-label': `Dismiss ${row.label} ${row.value}` })),
-    row.permanent && el('div', { class: 'dim small' }, `The ${row.label.toLowerCase()} cannot be changed or undone here once accepted.`),
-  ];
-}
+const decisions = (row, onDecide) => el('div', { class: 'row fact-decision' },
+  button('Accept', () => onDecide(row.id, 'accept'), { 'data-action': 'accept', 'aria-label': `Accept ${row.label} ${row.value}` }),
+  button('Dismiss', () => onDecide(row.id, 'dismiss'), { 'data-action': 'dismiss', 'aria-label': `Dismiss ${row.label} ${row.value}` }));
 
 // The id is in the row so that a suggestion with a new id, whose value may be
 // the same, is drawn again with handlers for that id.

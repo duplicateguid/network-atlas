@@ -21,8 +21,6 @@ const fieldLabels = {
 const fields = Object.keys(fieldLabels);
 /** The fields of model.Device that are resolved from facts and shown here. */
 const resolvedFields = new Set(fields.slice(0, fields.indexOf(tagsField) + 1));
-/** Of the fields a model suggests, those the page can change afterwards. */
-const editable = new Set(['name', typeField]);
 const plainFields = new Set([...resolvedFields, 'private-mac']);
 const listedPorts = 3;
 
@@ -40,9 +38,13 @@ function isOverruled(device, { field, value, level }) {
   return value !== (device[field] ?? '');
 }
 
-function valueText({ field, value }) {
+function valueText({ field, value, level }) {
   if (field === typeField) return typeLabel(value);
-  if (field === tagsField) return splitTags(value).join(', ');
+  if (field === tagsField) {
+    // Suggested tags are added to the user's, never put in their place.
+    const added = level === SUGGESTED ? '+ ' : '';
+    return splitTags(value).map((tag) => `${added}${tag}`).join(', ');
+  }
   if (field === 'private-mac') return value === 'true' ? 'Yes, it may change' : 'No';
   return value;
 }
@@ -91,7 +93,6 @@ function toRow(device, fact) {
     tone: Object.hasOwn(levelTones, fact.level) ? levelTones[fact.level] : 'dim',
     overruled: isOverruled(device, fact),
     suggested,
-    permanent: suggested && !editable.has(fact.field),
   };
 }
 

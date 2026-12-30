@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 
 import { renameDevice } from '../ui/device-actions.js';
 import { clock, date, dayMonth, setServerTime } from '../ui/format.js';
-import { decide, forget, removeTag, setType, typeFrom } from '../ui/views/device/edits.js';
+import { decide, forget, removeTag, setModel, setType, typeFrom, watchAnswer } from '../ui/views/device/edits.js';
 import { collapse, factRows, splitTags } from '../ui/views/device/facts.js';
 import { heatDays, heatSummary } from '../ui/views/device/heatmap.js';
 import { historyText } from '../ui/views/device/history.js';
@@ -65,11 +65,9 @@ test('the fact in use comes first, and those it overrules are marked', () => {
   assert.deepEqual(factRows({}), []);
 });
 
-test('only an accepted model cannot be changed again', () => {
-  const suggestion = { cli: 'claude', model: 'haiku', confidence: 'low', rationale: '' };
-  const permanent = (field, level) => factRows({ facts: [{ id: 'x', field, value: 'v', source: 'ai', level, suggestion: level === 'suggested' ? suggestion : undefined }] })[0].permanent;
-  assert.deepEqual(['name', 'type', 'model'].map((field) => permanent(field, 'suggested')), [false, false, true]);
-  assert.equal(permanent('model', 'yours'), false);
+test('suggested tags read as additions, and tags in use do not', () => {
+  const tags = (level) => factRows({ tags: ['a'], facts: [{ id: 'x', field: 'tags', value: 'a,b', source: 'ai', level }] })[0].value;
+  assert.deepEqual([tags('suggested'), tags('yours')], ['+ a, + b', 'a, b']);
 });
 
 test('suggestions of equal value keep their own ids', () => {
@@ -164,6 +162,46 @@ test('setting a type sends only a changed one', async () => {
     assert.deepEqual(sent, want);
     const value = facts[0]?.value;
     assert.deepEqual([asked.value, asked.placeholder, asked.maxLength], [value === 'nas' ? 'NAS' : value ? 'My thing' : '', 'NAS', 100]);
+  }
+});
+
+test('setting a model edits only the user\'s own', async () => {
+  const fact = (level, value) => ({ field: 'model', level, value });
+  const discovered = [fact('derived', 'Rule'), fact('stated', 'Said'), fact('suggested', 'Guess')];
+  const cases = [
+    [discovered, null, []], [discovered, '', []], [[fact('yours', 'Mine')], 'Mine', []],
+    [discovered, 'New', [['PATCH', path, { model: 'New' }]]],
+    [[fact('yours', 'Mine'), ...discovered], '', [['PATCH', path, { model: '' }]]],
+  ];
+  for (const [facts, answer, want] of cases) {
+    const { context, sent } = view();
+    let asked;
+    await setModel(context, { id: 'd1', facts }, async (question) => {
+      asked = question;
+      return answer;
+    });
+    assert.deepEqual(sent, want);
+    const own = facts.find(({ level }) => level === 'yours')?.value ?? '';
+    const placeholder = facts.some(({ level }) => level === 'stated') ? 'Said' : '';
+    assert.deepEqual([asked.value, asked.placeholder, asked.maxLength], [own, placeholder, 100]);
+  }
+});
+
+test('an answer is told to bring nothing only when it was asked for and has arrived', () => {
+  const device = (enrichment, ...values) => ({
+    enrichment, facts: values.map((value) => ({ id: value, field: 'name', value, level: 'suggested' })),
+  });
+  const cases = [
+    [device('done'), true], [device('suggested', 'a'), true], [device('queued', 'a'), true],
+    [device('suggested', 'b'), false], [device('failed', 'a'), false],
+  ];
+  for (const [answer, nothing] of cases) {
+    const watch = watchAnswer(device('suggested', 'a'));
+    assert.equal(watch.isAnsweredWithNothing(answer), false, 'before the request was accepted');
+    watch.sent();
+    assert.equal(watch.isAnsweredWithNothing(device('analysing', 'a')), false);
+    assert.equal(watch.isAnsweredWithNothing(answer), nothing);
+    assert.equal(watch.isAnsweredWithNothing(answer), false, 'told once');
   }
 });
 

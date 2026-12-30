@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
 import { setServerTime } from '../ui/format.js';
+import { neighbours, place, rememberList, takeReturn } from '../ui/place.js';
 import view from '../ui/views/device.js';
 import { installDom } from './dom.js';
 import { fixture, serverTime } from './helpers.js';
@@ -42,11 +43,14 @@ async function open(id, change = () => {}) {
     if (server.hold) await new Promise((resolve) => { server.waiting.push(resolve); });
     if (method === 'PATCH') Object.assign(server.detail.device, edit, edit.note === undefined ? {} : { note: edit.note.trim() });
     const status = method === 'DELETE' && server.status === 200 ? 204 : server.status;
-    return new Response(status === 204 ? null : JSON.stringify(server.detail), { status });
+    const answer = method === 'POST' ? server.postStatus ?? status : status;
+    return new Response(answer === 204 ? null : JSON.stringify(server.detail), { status: answer });
   };
   const handlers = {};
   const controller = new AbortController();
+  const notices = [];
   const context = {
+    notify: (message) => notices.push(message),
     params: { id }, signal: controller.signal, setNetwork: () => {}, setTitle: () => {}, every: () => {},
     on: (type, handler) => { handlers[type] = handler; },
     attempt: async (action) => { try { return await action(); } catch { return undefined; } },
@@ -59,7 +63,7 @@ async function open(id, change = () => {}) {
   const all = (selector) => root.querySelectorAll(selector);
   const button = (name) => [...document.body.querySelectorAll('button')].find((node) => (node.getAttribute('aria-label') ?? node.textContent) === name);
   return {
-    server, root, all, button,
+    server, root, all, button, notices,
     note: () => all('textarea')[0],
     status: () => all('p').find((node) => node.getAttribute('role') === 'status')?.textContent,
     type(text) {
@@ -194,4 +198,157 @@ test('one tag is removed at a time, and focus does not move to the next', async 
 test('the heatmap says what it covers', async () => {
   const page = await open('h1');
   assert.match(page.root.textContent, /30 days, 6-hour blocks/);
+});
+
+const listed = (...ids) => ids.map((id) => ({ id, name: `Device ${id}` }));
+const escape = async (target = document.body) => {
+  target.dispatch('keydown', { key: 'Escape' });
+  await settle();
+};
+
+test('the trail steps to the neighbours in the list, without adding history', async () => {
+  rememberList(listed('p1', 'p2', 'p3'), 0);
+  const page = await open('p2');
+  assert.match(page.root.textContent, /‹ Devices/);
+  assert.match(page.root.textContent, /2 of 3/);
+  await page.click('Previous device: Device p1');
+  await page.click('Next device: Device p3');
+  assert.deepEqual(document.recorded.replaced, ['#/devices/p1', '#/devices/p3']);
+  page.leave();
+});
+
+test('an end of the list has its step disabled, and a page outside it has none', async () => {
+  rememberList(listed('e1', 'e2'), 0);
+  const first = await open('e1');
+  assert.equal(first.button('Previous device').getAttribute('disabled'), '');
+  assert.equal(first.button('Next device: Device e2').getAttribute('disabled'), null);
+  first.leave();
+  rememberList(listed('other'), 0);
+  const direct = await open('e3');
+  assert.doesNotMatch(direct.root.textContent, / of |Previous|Next/);
+  direct.leave();
+});
+
+test('a shown device is where the list returns to, and a removed one is dropped', async () => {
+  takeReturn();
+  rememberList(listed('r1', 'r2'), 40);
+  const page = await open('r2');
+  assert.deepEqual(takeReturn(), { id: 'r2', scrollY: 40 });
+  assert.equal(neighbours('r1').next.name, 'Living Room Display');
+  await page.emit('device-removed');
+  assert.deepEqual([neighbours('r2'), place.last], [null, null]);
+  page.leave();
+});
+
+test('forgetting a device drops it from the list', async () => {
+  rememberList(listed('x1', 'x2'), 0);
+  const page = await open('x1');
+  await page.click('Forget');
+  document.body.querySelectorAll('dialog')[0].querySelectorAll('button')[0].click();
+  await settle();
+  assert.equal(neighbours('x1'), null);
+  page.leave();
+});
+
+test('Esc goes to the devices until the view is left, and leaves a field first', async () => {
+  const page = await open('k1');
+  location.hash = '#/devices/k1';
+  page.note().focus();
+  await escape(page.note());
+  assert.equal(location.hash, '#/devices/k1');
+  await escape();
+  assert.equal(location.hash, '#/devices');
+  location.hash = '#/changes';
+  page.leave();
+  await escape();
+  assert.equal(location.hash, '#/changes');
+});
+
+const guess = (id, field, value, confidence = 'high') => ({
+  id, field, value, source: 'ai', level: 'suggested', observedAt: serverTime,
+  suggestion: { cli: 'claude', model: 'haiku', confidence, rationale: 'Why' },
+});
+
+test('the strip says what is suggested and what it would replace', async () => {
+  const cases = [
+    [[guess('a', 'name', 'N')], 'A name, with high confidence.', null],
+    [[guess('a', 'name', 'N'), guess('b', 'type', 'nas'), guess('c', 'model', 'M'), guess('d', 'tags', 'x')],
+      'A name, a type, a model and a tag, all with high confidence.', 'Accept all 4'],
+    [[guess('a', 'type', 'nas', 'low'), guess('b', 'tags', 'x,y')],
+      'A type and 2 tags, the least certain with low confidence.', 'Accept all 2'],
+  ];
+  for (const [facts, text, accept] of cases) {
+    const page = await open('v1', (device) => { device.facts = facts; });
+    assert.ok(page.root.textContent.includes(text), page.root.textContent);
+    assert.equal(Boolean(page.button(accept ?? 'Accept all 1')), accept !== null);
+    page.leave();
+  }
+  const mine = await open('v2', (device) => {
+    device.facts = [guess('a', 'name', 'N'), { id: 'o', field: 'name', value: 'Own', source: 'you', level: 'yours' }];
+  });
+  assert.match(mine.root.textContent, /Replaces your name\./);
+  mine.leave();
+});
+
+test('accepting all decides each suggestion and reports it', async () => {
+  const page = await open('a1', (device) => { device.facts = [guess('a', 'name', 'N'), guess('b', 'type', 'nas')]; });
+  page.server.hold = true;
+  await page.click('Accept all 2');
+  await page.click('Accept all 2');
+  page.server.detail.device.facts = [];
+  await page.server.release();
+  assert.deepEqual(page.server.sent, [['POST', { action: 'accept' }], ['POST', { action: 'accept' }]]);
+  assert.deepEqual(page.notices, ['Accepted 2 of 2 suggestions']);
+  assert.equal(page.button('Accept all 2'), undefined);
+  page.leave();
+});
+
+test('a suggestion replaced meanwhile is not counted, and the page is read again', async () => {
+  const page = await open('a2', (device) => { device.facts = [guess('a', 'name', 'N'), guess('b', 'type', 'nas')]; });
+  page.server.postStatus = 404;
+  page.server.hold = true;
+  await page.click('Accept all 2');
+  page.server.detail.device.facts = [];
+  await page.server.release();
+  assert.deepEqual(page.notices, []);
+  assert.equal(page.server.sent.length, 2);
+  assert.equal(page.button('Accept all 2'), undefined);
+  page.leave();
+});
+
+test('suggesting again tells when the answer brought nothing new', async () => {
+  const page = await open('q1', (device) => { device.enrichment = 'done'; });
+  await page.click('Suggest again');
+  assert.deepEqual(page.server.sent, [['POST', { action: 'run', deviceId: 'q1' }]]);
+  assert.deepEqual(page.notices, ['Suggest again brought nothing new']);
+  page.leave();
+});
+
+test('no notice for an answer that was not asked for, or before it has arrived', async () => {
+  const page = await open('q2', (device) => { device.enrichment = 'done'; });
+  await page.emit('device-changed');
+  page.server.detail.device.enrichment = 'analysing';
+  await page.click('Suggest again');
+  assert.equal(page.button('Suggest again').getAttribute('disabled'), '');
+  assert.deepEqual(page.notices, []);
+  page.leave();
+});
+
+test('a refused request to suggest again says nothing more', async () => {
+  const page = await open('q3', (device) => { device.enrichment = 'done'; });
+  page.server.status = 409;
+  await page.click('Suggest again');
+  assert.deepEqual(page.notices, []);
+  page.leave();
+});
+
+test('the model is set in a dialog', async () => {
+  const page = await open('m1');
+  await page.click('Set model');
+  const dialog = document.body.querySelectorAll('dialog')[0];
+  dialog.querySelector('input').value = 'Mine';
+  dialog.querySelector('form').dispatch('submit');
+  await settle();
+  assert.deepEqual(page.server.sent, [['PATCH', { model: 'Mine' }]]);
+  page.leave();
 });
