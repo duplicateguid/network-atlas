@@ -1,6 +1,6 @@
 ---
 title: "Accept edits through checked routes"
-description: "Names and tags are written through PATCH and POST routes that check Host and Origin, on loopback only."
+description: "Names and tags are written through PATCH, POST and DELETE routes that check Host and Origin, on loopback only."
 icon: "description"
 weight: 80
 params:
@@ -14,7 +14,7 @@ The server has answered only GET and HEAD requests. Letting the user name and ta
 
 ## Decision
 
-Edits use `PATCH` and `POST` routes, on loopback only. Each request is checked for its `Host` and `Origin`.
+Edits use `PATCH`, `POST` and `DELETE` routes, on loopback only. Each edit is checked for its `Host` and `Origin`. Every other request, including reads, is checked for its `Host`, so that a site that points its own name at the server cannot read from it.
 
 ## Rejected alternatives
 
@@ -22,6 +22,9 @@ Edits use `PATCH` and `POST` routes, on loopback only. Each request is checked f
 
 ## Consequences
 
-- A request is refused when its `Host` is not one the server serves, or its `Origin` is missing or foreign.
+- A request is refused when its `Host` is not one the server serves. An edit is also refused when its `Origin` is missing or foreign, or when it comes from another machine.
 - Scripts that call these routes have to send a valid `Origin`.
+- `GET /api/ai/models` may run the agent CLI, so it is refused when the request comes from another site. A refresh also needs a loopback address and the header `X-Network-Atlas: 1`.
+- Browsing by the machine's own LAN address is read-only, since such a request does not come from a loopback address.
+- A reverse proxy on this machine makes remote clients look local, and a client that is not a browser can send any `Host` and `Origin`. Behind such a proxy these checks do not keep other machines from editing.
 - The server is no longer read-only, so every new write route needs the same checks.

@@ -15,8 +15,8 @@ const (
 )
 
 func (h *handler) deviceRoutes(mux *http.ServeMux) {
-	mux.HandleFunc(getRoute+apiPrefix+"devices", read(h, h.devices))
-	mux.HandleFunc(getRoute+apiPrefix+"devices/{"+deviceIDParameter+"}", read(h, h.device))
+	mux.HandleFunc(getRoute+apiPrefix+"devices", respond(h, h.devices))
+	mux.HandleFunc(getRoute+devicePath, respond(h, h.device))
 }
 
 // devices answers GET /api/devices.

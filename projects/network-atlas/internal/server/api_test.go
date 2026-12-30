@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"udit.ca/network-atlas/internal/model"
+	"udit.ca/network-atlas/internal/schedule"
 	"udit.ca/network-atlas/internal/schema"
 )
 
@@ -29,9 +30,10 @@ func newTestHandler(t *testing.T, data fixture, fake fakes) (*handler, *bytes.Bu
 	return h, log
 }
 
+// serve sends a request as the page of the server would.
 func serve(handler http.Handler, method, target string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
-	handler.ServeHTTP(recorder, httptest.NewRequest(method, target, nil))
+	handler.ServeHTTP(recorder, pageRequest(method, target, ""))
 	return recorder
 }
 
@@ -248,6 +250,11 @@ func TestModelErrorsSendAFixedMessage(t *testing.T) {
 	}{
 		{model.ErrNotFound, http.StatusNotFound},
 		{model.ErrInvalid, http.StatusBadRequest},
+		{model.ErrBusy, http.StatusConflict},
+		{model.ErrDisabled, http.StatusConflict},
+		{model.ErrDailyLimit, http.StatusTooManyRequests},
+		{model.ErrNotEligible, http.StatusUnprocessableEntity},
+		{schedule.ErrNotRunning, http.StatusServiceUnavailable},
 	} {
 		fake := newFakes(data)
 		fake.store.failures["Devices"] = fmt.Errorf("sql: no rows in atlas.db: %w", test.err)
@@ -271,7 +278,7 @@ func TestAbandonedRequestIsNotAFault(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	recorder := httptest.NewRecorder()
-	h.ServeHTTP(recorder, httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/devices", nil))
+	h.ServeHTTP(recorder, pageRequest(http.MethodGet, "/api/devices", "").WithContext(ctx))
 	if recorder.Body.Len() != 0 || log.Len() != 0 {
 		t.Errorf("answer %q, log %q", recorder.Body, log)
 	}

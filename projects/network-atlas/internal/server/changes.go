@@ -25,7 +25,7 @@ var rangeDurations = map[model.ChangeRange]time.Duration{
 }
 
 func (h *handler) changeRoutes(mux *http.ServeMux) {
-	mux.HandleFunc(getRoute+apiPrefix+"changes", read(h, h.changes))
+	mux.HandleFunc(getRoute+apiPrefix+"changes", respond(h, h.changes))
 }
 
 // changes answers GET /api/changes.

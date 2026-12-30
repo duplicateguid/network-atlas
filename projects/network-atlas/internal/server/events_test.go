@@ -20,14 +20,17 @@ import (
 	"udit.ca/network-atlas/internal/model"
 )
 
+// testServerHost is the name that the client of an in-memory server reaches.
+const testServerHost = "example.com"
+
 // protocols are the ones a browser reaches the server with: HTTP/2 when TLS is
 // on, HTTP/1.1 otherwise.
 var protocols = map[string]struct {
 	url   string
 	http2 bool
 }{
-	"HTTP/1.1": {url: "http://example.com" + eventsPath},
-	"HTTP/2.0": {url: "https://example.com" + eventsPath, http2: true},
+	"HTTP/1.1": {url: "http://" + testServerHost + eventsPath},
+	"HTTP/2.0": {url: "https://" + testServerHost + eventsPath, http2: true},
 }
 
 // streamServer is the real server on an in-memory network, in a synctest
@@ -104,7 +107,7 @@ func newStreamServer(t *testing.T, http2 bool) *streamServer {
 	}
 	s.backend = &Backend{Events: s.bus}
 	s.Server = httptest.NewTestServer(t, nil)
-	s.Config = newHTTPServer(Options{Log: s.log, Backend: s.backend})
+	s.Config = newHTTPServer(Options{Log: s.log, Backend: s.backend, Hostnames: []string{testServerHost}})
 	s.Config.ConnState = func(_ net.Conn, state http.ConnState) {
 		if state == http.StateClosed {
 			s.closed <- struct{}{}
@@ -385,7 +388,7 @@ func (closedBus) Subscribe(context.Context) <-chan model.Event {
 
 func TestEventsEndsForAClientThatFellBehind(t *testing.T) {
 	log := &bytes.Buffer{}
-	server := httptest.NewTestServer(t, newHandler(Options{Log: log, Backend: &Backend{Events: closedBus{}}}))
+	server := httptest.NewTestServer(t, newHandler(Options{Log: log, Backend: &Backend{Events: closedBus{}}, Hostnames: []string{testServerHost}}))
 	response, err := server.Client().Get(protocols["HTTP/1.1"].url)
 	if err != nil {
 		t.Fatal(err)

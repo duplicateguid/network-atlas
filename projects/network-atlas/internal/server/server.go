@@ -32,7 +32,12 @@ type Options struct {
 	BareHostname  string
 	BarePort      int
 	Log           io.Writer
-	// Backend is what the /api routes read. Without it they are absent and the
+	// Hostnames are further names that a request may use as its Host. Loopback,
+	// "network-atlas", the name of this machine, ListenAddress, BareHostname
+	// and the address that a connection arrives on are always served; any other
+	// Host is refused.
+	Hostnames []string
+	// Backend is what the /api routes work with. Without it they are absent and the
 	// snapshot is read from DataRoot.
 	Backend *Backend
 }

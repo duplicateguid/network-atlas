@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -41,7 +43,8 @@ func loadFixture(t *testing.T) fixture {
 }
 
 // fakeStore answers from memory. A method named in failures returns that
-// error. The methods that write are not implemented.
+// error. The methods that write are in fake_edit_test.go,
+// or not implemented.
 type fakeStore struct {
 	model.Store
 	devices    []model.Device
@@ -55,18 +58,20 @@ type fakeStore struct {
 	stats      model.StorageStats
 	failures   map[string]error
 	heard      []model.SightingFilter
+	edits      []model.DeviceEdit
+	onWrite    func()
 }
 
 func (s *fakeStore) Devices(context.Context) ([]model.Device, error) {
-	return s.devices, s.failures["Devices"]
+	return slices.Clone(s.devices), s.failures["Devices"]
 }
 
-func (s *fakeStore) Device(_ context.Context, id string) (model.Device, error) {
+func (s *fakeStore) Device(ctx context.Context, id string) (model.Device, error) {
 	index := slices.IndexFunc(s.devices, func(device model.Device) bool { return device.ID == id })
 	if index < 0 {
 		return model.Device{}, model.ErrNotFound
 	}
-	return s.devices[index], s.failures["Device"]
+	return s.devices[index], errors.Join(ctx.Err(), s.failures["Device"])
 }
 
 func (s *fakeStore) Evidence(context.Context, string) ([]model.Evidence, error) {
@@ -75,9 +80,17 @@ func (s *fakeStore) Evidence(context.Context, string) ([]model.Evidence, error) 
 
 func (s *fakeStore) Host(context.Context) (model.Host, error) { return s.host, s.failures["Host"] }
 
-func (s *fakeStore) Changes(_ context.Context, filter model.ChangeFilter) ([]model.Change, error) {
+// within reports whether a change is one that the times and kinds of a filter
+// select.
+func within(change model.Change, filter model.ChangeFilter) bool {
+	return !change.At.Before(filter.Since) && (filter.Until.IsZero() || !change.At.After(filter.Until)) &&
+		(len(filter.Kinds) == 0 || slices.Contains(filter.Kinds, change.Kind))
+}
+
+func (s *fakeStore) Changes(ctx context.Context, filter model.ChangeFilter) ([]model.Change, error) {
 	if filter.DeviceID != "" {
-		return limited(s.history, filter.Limit), s.failures["History"]
+		history := slices.DeleteFunc(slices.Clone(s.history), func(change model.Change) bool { return !within(change, filter) })
+		return limited(history, filter.Limit), errors.Join(ctx.Err(), s.failures["History"])
 	}
 	var result []model.Change
 	for _, change := range s.changes {
@@ -131,6 +144,8 @@ func (s *fakeStore) Stats(context.Context) (model.StorageStats, error) {
 
 type fakeScheduler struct {
 	model.Scheduler
+	scanned []model.Tier
+	reloads int
 	current *model.ScanRun
 	tiers   []model.TierStatus
 	subnets []model.Subnet
@@ -152,17 +167,70 @@ func (s *fakeScheduler) Subnets(context.Context) ([]model.Subnet, error) {
 	return s.subnets, s.failure["Subnets"]
 }
 
+func (s *fakeScheduler) ScanNow(_ context.Context, tier model.Tier) (model.ScanRun, error) {
+	s.scanned = append(s.scanned, tier)
+	return model.ScanRun{ID: "r1", Tier: tier, Status: model.ScanRunning}, s.failure["ScanNow"]
+}
+
+func (s *fakeScheduler) Reload(ctx context.Context) error {
+	s.reloads++
+	return errors.Join(ctx.Err(), s.failure["Reload"])
+}
+
 type fakeQueue struct {
 	model.EnrichQueue
+	runs    int
+	refusal error // of RunNow
 	status  model.AIStatus
 	failure error
 }
 
 func (q *fakeQueue) Status(context.Context) (model.AIStatus, error) { return q.status, q.failure }
 
+func (q *fakeQueue) RunNow(context.Context) error {
+	q.runs++
+	return q.refusal
+}
+
 type fakeCLI struct {
 	model.AgentCLI
-	info model.CLIInfo
+	info    model.CLIInfo
+	list    model.ModelList
+	check   model.CLICheck
+	failure error
+	// asked holds the arguments of each call of Models.
+	asked []string
+	// takes is how long Check and Models work.
+	takes time.Duration
+	// during runs while Check works.
+	during func()
+}
+
+func (c *fakeCLI) Models(ctx context.Context, cli string, refresh bool) (model.ModelList, error) {
+	c.asked = append(c.asked, fmt.Sprintf("%s %t", cli, refresh))
+	if err := c.work(ctx); err != nil {
+		return model.ModelList{}, err
+	}
+	return c.list, c.failure
+}
+
+func (c *fakeCLI) work(ctx context.Context) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(c.takes):
+		return nil
+	}
+}
+
+func (c *fakeCLI) Check(ctx context.Context) (model.CLICheck, error) {
+	if c.during != nil {
+		c.during()
+	}
+	if err := c.work(ctx); err != nil {
+		return model.CLICheck{}, err
+	}
+	return c.check, c.failure
 }
 
 func (c *fakeCLI) Info(context.Context) model.CLIInfo { return c.info }
@@ -172,10 +240,11 @@ type fakes struct {
 	scheduler *fakeScheduler
 	queue     *fakeQueue
 	cli       *fakeCLI
+	settings  *fakeSettings
 }
 
 func (f fakes) backend() *Backend {
-	return &Backend{Store: f.store, Scheduler: f.scheduler, Queue: f.queue, CLI: f.cli, Events: events.New()}
+	return &Backend{Store: f.store, Scheduler: f.scheduler, Queue: f.queue, CLI: f.cli, Events: events.New(), Settings: f.settings, Remover: f.store}
 }
 
 // sightingsOf turns presence blocks back into one sweep sighting each.
@@ -215,5 +284,6 @@ func newFakes(data fixture) fakes {
 		scheduler: &fakeScheduler{tiers: data.Scans.Tiers[1:], subnets: data.Scans.Subnets, failure: map[string]error{}},
 		queue:     &fakeQueue{status: status},
 		cli:       &fakeCLI{info: info},
+		settings:  &fakeSettings{settings: model.Settings{AI: model.AISettings{Enabled: true}}},
 	}
 }
