@@ -48,15 +48,16 @@ function bar({ count, title }, index, most) {
 
 export function online(series) {
   const bars = onlineBars(series);
-  const most = Math.max(1, ...series.counts);
+  const highest = Math.max(0, ...series.counts);
+  const most = Math.max(1, highest); // the chart needs a height when every count is 0
   const least = Math.min(...series.counts);
   return panel({ class: 'stack tight' },
     el('h2', null, 'Devices online'),
     el('div', { class: 'row apart small dim' },
-      el('span', null, `7 days, peak per ${plural(series.blockHours, 'hour')}`), el('span', null, `Highest ${most}`)),
+      el('span', null, `7 days, peak per ${plural(series.blockHours, 'hour')}`), el('span', null, `Highest ${highest}`)),
     svg('svg', {
       class: 'online', viewBox: `0 0 ${Math.max(1, bars.length)} ${most}`, preserveAspectRatio: 'none', role: 'img',
-      'aria-label': `Devices online over 7 days, between ${least} and ${most}`,
+      'aria-label': `Devices online over 7 days, between ${least} and ${highest}`,
     }, bars.map((entry, index) => bar(entry, index, most))),
     el('div', { class: 'row apart small dim' }, el('span', null, dayMonth(series.start)), el('span', null, 'Now')));
 }

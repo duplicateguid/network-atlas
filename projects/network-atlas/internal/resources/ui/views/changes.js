@@ -33,6 +33,9 @@ class ChangesView {
     this.root = root;
     this.response = null; // the last model.ChangesResponse of the chosen range
     this.failed = false;
+    // { attention, online } of the last response: they do not depend on the
+    // range, so they stay while another one loads, or fails to.
+    this.side = null;
     this.devices = null; // the stored devices by id
     this.revision = 0; // counts what events and edits did to devices
     this.limit = pageSize;
@@ -103,17 +106,22 @@ class ChangesView {
       if (outdated()) return;
       this.context.setNetwork(response.network);
       this.response = response;
+      this.side = { attention: response.attention, online: response.online };
       this.failed = false;
-      this.problem.replaceChildren();
+      this.clearProblem();
     } catch (error) {
       if (outdated() || error.name === 'AbortError') return;
       this.failed = true;
-      this.problem.replaceChildren(failure('Changes unavailable', error, () => {
-        this.feedSection.focus({ preventScroll: true }); // the button goes when it works
-        this.reload();
-      }));
+      // An equal panel stays, so its button keeps the focus and the alert is not repeated.
+      redraw(this.problem, [failure('Changes unavailable', error, () => this.reload())]);
     }
     this.render();
+  }
+
+  clearProblem() {
+    // "Try again" goes with the panel, so its focus moves to the feed.
+    if (this.problem.contains(document.activeElement)) this.feedSection.focus({ preventScroll: true });
+    this.problem.replaceChildren();
   }
 
   /** Tells what the feed cannot: which devices are still stored, and are known. */
@@ -184,10 +192,14 @@ class ChangesView {
   render() {
     this.renderFilters();
     this.renderFeed();
-    if (!this.response) return; // the side does not depend on the range, so it stays
-    redraw(this.comparison, [comparisonBar(this.response.comparison)]);
+    if (this.response) redraw(this.comparison, [comparisonBar(this.response.comparison)]);
+    this.renderSide();
+  }
+
+  renderSide() {
+    if (!this.side) return;
     this.renderAttention();
-    redraw(this.online, [online(this.response.online)]);
+    redraw(this.online, [online(this.side.online)]);
   }
 
   renderFilters() {
@@ -224,7 +236,7 @@ class ChangesView {
   }
 
   renderAttention() {
-    const items = this.response.attention.filter((item) => !this.devices || stillNeedsLook(item, this.devices.get(item.deviceId)));
+    const items = this.side.attention.filter((item) => !this.devices || stillNeedsLook(item, this.devices.get(item.deviceId)));
     redrawKeyed(this.attention, [attention(items, this.devices, {
       all: this.allAttention,
       onAll: () => {
