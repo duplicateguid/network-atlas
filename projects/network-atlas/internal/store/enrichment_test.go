@@ -1,6 +1,8 @@
 package store
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -152,6 +154,124 @@ func TestEnrichments(t *testing.T) {
 	if status := deviceOf(t, s, routerID).Enrichment; status != model.EnrichmentAnalysing {
 		t.Errorf("status = %q", status)
 	}
+}
+
+func TestEnrichmentsKeepTheProposedNames(t *testing.T) {
+	s := openTest(t)
+	applyDevices(t, s, router())
+	for _, test := range []struct {
+		name  string
+		names []string
+		want  []string
+	}{
+		{"oldest first", []string{"Hallway", "Attic"}, []string{"Hallway", "Attic"}},
+		{"replaced", []string{"Loft, upper"}, []string{"Loft, upper"}},
+		{"none", nil, nil},
+		{"an empty list", []string{}, nil},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			state := model.Enrichment{DeviceID: routerID, Status: model.EnrichmentDone, ProposedNames: test.names}
+			must(t, s.SaveEnrichments(t.Context(), []model.Enrichment{state}))
+			states, err := s.Enrichments(t.Context())
+			must(t, err)
+			state.ProposedNames = test.want
+			wantEqual(t, "states", states, []model.Enrichment{state})
+		})
+	}
+}
+
+func TestEnrichmentsReportDamagedNames(t *testing.T) {
+	s := openTest(t)
+	applyDevices(t, s, router())
+	must(t, s.SaveEnrichments(t.Context(), []model.Enrichment{{DeviceID: routerID}}))
+	_, err := s.writer.ExecContext(t.Context(), "UPDATE enrichments SET proposed_names_json = '{'")
+	must(t, err)
+	if _, err := s.Enrichments(t.Context()); err == nil {
+		t.Error("a damaged list was read")
+	}
+}
+
+func TestAcceptingSuggestedTagsAddsThem(t *testing.T) {
+	for name, test := range map[string]struct {
+		shown     []string
+		suggested string
+		want      []string
+	}{
+		"no tags yet":     {nil, "iot,kitchen", []string{"iot", "kitchen"}},
+		"after the shown": {[]string{"wired", "attic"}, "iot", []string{"wired", "attic", "iot"}},
+		"without repeats": {[]string{"iot", "attic"}, "kitchen, iot", []string{"iot", "attic", "kitchen"}},
+		"room for one": {
+			numberedTags(model.MaxTags - 1), "iot,kitchen", append(numberedTags(model.MaxTags-1), "iot"),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := openTest(t)
+			applyDevices(t, s, router())
+			_, err := s.EditDevice(t.Context(), routerID, model.DeviceEdit{Tags: &test.shown}, testNow)
+			must(t, err)
+			must(t, s.AddSuggestions(t.Context(), routerID, []model.Fact{suggested(model.FieldTags, test.suggested)}))
+			offer := factOf(t, deviceOf(t, s, routerID), model.FieldTags, model.LevelSuggested)
+			later := testNow.Add(time.Hour)
+			got, err := s.ResolveSuggestion(t.Context(), routerID, offer.ID, model.SuggestionAccept, later)
+			must(t, err)
+			wantEqual(t, "tags", got.Tags, test.want)
+			change := read(t, s.Changes, model.ChangeFilter{})[0]
+			from, to := strings.Join(test.shown, tagSeparator), strings.Join(test.want, tagSeparator)
+			if change.Field != model.FieldTags || change.From != from || change.To != to {
+				t.Errorf("change = %+v, want from %q to %q", change, from, to)
+			}
+		})
+	}
+}
+
+func numberedTags(count int) []string {
+	tags := make([]string, count)
+	for index := range tags {
+		tags[index] = fmt.Sprintf("tag%d", index)
+	}
+	return tags
+}
+
+func TestAcceptingWithoutAChangeRecordsNothing(t *testing.T) {
+	full := numberedTags(model.MaxTags)
+	for name, test := range map[string]struct {
+		edit  model.DeviceEdit
+		offer model.Fact
+	}{
+		"no room for tags": {model.DeviceEdit{Tags: &full}, suggested(model.FieldTags, "iot")},
+		"the shown model":  {model.DeviceEdit{}, suggested(model.FieldModel, "Pro 6")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := openTest(t)
+			applyDevices(t, s, router(stated(model.FieldModel, "Pro 6")))
+			before, err := s.EditDevice(t.Context(), routerID, test.edit, testNow)
+			must(t, err)
+			edited := model.ChangeFilter{Kinds: []model.ChangeKind{model.ChangeEdited}}
+			changes := read(t, s.Changes, edited)
+			must(t, s.AddSuggestions(t.Context(), routerID, []model.Fact{test.offer}))
+			offer := factOf(t, deviceOf(t, s, routerID), test.offer.Field, model.LevelSuggested)
+			got, err := s.ResolveSuggestion(t.Context(), routerID, offer.ID, model.SuggestionAccept, testNow)
+			must(t, err)
+			wantEqual(t, "tags", got.Tags, before.Tags)
+			wantEqual(t, "model", got.Model, before.Model)
+			wantEqual(t, "changes", read(t, s.Changes, edited), changes)
+			_, err = s.ResolveSuggestion(t.Context(), routerID, offer.ID, model.SuggestionAccept, testNow)
+			wantError(t, err, model.ErrNotFound)
+		})
+	}
+}
+
+func TestDismissingSuggestedTagsKeepsTheShownOnes(t *testing.T) {
+	s := openTest(t)
+	applyDevices(t, s, router())
+	tags := []string{"wired"}
+	_, err := s.EditDevice(t.Context(), routerID, model.DeviceEdit{Tags: &tags}, testNow)
+	must(t, err)
+	must(t, s.AddSuggestions(t.Context(), routerID, []model.Fact{suggested(model.FieldTags, "iot")}))
+	offer := factOf(t, deviceOf(t, s, routerID), model.FieldTags, model.LevelSuggested)
+	got, err := s.ResolveSuggestion(t.Context(), routerID, offer.ID, model.SuggestionDismiss, testNow)
+	must(t, err)
+	wantEqual(t, "tags", got.Tags, tags)
 }
 
 func TestSuggestedWithoutASuggestionIsDone(t *testing.T) {

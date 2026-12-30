@@ -1,11 +1,15 @@
 package model
 
+// MaxTags is the most tags that an edit or an accepted suggestion gives a device.
+const MaxTags = 32
+
 // DeviceEdit is the body of PATCH /api/devices/{id}. A field left out is not
 // changed. An empty value removes the user's edit, so that what was discovered
 // shows again. A tag cannot contain a comma. Known records no change.
 type DeviceEdit struct {
 	Name  *string     `json:"name,omitempty"`
 	Type  *DeviceType `json:"type,omitempty"`
+	Model *string     `json:"model,omitempty"`
 	Tags  *[]string   `json:"tags,omitempty"`
 	Note  *string     `json:"note,omitempty"`
 	Known *bool       `json:"known,omitempty"`
