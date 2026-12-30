@@ -339,21 +339,24 @@ func TestBannersStopReadingAtTheCap(t *testing.T) {
 	}
 }
 
-// Old devices speak only old versions and suites.
-func TestBannersReadOldTLS(t *testing.T) {
+// A device that offers only old versions or weak suites shows nothing over TLS.
+func TestBannersRequireModernTLS(t *testing.T) {
+	read := []bannerFact{
+		{443, model.FieldTLSSubject, bannerSubject},
+		{443, model.FieldHTTPTitle, bannerTitle},
+		{443, model.FieldHTTPServer, bannerServer},
+	}
 	cases := []struct {
 		name    string
 		version uint16
 		suites  []uint16
+		want    []bannerFact
 	}{
-		{"TLS 1.0", tls.VersionTLS10, nil},
-		{"TLS 1.1", tls.VersionTLS11, nil},
-		{"TLS 1.2 with an RSA key exchange", tls.VersionTLS12, []uint16{tls.TLS_RSA_WITH_AES_128_CBC_SHA}},
-	}
-	want := []bannerFact{
-		{443, model.FieldTLSSubject, bannerSubject},
-		{443, model.FieldHTTPTitle, bannerTitle},
-		{443, model.FieldHTTPServer, bannerServer},
+		{"only TLS 1.0", tls.VersionTLS10, nil, nil},
+		{"only TLS 1.1", tls.VersionTLS11, nil, nil},
+		{"TLS 1.2 with only an RSA key exchange", tls.VersionTLS12, []uint16{tls.TLS_RSA_WITH_AES_128_CBC_SHA}, nil},
+		{"only TLS 1.2", tls.VersionTLS12, nil, read},
+		{"only TLS 1.3", tls.VersionTLS13, nil, read},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -361,8 +364,8 @@ func TestBannersReadOldTLS(t *testing.T) {
 			bannerTLS(t, fake, serveBannerPage,
 				&tls.Config{MinVersion: test.version, MaxVersion: test.version, CipherSuites: test.suites})
 			got := bannerFacts(probeBanners(t, fake, testBanners(fake, patient)))
-			if !slices.Equal(got, want) {
-				t.Errorf("got %v, want %v", got, want)
+			if !slices.Equal(got, test.want) {
+				t.Errorf("got %v, want %v", got, test.want)
 			}
 		})
 	}
