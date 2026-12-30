@@ -139,7 +139,7 @@ type ModelSource string
 // The sources of a model list.
 const (
 	ModelsFromCLI      ModelSource = "cli"
-	ModelsFromStale    ModelSource = "stale"    // a refresh failed
+	ModelsFromStale    ModelSource = "stale"    // an earlier list, not current
 	ModelsFromFallback ModelSource = "fallback" // nothing was ever read
 )
 
