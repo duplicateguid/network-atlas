@@ -35,6 +35,7 @@ const (
 var (
 	errNotFound = errors.New("not found on PATH")
 	errSilent   = errors.New("it printed nothing")
+	errClosed   = errors.New("the program is shutting down")
 )
 
 // Settings is the part of model.SettingsStore that a Service uses. The settings
@@ -69,16 +70,52 @@ type Service struct {
 	history map[CLI]history
 
 	catalogue catalogue
+
+	// life ends with Close, and running counts the CLIs that are out. closing
+	// guards the start of each against Close.
+	life    context.Context
+	end     context.CancelFunc
+	closing sync.Mutex
+	running sync.WaitGroup
 }
 
 var _ model.AgentCLI = (*Service)(nil)
 
 // New returns a Service. It starts no CLI.
 func New(settings Settings) *Service {
+	life, end := context.WithCancel(context.Background())
 	return &Service{
 		settings: settings, askTimeout: AskTimeout, listTimeout: listTimeout, now: time.Now,
-		history: map[CLI]history{},
+		history: map[CLI]history{}, life: life, end: end,
 	}
+}
+
+// Close stops every CLI that is running, those that list models too, and
+// returns once they are gone and their directories are removed. No CLI starts
+// after it.
+func (s *Service) Close() {
+	s.closing.Lock()
+	s.end()
+	s.closing.Unlock()
+	s.running.Wait()
+}
+
+// hold returns a context for running a CLI, which also ends with Close, and the
+// function that says the CLI is gone. It fails once the Service is closed.
+func (s *Service) hold(ctx context.Context) (context.Context, func(), error) {
+	s.closing.Lock()
+	defer s.closing.Unlock()
+	if s.life.Err() != nil {
+		return nil, nil, errClosed
+	}
+	s.running.Add(1)
+	held, cancel := context.WithCancel(ctx)
+	stop := context.AfterFunc(s.life, cancel)
+	return held, func() {
+		stop()
+		cancel()
+		s.running.Done()
+	}, nil
 }
 
 // configured reads which CLI and model to use and whether AI is on.
@@ -176,6 +213,11 @@ func (s *Service) ask(ctx context.Context, cli CLI, name, prompt string) (Reply,
 	if prompt == "" || prompt[0] == '-' || len(prompt) > MaxPrompt || strings.ContainsRune(prompt, 0) {
 		return reply, fmt.Errorf("%w: the prompt cannot be passed to %s", model.ErrInvalid, cli)
 	}
+	ctx, release, err := s.hold(ctx)
+	if err != nil {
+		return reply, err
+	}
+	defer release()
 	ctx, cancel := context.WithTimeout(ctx, s.askTimeout)
 	defer cancel()
 	start, done, err := prepare(cli)

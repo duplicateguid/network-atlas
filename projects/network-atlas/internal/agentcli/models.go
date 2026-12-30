@@ -146,10 +146,8 @@ func (s *Service) readModels(ctx context.Context, refresh bool) error {
 	}
 	timeout := s.listTimeout
 	run := s.catalogue.join(s.now(), refresh, func(run *listingRun) {
-		// The listing is for every caller, so none of them can stop it.
-		limited, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
-		defer cancel()
-		models, err := listCopilotModels(limited)
+		// The listing is for every caller, so none of them can stop it. Close does.
+		models, err := s.listWithin(context.WithoutCancel(ctx), timeout)
 		s.catalogue.finish(run, models, err, s.now())
 	})
 	if run == nil {
@@ -164,6 +162,18 @@ func (s *Service) readModels(ctx context.Context, refresh bool) error {
 		return run.err
 	}
 	return nil
+}
+
+// listWithin asks copilot for its models, for at most timeout.
+func (s *Service) listWithin(ctx context.Context, timeout time.Duration) ([]model.AIModel, error) {
+	ctx, release, err := s.hold(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	return listCopilotModels(ctx)
 }
 
 func gaveUp(ctx context.Context) error {
