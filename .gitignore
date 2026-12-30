@@ -1,5 +1,5 @@
 *.html
-!projects/network-atlas/internal/resources/network-map.html
+!projects/network-atlas/internal/resources/ui/*.html
 network-data/
 artifacts/
 logs/

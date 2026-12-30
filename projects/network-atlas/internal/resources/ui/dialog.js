@@ -1,0 +1,52 @@
+// Questions that need an answer before something happens.
+
+import { button, el, panel } from './components.js';
+
+/** Shows a dialog and resolves with the value given to close, or null when dismissed. */
+function ask(title, build) {
+  return new Promise((resolve) => {
+    let answer = null;
+    const dialog = el('dialog', { class: 'dialog', 'aria-label': title });
+    const close = (value) => {
+      answer = value;
+      dialog.close();
+    };
+    dialog.append(panel({ class: 'stack' }, el('h2', null, title), build(close)));
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(answer);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+const actions = (close, submit) =>
+  el('div', { class: 'row' }, submit, button('Cancel', () => close(null)));
+
+/**
+ * Asks for a line of text. Resolves with the trimmed text, which may be empty,
+ * or null when cancelled. options is a list of values to offer.
+ */
+export function askText({ title, label, value = '', hint, submit = 'Save', options = [] }) {
+  return ask(title, (close) => {
+    const listId = options.length ? 'dialog-options' : undefined;
+    const input = el('input', { class: 'field', type: 'text', value, list: listId, autocomplete: 'off', maxlength: 200, autofocus: true });
+    const send = (event) => {
+      event.preventDefault();
+      close(input.value.trim());
+    };
+    return el('form', { class: 'stack', onsubmit: send },
+      el('label', { class: 'stack tight' }, el('span', { class: 'label' }, label), input),
+      listId && el('datalist', { id: listId }, options.map((option) => el('option', { value: option }))),
+      hint && el('span', { class: 'dim' }, hint),
+      actions(close, el('button', { type: 'submit', class: 'btn primary' }, submit)));
+  });
+}
+
+/** Asks before something that cannot be undone. Resolves with true or false. */
+export const confirm = async ({ title, text, submit, kind = 'danger' }) =>
+  Boolean(await ask(title, (close) => [
+    el('p', { class: 'dim' }, text),
+    actions(close, button(submit, () => close(true), { kind })),
+  ]));

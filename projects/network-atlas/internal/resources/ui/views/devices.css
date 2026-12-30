@@ -1,0 +1,59 @@
+/* Rules only the devices view uses. */
+.overview{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.overview>.scope-panel{flex:1 1 300px;max-width:380px}
+.overview>.stack{flex:2 1 420px;gap:12px}
+@media (max-width:760px){.overview>.scope-panel{max-width:none}}
+
+.scope{display:block;width:100%;max-width:340px;margin:0 auto;font:10px var(--mono);letter-spacing:.08em;overflow:hidden}
+.scope-grid{fill:none;stroke:var(--aqua-dim);stroke-opacity:.7}
+.scope-sectors{stroke-opacity:.35;stroke-dasharray:2 6}
+.scope-sweep{fill:var(--aqua);fill-opacity:.1;transform-origin:150px 150px;animation:scope-sweep 8s linear infinite;pointer-events:none}
+.scope-ring-label{fill:#7f98a2;font-size:9px;pointer-events:none}
+.scope-sector{fill:var(--aqua);pointer-events:none}
+.contact{fill:var(--aqua);cursor:pointer}
+.contact.new{fill:var(--amber)}
+.contact.away,.legend-away{fill:var(--away);color:var(--away)}
+.contact text{letter-spacing:0}
+.contact:hover .contact-dot{fill:#fff}
+.contact-target{fill:transparent}
+.contact-self{fill:var(--text)}
+.contact-selected{fill:none;stroke:#fff;stroke-width:1.4}
+.contact-ping{fill:none;stroke:var(--amber);transform-box:fill-box;transform-origin:center;animation:scope-ping 2.4s ease-out infinite}
+@keyframes scope-sweep{to{transform:rotate(360deg)}}
+@keyframes scope-ping{from{transform:scale(.5);opacity:1}to{transform:scale(1.6);opacity:0}}
+
+.searchbox{display:flex;align-items:center;flex:1 1 260px;gap:8px;padding-left:12px;background:var(--well);border-bottom:1px solid var(--aqua-dim);color:var(--dim)}
+.searchbox .field{flex:1;min-width:0;padding-left:0;border:0}
+.searchbox:focus-within{border-bottom-color:var(--aqua)}
+.searchbox .field:focus-visible{outline:0}
+
+.devices{min-width:720px}
+.devices tbody tr{cursor:pointer}
+.devices tbody tr:hover>*{background:rgba(25,245,207,.1)}
+.devices tbody tr.selected:hover>*{background:rgba(25,245,207,.16)}
+.col-device{width:32%}.col-address{width:16%}.col-state{width:14%}.col-presence{width:18%}.col-services{width:20%}
+.device-name{padding:0;border:0;background:none;color:inherit;font:500 14px var(--display);text-align:left;cursor:pointer}
+.enrichment{display:flex;align-items:center;gap:8px;margin-top:4px}
+.enrichment.waiting{opacity:.75}
+.enrichment .running{flex:1;max-width:120px}
+
+.columns>.device-side{padding:1px}
+/* The panel's plate does not scroll, so the content does. */
+.side-content{display:flex;flex-direction:column;gap:14px;padding:17px;overflow-y:auto}
+.side-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.side-head .grow{flex-basis:0}
+.side-head h2{font-size:17px;letter-spacing:.06em;text-transform:none}
+.side-state{align-items:flex-end;gap:8px}
+.side-close{display:none}
+.history-line{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px}
+
+/* Wide: the panel stays in sight beside a long table. Narrow: it slides over. */
+@media (min-width:1101px){
+  .columns>.device-side{position:sticky;top:20px}
+  .side-content{max-height:calc(100vh - 40px)}
+}
+@media (max-width:1100px){
+  .columns>.device-side{position:fixed;top:0;right:0;bottom:0;z-index:8;width:min(400px,100vw);max-width:none}
+  .side-content{height:100%}
+  .side-close{display:block}
+}
