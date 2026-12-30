@@ -60,7 +60,7 @@ type DeviceResponse struct {
 	Network  NetworkStatus `json:"network"`
 	Device   DeviceView    `json:"device"`
 	Evidence []Evidence    `json:"evidence"`
-	History  []Change      `json:"history"` // newest first
+	History  []Change      `json:"history"` // newest first, at most 200
 }
 
 // ChangeRange is the period GET /api/changes covers, as its range parameter.
