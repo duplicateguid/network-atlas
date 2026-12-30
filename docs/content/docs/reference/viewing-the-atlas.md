@@ -22,4 +22,14 @@ Forgetting a device removes its facts, tags, note and presence, but its past cha
 
 What you set yourself wins over anything discovered. Clearing a name or type shows the discovered one again. An accepted suggestion for the model stays: there is no edit that changes or removes it.
 
+The changes view lists what happened on the network over the last 24 hours, 7 days or 30 days, grouped by day:
+
+- filters for new devices, devices that came and went, addresses, services and this machine;
+- how many sweeps finished in that period, and how many of them found a change;
+- buttons on a new device to name it or mark it as known;
+- the devices that need a look: new ones that are not identified, and ones with a private MAC. Marking a device as known takes it off this list;
+- the highest number of devices online in each 4-hour block of the last 7 days.
+
+Your own edits are not in this list; they are in the history of each device. A long list is shown 50 changes at a time.
+
 `/network-map.html`, the address of the earlier page, shows the dashboard too. The snapshot stays available at `/network-data/latest.json`.
