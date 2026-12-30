@@ -26,14 +26,31 @@ test('a device that was analysed and is still unidentified says so', () => {
   assert.ok(!isUnanswered(answered({ enrichment: 'queued' })));
 });
 
+const show = (device, actions = {}) => header(device, actions).filter(Boolean);
+const suggestButton = (nodes) => nodes[0].querySelectorAll('button')[0];
+
 test('the device page says what there is to go on and asks again', () => {
   let asked = 0;
-  const show = (device) => header(device, { onAnalyse: () => { asked += 1; } }).filter(Boolean);
-  const row = show(answered({ facts: [fact('vendor', 'derived')] })).at(-1);
-  assert.match(row.textContent, /Still unidentified\. Only this is known to go on: the vendor\./);
-  row.querySelectorAll('button').find((node) => node.textContent === 'Analyse again').click();
+  const nodes = show(answered({ facts: [fact('vendor', 'derived')] }), { onSuggest: () => { asked += 1; } });
+  assert.match(nodes.at(-1).textContent, /Still unidentified\. Only this is known to go on: the vendor\./);
+  assert.equal(nodes.at(-1).querySelectorAll('button').length, 0);
+  suggestButton(nodes).click();
   assert.equal(asked, 1);
-  assert.ok(!show(answered({ type: 'nas' })).some((node) => node.textContent.includes('Analyse again')));
+});
+
+test('every device can be asked about, by a name that says whether it was before', () => {
+  const cases = [
+    [{ enrichment: undefined }, 'Suggest a name', false],
+    [{ enrichment: 'queued' }, 'Suggest a name', false],
+    [{ enrichment: 'queued', facts: [{ id: 'x', field: 'name', level: 'suggested', value: 'y' }] }, 'Suggest again', false],
+    [{ enrichment: 'done', type: 'nas' }, 'Suggest again', false],
+    [{ enrichment: 'failed' }, 'Suggest again', false],
+    [{ enrichment: 'analysing' }, 'Suggest again', true],
+  ];
+  for (const [change, label, disabled] of cases) {
+    const button = suggestButton(show(answered(change)));
+    assert.deepEqual([button.textContent, button.getAttribute('disabled') !== null], [label, disabled]);
+  }
 });
 
 test('the evidence is what discovery found, not what a model or the user said', () => {
