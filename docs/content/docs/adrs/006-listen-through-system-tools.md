@@ -14,7 +14,7 @@ Noticing a device between scans means listening for neighbour and mDNS events. T
 
 ## Decision
 
-Network Atlas runs `ip monitor neigh` and `avahi-browse -rp` as long-running subprocesses and reads their output.
+Network Atlas runs `ip monitor neigh` and `avahi-browse -arpk` as long-running subprocesses and reads their output.
 
 ## Rejected alternatives
 
@@ -23,5 +23,6 @@ Network Atlas runs `ip monitor neigh` and `avahi-browse -rp` as long-running sub
 ## Consequences
 
 - Listening uses the same tools as collection and adds no dependency.
+- Listening is not silent on the network. The listeners send no probes, but `avahi-browse` makes `avahi-daemon` send ordinary mDNS queries on every interface avahi uses.
 - The daemon has to supervise both processes: restart one that exits and stop them cleanly.
 - When a tool is missing, its listener is off. This is reported once.
