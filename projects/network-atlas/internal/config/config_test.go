@@ -105,3 +105,39 @@ func TestValidate(t *testing.T) {
 		}
 	}
 }
+
+func TestSaveReplacesTheFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	link := filepath.Join(dir, "linked.yaml")
+	if err := os.WriteFile(path, []byte("server_port: 9000\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(path, link); err != nil {
+		t.Fatal(err)
+	}
+	cfg := Default()
+	cfg.ServerPort = 9001
+	if err := SaveTo(cfg, link); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Lstat(link)
+	if err != nil || info.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("the link was replaced: %v, %v", info, err)
+	}
+	info, err = os.Stat(path)
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("mode = %v, %v", info, err)
+	}
+	loaded, err := LoadFrom(path)
+	if err != nil || loaded.ServerPort != 9001 {
+		t.Fatalf("loaded = %d, %v", loaded.ServerPort, err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("left behind: %v, %v", entries, err)
+	}
+	if err := SaveTo(cfg, dir); err == nil {
+		t.Fatal("a directory was replaced")
+	}
+}
