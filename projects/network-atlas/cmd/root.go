@@ -50,7 +50,7 @@ func newRootCmd() *cobra.Command {
 		},
 		Commands: []*cobra.Command{
 			newCollectCmd(),
-			newGenerateCmd(),
+			newGenerateCmd(), newImportCmd(),
 			newValidateCmd(),
 			newSchemaCmd(),
 			newDaemonCmd(),

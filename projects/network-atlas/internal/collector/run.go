@@ -28,10 +28,6 @@ const (
 type plan struct {
 	tiers   []model.Tier
 	subnets []model.Subnet
-	// connected takes the subnets from the routes of this machine instead.
-	connected bool
-	// noSubnets is what to say when there is nothing to probe.
-	noSubnets string
 }
 
 // run is one run on its way.
@@ -69,13 +65,6 @@ func (r *run) steps(ctx context.Context) error {
 	r.progress.update(func(p *model.ScanProgress) { p.Step, p.Steps = stepLocal, lastStep })
 	if err := r.captureAll(ctx, localCaptures); err != nil || ctx.Err() != nil {
 		return err
-	}
-	if r.connected {
-		subnets, err := connectedSubnets(r.directory)
-		if err != nil {
-			return err
-		}
-		r.subnets = subnets
 	}
 	targets, err := r.targets()
 	if err != nil {
