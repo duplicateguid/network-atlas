@@ -25,10 +25,11 @@ ai:
 
 There is no key to set. A full MAC address, raw captures and usernames are never sent, and no setting changes that; see [the decision on what is sent](../adrs/014-ai-payload.md).
 
-For example, to regenerate and publish an existing collection:
+For example, to add the runs of an earlier release to the store and publish a snapshot of it:
 
 ```bash
-network-atlas generate network-data/20261121-160233 --publish
+network-atlas import
+network-atlas generate --publish
 ```
 
-A run without `collection-complete.txt` is rejected. Generation and validation happen before publication, and a failed generation does not replace a valid `latest.json`.
+A run without `collection-complete.txt` is not imported. A snapshot is validated before it is written, and a failed generation does not replace a valid `latest.json`.

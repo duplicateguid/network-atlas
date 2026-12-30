@@ -8,6 +8,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -33,7 +34,7 @@ func newRunDirectory(root string, at time.Time) (string, error) {
 	for suffix := 1; ; suffix++ {
 		err := os.Mkdir(directory, directoryMode)
 		if err == nil {
-			return directory, nil
+			return directory, markRun(directory, at)
 		}
 		if !errors.Is(err, fs.ErrExist) {
 			return "", err
@@ -75,6 +76,7 @@ func writeMarker(directory string, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	files = slices.DeleteFunc(files, func(file os.DirEntry) bool { return file.Name() == runMarkerFile })
 	return writeCapture(directory, "collection-complete",
 		fmt.Sprintf("Collection finished: %s\nFiles: %d\n", formatTime(now), len(files)))
 }

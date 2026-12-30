@@ -11,7 +11,7 @@ Building requires Linux, [Go](https://go.dev/) 1.27.5 or newer, and [Task](https
 # Build artifacts/network-atlas
 task build
 
-# Collect raw evidence, generate a snapshot, and publish latest.json
+# Sweep and inventory the approved subnets once, and publish latest.json
 network-atlas collect
 
 # Serve the page on loopback HTTPS

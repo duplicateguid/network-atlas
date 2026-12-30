@@ -28,7 +28,7 @@ const (
 	// The limits on the descriptions of one subnet. One address has a limit of
 	// its own, so that it cannot use up that of the others.
 	upnpMaxDescriptions = 128
-	upnpMaxPerAddress   = 4
+	upnpMaxPerAddress   = 8
 	upnpMaxFetches      = 16
 	upnpFetchDeadline   = 2 * time.Second
 )
@@ -158,7 +158,8 @@ func (p *UPnP) search(ctx context.Context, link upnpLink) ([]upnpLocation, error
 	return found.list, nil
 }
 
-// upnpLocations collects locations, each once and a few for each address.
+// upnpLocations collects locations, each once, and of one address only the
+// first upnpMaxPerAddress that answer.
 type upnpLocations struct {
 	list       []upnpLocation
 	perAddress map[netip.Addr]int

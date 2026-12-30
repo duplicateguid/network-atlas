@@ -10,7 +10,7 @@ The local network, at a glance.
 
 Network Atlas is a native Go CLI and local web dashboard. It collects a point-in-time inventory of the current Linux machine, its private local network, attached USB and PCI hardware, advertised network services, and selected listening sockets. The embedded HTML page presents the resulting JSON as an interactive graph.
 
-Collection remains manual: there is no scheduler, polling loop, backend mutation API, or embedded fallback snapshot.
+While it runs, the server listens for devices and scans on a schedule, keeping what it finds in a local database. It probes only the subnets that you approve.
 
 ![Network Atlas overview with fictional demonstration data](docs/static/images/network-atlas-overview.png)
 
@@ -29,7 +29,7 @@ Building requires Linux, [Go](https://go.dev/) 1.27.5 or newer, and [Task](https
 # Build artifacts/network-atlas
 task build
 
-# Collect raw evidence, generate a snapshot, and publish latest.json
+# Sweep and inventory the approved subnets once, and publish latest.json
 network-atlas collect
 
 # Serve the page on loopback HTTPS
@@ -69,8 +69,9 @@ Logs rotate at 10 MiB, with four gzip archives. `daemon foreground` is the syste
 ## Commands
 
 ```bash
-network-atlas collect [--output-root network-data]
-network-atlas generate [RUN] [--output-root network-data] [--publish]
+network-atlas collect [--output-root DIR]
+network-atlas generate [--output-root DIR] [--publish]
+network-atlas import [RUN] [--output-root DIR]
 network-atlas validate SNAPSHOT
 network-atlas schema
 network-atlas serve [--root .] [--bind 127.0.0.1] [--port 8000]
@@ -79,22 +80,26 @@ network-atlas tls status|trust|regenerate|export-ca
 network-atlas update
 ```
 
-- `collect` creates a timestamped raw run, generates its `snapshot.json`, and atomically publishes `latest.json`.
-- `generate` converts an existing raw run into JSON. With no `RUN`, it selects the newest complete run under `--output-root`; `--publish` also replaces `latest.json`.
+- `collect` runs one sweep and one inventory into the store (`atlas.db` in the data directory) and atomically replaces `latest.json`. It probes only the subnets in `scan.approved_subnets`, and names the connected ones that are not approved.
+- `generate` writes `snapshot.json` from the store; `--publish` also replaces `latest.json`.
+- `import` adds earlier raw runs to the store, the oldest first, so that devices keep when they were first seen. Without `RUN` it takes every complete run in the data directory that `collect` or the service did not make. It sends nothing to the network, and a run is imported once.
 - `validate` checks the snapshot version, required fields, node categories, statuses, unique IDs, facts, services, and evidence.
 - `schema` prints the packaged JSON Schema.
-- `serve` runs in the foreground and serves only the dashboard (`/`, `/network-map.html` and its files under `/ui/`), `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed.
+- `serve` runs in the foreground. It listens for devices, scans on schedule and serves only the dashboard (`/`, `/network-map.html` and its files under `/ui/`), `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed. Only one `serve` or daemon can use a data directory at a time. The inventory, once a day by default, reads the service banners (ports 22, 80, 443, 8080 and 8443) of the online devices on approved networks; a sweep does not.
 - `tls status` shows configuration and certificate expiry, `trust` performs interactive CA trust setup, `regenerate` replaces the CA and server certificate, and `export-ca [PATH]` writes the CA to a file or standard output.
+
+`--output-root` defaults to `data_root` of the configuration. The raw captures of a run are deleted after 7 days. Runs made by earlier releases are not marked as such and are kept until you delete them.
 
 The configuration supports `data_root`, `listen_address`, `server_port`, `bare_port`, `tls.enabled`, `tls.cert_file`, and `tls.key_file`. Custom certificate and key paths must be supplied together. Set `auto_update: false` to disable release update checks and omit the `update` command.
 
-For example, to regenerate and publish an existing collection:
+For example, to add the runs of an earlier release to the store and publish a snapshot of it:
 
 ```bash
-network-atlas generate network-data/20261121-160233 --publish
+network-atlas import
+network-atlas generate --publish
 ```
 
-A run without `collection-complete.txt` is rejected. Generation and validation happen before publication, and a failed generation does not replace a valid `latest.json`.
+A run without `collection-complete.txt` is not imported. A snapshot is validated before it is written, and a failed generation does not replace a valid `latest.json`.
 
 ## Viewing the atlas
 
@@ -117,9 +122,10 @@ network-data/
 │   ├── metadata.txt
 │   ├── ip-addresses.txt
 │   ├── ... other raw command captures ...
-│   ├── collection-complete.txt
-│   └── snapshot.json
-└── latest.json
+│   └── collection-complete.txt
+├── atlas.db
+├── latest.json
+└── snapshot.json
 artifacts/
 └── network-atlas
 ```

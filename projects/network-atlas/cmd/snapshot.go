@@ -1,41 +1,79 @@
 package cmd
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
-	"udit.ca/network-atlas/internal/collector"
-	"udit.ca/network-atlas/internal/generator"
+	"udit.ca/network-atlas/internal/app"
+	"udit.ca/network-atlas/internal/config"
+	"udit.ca/network-atlas/internal/export"
 	"udit.ca/network-atlas/internal/schema"
+	"udit.ca/network-atlas/internal/store"
 )
+
+const (
+	outputRootFlag  = "output-root"
+	outputRootUsage = "Data directory (default: data_root of the configuration)"
+)
+
+// dataDirectory is the directory that was named, else data_root of the
+// configuration.
+func dataDirectory(named string) (string, error) {
+	if named != "" {
+		return filepath.Abs(named)
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		return "", err
+	}
+	return cfg.AbsoluteDataRoot()
+}
+
+// withApp opens a data directory, does work with it and closes it.
+func withApp(cmd *cobra.Command, named string, work func(context.Context, *app.App) error) (err error) {
+	root, err := dataDirectory(named)
+	if err != nil {
+		return err
+	}
+	opened, err := app.Open(cmd.Context(), app.Options{DataRoot: root, Log: cmd.OutOrStdout()})
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, opened.Close()) }()
+	return work(cmd.Context(), opened)
+}
 
 func newCollectCmd() *cobra.Command {
 	var outputRoot string
 	cmd := &cobra.Command{
 		Use:   "collect",
-		Short: "Collect raw evidence and publish a snapshot",
+		Short: "Run one sweep and inventory and publish a snapshot",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			root, err := filepath.Abs(outputRoot)
-			if err != nil {
-				return err
-			}
-			run, err := collector.Collect(cmd.Context(), root, cmd.OutOrStdout())
-			if err != nil {
-				return err
-			}
-			snapshot, err := generator.Generate(run, true)
-			if err != nil {
-				return err
-			}
-			fmt.Fprintf(cmd.OutOrStdout(), "Structured snapshot: %s\n", snapshot)
-			fmt.Fprintf(cmd.OutOrStdout(), "Latest snapshot: %s\n", filepath.Join(filepath.Dir(run), "latest.json"))
-			return nil
+			return withApp(cmd, outputRoot, func(ctx context.Context, opened *app.App) error {
+				if err := opened.Collect(ctx, cmd.OutOrStdout()); err != nil {
+					return err
+				}
+				paths, err := opened.Export(ctx, app.LatestSnapshot)
+				if errors.Is(err, export.ErrEmpty) {
+					_, _ = fmt.Fprintln(cmd.OutOrStdout(), "No devices were found, so no snapshot was written")
+					return nil
+				}
+				if err != nil {
+					return err
+				}
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Latest snapshot: %s\n", paths[0])
+				return nil
+			})
 		},
 	}
-	cmd.Flags().StringVar(&outputRoot, "output-root", "network-data", "Directory containing raw collections")
+	cmd.Flags().StringVar(&outputRoot, outputRootFlag, "", outputRootUsage)
 	return cmd
 }
 
@@ -43,34 +81,44 @@ func newGenerateCmd() *cobra.Command {
 	var outputRoot string
 	var publish bool
 	cmd := &cobra.Command{
-		Use:   "generate [RUN]",
-		Short: "Generate JSON from an existing raw collection",
-		Args:  cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			root, err := filepath.Abs(outputRoot)
-			if err != nil {
+		Use:   "generate",
+		Short: "Export a snapshot of what is stored",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := requireStore(outputRoot); err != nil {
 				return err
 			}
-			var run string
-			if len(args) == 1 {
-				run, err = filepath.Abs(args[0])
-			} else {
-				run, err = generator.LatestRun(root)
+			names := []string{app.Snapshot}
+			if publish {
+				names = append(names, app.LatestSnapshot)
 			}
-			if err != nil {
-				return err
-			}
-			snapshot, err := generator.Generate(run, publish)
-			if err != nil {
-				return err
-			}
-			fmt.Fprintln(cmd.OutOrStdout(), snapshot)
-			return nil
+			return withApp(cmd, outputRoot, func(ctx context.Context, opened *app.App) error {
+				paths, err := opened.Export(ctx, names...)
+				if err != nil {
+					return err
+				}
+				_, _ = fmt.Fprintln(cmd.OutOrStdout(), paths[0])
+				return nil
+			})
 		},
 	}
-	cmd.Flags().StringVar(&outputRoot, "output-root", "network-data", "Directory containing raw collections")
+	cmd.Flags().StringVar(&outputRoot, outputRootFlag, "", outputRootUsage)
 	cmd.Flags().BoolVar(&publish, "publish", false, "Also replace latest.json")
 	return cmd
+}
+
+// requireStore fails for a data directory without a store, so that a command
+// which only reads does not make one.
+func requireStore(named string) error {
+	root, err := dataDirectory(named)
+	if err != nil {
+		return err
+	}
+	_, err = os.Stat(filepath.Join(root, store.FileName))
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("nothing is stored in %s: run collect or import first", root)
+	}
+	return err
 }
 
 func newValidateCmd() *cobra.Command {

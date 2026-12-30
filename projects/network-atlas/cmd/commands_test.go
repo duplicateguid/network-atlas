@@ -32,18 +32,37 @@ func isolateConfig(t *testing.T) string {
 	root := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	// No command of a test finds a tool, so that nothing reaches the network.
+	t.Setenv("HOME", root)
+	t.Setenv("PATH", t.TempDir())
 	return root
 }
 
+// oldRun writes a complete run as an earlier release left it.
+func oldRun(t *testing.T, directory string) {
+	t.Helper()
+	if err := os.MkdirAll(directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{
+		"metadata.txt":            "Collected: 2026-11-01T10:00:00Z\nHostname: tower\n",
+		"collection-complete.txt": "Files: 1\n",
+	} {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestSnapshotCommands(t *testing.T) {
+	isolateConfig(t)
 	root := t.TempDir()
-	t.Setenv("PATH", t.TempDir())
 	output := execute(t, newCollectCmd(), "--output-root", root)
-	if !strings.Contains(output, "Structured snapshot:") {
+	if !strings.Contains(output, "Latest snapshot:") {
 		t.Fatalf("unexpected collect output: %s", output)
 	}
 	output = execute(t, newGenerateCmd(), "--output-root", root, "--publish")
-	if !strings.Contains(output, "snapshot.json") {
+	if !strings.Contains(output, filepath.Join(root, "snapshot.json")) {
 		t.Fatalf("unexpected generate output: %s", output)
 	}
 	output = execute(t, newValidateCmd(), filepath.Join(root, "latest.json"))
@@ -55,10 +74,94 @@ func TestSnapshotCommands(t *testing.T) {
 	}
 }
 
+func TestImportIntoTheConfiguredDataRoot(t *testing.T) {
+	root := isolateConfig(t)
+	cfg := config.Default()
+	cfg.DataRoot = filepath.Join(root, "data")
+	if err := config.Save(cfg); err != nil {
+		t.Fatal(err)
+	}
+	named := filepath.Join(t.TempDir(), "20261101-100000")
+	oldRun(t, named)
+	if output := execute(t, newImportCmd(), named); !strings.Contains(output, "Runs imported: 1") {
+		t.Fatalf("unexpected import output: %s", output)
+	}
+	if output := execute(t, newImportCmd()); !strings.Contains(output, "Runs imported: 0") {
+		t.Fatalf("unexpected import output: %s", output)
+	}
+	if output := execute(t, newGenerateCmd()); !strings.Contains(output, filepath.Join(cfg.DataRoot, "snapshot.json")) {
+		t.Fatalf("unexpected generate output: %s", output)
+	}
+}
+
+func TestSnapshotCommandErrors(t *testing.T) {
+	root := isolateConfig(t)
+	blocked := filepath.Join(root, "file")
+	if err := os.WriteFile(blocked, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	empty := t.TempDir()
+	execute(t, newImportCmd(), "--output-root", empty)
+	for name, test := range map[string]struct {
+		command *cobra.Command
+		args    []string
+		want    string
+	}{
+		"generate without a store": {newGenerateCmd(), []string{"--output-root", t.TempDir()}, "run collect or import first"},
+		"generate of nothing":      {newGenerateCmd(), []string{"--output-root", empty}, "no devices are stored"},
+		"generate below a file":    {newGenerateCmd(), []string{"--output-root", blocked}, "not a directory"},
+		"collect below a file":     {newCollectCmd(), []string{"--output-root", blocked}, "not a directory"},
+		"import of nothing":        {newImportCmd(), []string{"--output-root", empty, blocked}, "is not a complete run"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			test.command.SetOut(io.Discard)
+			test.command.SetErr(io.Discard)
+			test.command.SetArgs(test.args)
+			if err := test.command.ExecuteContext(context.Background()); err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Errorf("err = %v, want %q", err, test.want)
+			}
+		})
+	}
+	if err := os.MkdirAll(config.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(config.Path(), []byte("tls: ["), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := newCollectCmd()
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+	cmd.SetArgs(nil)
+	if err := cmd.ExecuteContext(context.Background()); err == nil {
+		t.Error("collected with a broken configuration")
+	}
+}
+
+func TestAddUserBin(t *testing.T) {
+	home := isolateConfig(t)
+	bin := filepath.Join(home, ".local", "bin")
+	for name, test := range map[string]struct{ path, want string }{
+		"added":         {"/usr/bin", "/usr/bin" + string(os.PathListSeparator) + bin},
+		"already there": {bin, bin},
+		"no path":       {"", bin},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("PATH", test.path)
+			if err := addUserBin(); err != nil || os.Getenv("PATH") != test.want {
+				t.Errorf("PATH = %q, %v", os.Getenv("PATH"), err)
+			}
+		})
+	}
+	t.Setenv("HOME", "")
+	if err := addUserBin(); err == nil {
+		t.Error("added without a home")
+	}
+}
+
 func TestRootAndCommandConstruction(t *testing.T) {
 	isolateConfig(t)
 	root := newRootCmd()
-	for _, name := range []string{"collect", "generate", "validate", "schema", "daemon", "tls", "serve", "restart", "stop", "status", "update"} {
+	for _, name := range []string{"collect", "generate", "import", "validate", "schema", "daemon", "tls", "serve", "restart", "stop", "status", "update"} {
 		if command, _, err := root.Find([]string{name}); err != nil || command.Name() != name {
 			t.Errorf("missing command %s: %v", name, err)
 		}
@@ -77,6 +180,28 @@ func TestRootAndCommandConstruction(t *testing.T) {
 	_ = newServeCmd()
 	_ = newTLSCmd()
 	_ = newLifecycleCmd("status")
+}
+
+func TestUpdateExempt(t *testing.T) {
+	isolateConfig(t)
+	root := newRootCmd()
+	for name, want := range map[string]bool{
+		"import":   true,
+		"generate": true,
+		"daemon":   true,
+		"serve":    true,
+		"collect":  false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			command, _, err := root.Find([]string{name})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := updateExempt().Matches(command); got != want {
+				t.Errorf("exempt = %t, want %t", got, want)
+			}
+		})
+	}
 }
 
 func TestDaemonCommandsWithServiceBoundariesStubbed(t *testing.T) {
@@ -191,6 +316,7 @@ func TestForegroundServerCommands(t *testing.T) {
 	cfg := config.Default()
 	enabled := false
 	cfg.TLS.Enabled = &enabled
+	cfg.DataRoot = filepath.Join(t.TempDir(), "data")
 	if err := config.Save(cfg); err != nil {
 		t.Fatal(err)
 	}
