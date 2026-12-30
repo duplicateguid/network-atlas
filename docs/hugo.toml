@@ -13,7 +13,7 @@ proxy = "https://proxy.golang.org,direct"
 path = "udit.ca/arcane-docs"
 
 [params]
-description = "A local network inventory and interactive map for Linux"
+description = "A local network inventory and live dashboard for Linux"
 
 # Fail the build on a link to a page or anchor that does not exist.
 [params.render_hooks.link]
