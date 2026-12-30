@@ -3,6 +3,7 @@
 import { button, chip, el, panel, readout, running } from '../../components.js';
 import { awayThisWeek, describe, displayName, filters, primaryAddress, serviceSummary } from '../../device-info.js';
 import { ago, clockSeconds, duration, now, pad2, plural } from '../../format.js';
+import { deviceHref } from '../../routes.js';
 
 const amber = 'amber';
 const violet = 'violet';
@@ -35,6 +36,11 @@ function severalContacts(devices) {
   return [el('strong', null, plural(devices.length, 'device')), ` joined in the last 24 hours: ${names.join(', ')}.`];
 }
 
+/** One new device is opened; several are listed by the New filter. */
+const bannerAction = (fresh, onReview) => (fresh.length === 1
+  ? el('a', { class: 'textlink', href: deviceHref(fresh[0].id) }, 'Open')
+  : el('button', { type: 'button', class: 'textlink', onclick: () => onReview(fresh) }, 'Review'));
+
 /** Null when nothing is new. actions: { onReview(devices), onKnown(device) } */
 export function newContacts(devices, { onReview, onKnown }) {
   const fresh = devices.filter(filters.new);
@@ -43,7 +49,7 @@ export function newContacts(devices, { onReview, onKnown }) {
   return panel({ tone: amber, class: 'row' },
     chip(single ? 'New contact' : 'New contacts', amber),
     el('span', { class: 'grow wrap' }, single ? singleContact(fresh[0]) : severalContacts(fresh)),
-    el('button', { type: 'button', class: 'textlink', onclick: () => onReview(fresh) }, 'Review'),
+    bannerAction(fresh, onReview),
     single && button('Mark known', () => onKnown(fresh[0])));
 }
 
@@ -70,21 +76,29 @@ export function enrichmentSentences(ai) {
   return sentences.filter(Boolean);
 }
 
-/** The strip. It is hidden while enrichment is off and has left nothing to decide. */
-export function createEnrichmentStrip() {
+/**
+ * The strip. It is hidden while enrichment is off and has left nothing to
+ * decide. update's reviewable says that a stored device has a suggestion, which
+ * offers to accept them all.
+ */
+export function createEnrichmentStrip(onAcceptAll) {
   const text = el('span', { class: 'grow wrap' });
   const progress = running('Enrichment request in progress', violet);
+  const acceptAll = button('Accept all AI suggestions', onAcceptAll, { kind: violet, hidden: true });
   const node = panel({ tone: violet, class: 'stack tight', hidden: true },
-    el('div', { class: 'row' }, chip('AI enrichment', violet), text,
+    el('div', { class: 'row' }, chip('AI enrichment', violet), text, acceptAll,
       el('a', { class: 'textlink tone-violet', href: '#/scans' }, 'Settings')),
     progress);
 
-  function update(ai) {
-    node.hidden = !ai || !(ai.enabled || ai.analysing || ai.suggestionsWaiting);
-    if (node.hidden) return;
+  let offered = false;
+  function update(ai, reviewable = offered) {
+    offered = reviewable;
+    acceptAll.hidden = !reviewable;
+    node.hidden = !reviewable && !(ai?.enabled || ai?.analysing || ai?.suggestionsWaiting);
+    if (node.hidden || !ai) return;
     const next = enrichmentSentences(ai).join(' ');
     if (text.textContent !== next) text.textContent = next;
     progress.hidden = !ai.analysing;
   }
-  return { node, update };
+  return { node, update, focus: () => acceptAll.focus() };
 }

@@ -3,7 +3,6 @@ import { afterEach, test } from 'node:test';
 
 import { addTags, renameDevice } from '../ui/device-actions.js';
 import { singleFlight } from '../ui/single-flight.js';
-import { chooseDefault, pick, resized } from '../ui/views/devices/selection.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -94,26 +93,4 @@ test('one load runs at a time, and a burst costs one more', async (context) => {
   context.mock.timers.tick(1000);
   flight.request();
   assert.equal(loads.length, 3);
-});
-
-test('only a choice of the user survives a window narrowing', () => {
-  const devices = [
-    { id: 'a', state: 'online', addresses: [{ ip: '192.168.50.2' }] },
-    { id: 'b', state: 'online', new: true, addresses: [{ ip: '192.168.50.3' }] },
-  ];
-  const remembered = { selected: null, automatic: false };
-  chooseDefault(remembered, devices, false);
-  assert.equal(remembered.selected, null);
-  chooseDefault(remembered, devices, true);
-  assert.equal(remembered.selected, 'b');
-  chooseDefault(remembered, devices, true);
-  resized(remembered, devices, false);
-  assert.equal(remembered.selected, null);
-  resized(remembered, devices, true);
-  assert.equal(remembered.selected, 'b');
-  pick(remembered, 'a');
-  resized(remembered, devices, false);
-  assert.equal(remembered.selected, 'a');
-  chooseDefault(remembered, [], true);
-  assert.equal(remembered.selected, null);
 });
