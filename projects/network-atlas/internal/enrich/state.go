@@ -3,6 +3,7 @@ package enrich
 import (
 	"cmp"
 	"slices"
+	"time"
 
 	"udit.ca/network-atlas/internal/model"
 )
@@ -58,8 +59,9 @@ func countSuggestions(device model.Device) int {
 }
 
 // nextDevices picks the devices of the next request, leaving out those that are
-// being analysed. The failed ones come first, since they are sent again in the
-// next run, and then those that have waited longest.
+// being analysed. Those whose state changed longest ago come first, whether they
+// are queued or failed, so that devices that fail each time take turns with the
+// others. One without a stored state was found after the last scan and goes last.
 func nextDevices(devices []model.Device, known states, analysing []string) []model.Device {
 	var waiting []model.Device
 	for _, device := range devices {
@@ -70,7 +72,7 @@ func nextDevices(devices []model.Device, known states, analysing []string) []mod
 	slices.SortFunc(waiting, func(a, b model.Device) int {
 		first, second := known[a.ID], known[b.ID]
 		return cmp.Or(
-			cmp.Compare(turn(first), turn(second)),
+			compareUnset(first.UpdatedAt, second.UpdatedAt),
 			first.UpdatedAt.Compare(second.UpdatedAt),
 			cmp.Compare(a.ID, b.ID),
 		)
@@ -78,15 +80,13 @@ func nextDevices(devices []model.Device, known states, analysing []string) []mod
 	return waiting[:min(len(waiting), MaxDevices)]
 }
 
-// turn orders the groups of waiting devices. One without a stored state was
-// found after the last scan and goes last.
-func turn(state model.Enrichment) int {
+// compareUnset orders a time that is not set after one that is.
+func compareUnset(a, b time.Time) int {
 	switch {
-	case state.Status == model.EnrichmentFailed:
+	case a.IsZero() == b.IsZero():
 		return 0
-	case !state.UpdatedAt.IsZero():
+	case a.IsZero():
 		return 1
-	default:
-		return 2
 	}
+	return -1
 }

@@ -13,8 +13,8 @@ const (
 	EnrichmentSuggested EnrichmentStatus = "suggested" // suggestions wait for the user
 	EnrichmentDone      EnrichmentStatus = "done"      // answered, nothing waiting
 	// EnrichmentFailed means the whole request holding this device failed. It
-	// is sent again in the next run and is not counted in AIStatus.Waiting. A
-	// device whose entry in an answer is missing or invalid stays queued.
+	// waits its turn with the queued devices, by Enrichment.UpdatedAt, and is
+	// not counted in AIStatus.Waiting. A device whose entry in an answer is missing or invalid stays queued.
 	EnrichmentFailed EnrichmentStatus = "failed"
 )
 
@@ -139,7 +139,7 @@ type ModelSource string
 // The sources of a model list.
 const (
 	ModelsFromCLI      ModelSource = "cli"
-	ModelsFromStale    ModelSource = "stale"    // a refresh failed
+	ModelsFromStale    ModelSource = "stale"    // an earlier list, not current
 	ModelsFromFallback ModelSource = "fallback" // nothing was ever read
 )
 

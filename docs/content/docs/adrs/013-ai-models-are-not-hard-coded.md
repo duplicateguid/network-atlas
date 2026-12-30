@@ -17,7 +17,7 @@ The dashboard lets the user choose a model. The models that a CLI offers change 
 The list does not contain hard-coded versions, with one exception, the built-in Copilot fallback:
 
 - **Claude**: the CLI's aliases (default, haiku, sonnet, opus), which follow the newest model.
-- **Copilot**: read live from the CLI over ACP (Agent Client Protocol) and cached for one hour. The list is labelled with its source: `cli` (read from the CLI), `stale` (an earlier list, kept because a refresh failed) or `fallback` (the built-in list, used when there is no earlier one). The `copilotmodels` package of [Arcanum](https://github.com/duplicateguid/repo-warden) works the same way.
+- **Copilot**: read live from the CLI over ACP (Agent Client Protocol) and cached for one hour. The list is labelled with its source: `cli` (read from the CLI), `stale` (an earlier list that is not current: a later read failed, or it is more than an hour old and has not been read again, as while AI is off) or `fallback` (the built-in list, used when there is no earlier one). The `copilotmodels` package of [Arcanum](https://github.com/duplicateguid/repo-warden) works the same way.
 
 ## Rejected alternatives
 

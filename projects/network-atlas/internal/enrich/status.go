@@ -14,11 +14,12 @@ import (
 func (q *Queue) Status(ctx context.Context) (model.AIStatus, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	return q.status(ctx)
+	return q.status(ctx, true)
 }
 
-// status needs q.mu.
-func (q *Queue) status(ctx context.Context) (model.AIStatus, error) {
+// status needs q.mu. The preview is left out unless it is asked for, as it takes
+// the most work.
+func (q *Queue) status(ctx context.Context, withPreview bool) (model.AIStatus, error) {
 	settings, err := q.settings.Settings(ctx)
 	if err != nil {
 		return model.AIStatus{}, err
@@ -41,8 +42,14 @@ func (q *Queue) status(ctx context.Context) (model.AIStatus, error) {
 	}
 	countDevices(&result, devices)
 	describeLastRun(&result, runs)
+	if !withPreview {
+		return result, nil
+	}
 	if next := nextDevices(devices, known, q.analysing()); len(next) > 0 {
-		preview := buildRequest(next, devices, settings.AI.Send, q.redact)
+		_, preview, err := fitRequest(next, devices, settings.AI.Send, q.redact)
+		if err != nil {
+			return model.AIStatus{}, err
+		}
 		result.Preview = &preview
 	}
 	return result, nil
