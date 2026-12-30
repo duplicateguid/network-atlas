@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Network Atlas</title>
+<link rel="icon" href="/ui/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/ui/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/ui/console.css">
+<link rel="stylesheet" href="/ui/views/devices.css">
+<link rel="stylesheet" href="/ui/views/device.css">
+<link rel="stylesheet" href="/ui/views/changes.css">
+<link rel="stylesheet" href="/ui/views/scans.css">
+<script type="module" src="/ui/shell.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="brand">
+    <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    <span class="brand-name">Network Atlas</span>
+    <span id="host" class="mono dim"></span>
+  </div>
+  <nav id="tabs" class="tabs" aria-label="Views"></nav>
+  <div class="masthead-status">
+    <span id="link" class="link mono dim"><span class="beacon"></span><span id="link-text">Connecting</span></span>
+    <button id="scan-now" type="button" class="btn primary">Scan now</button>
+  </div>
+</header>
+<div class="rule" aria-hidden="true"></div>
+<main id="main" tabindex="-1"></main>
+<div id="notices" class="notices" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">Network Atlas needs JavaScript to show your devices.</p></noscript>
+</body>
+</html>

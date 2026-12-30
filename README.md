@@ -83,7 +83,7 @@ network-atlas update
 - `generate` converts an existing raw run into JSON. With no `RUN`, it selects the newest complete run under `--output-root`; `--publish` also replaces `latest.json`.
 - `validate` checks the snapshot version, required fields, node categories, statuses, unique IDs, facts, services, and evidence.
 - `schema` prints the packaged JSON Schema.
-- `serve` runs in the foreground and serves only `/`, `/network-map.html`, `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed.
+- `serve` runs in the foreground and serves only the dashboard (`/`, `/network-map.html` and its files under `/ui/`), `/network-data/latest.json`, and `/api/health` for GET and HEAD requests. Repository files and raw captures are never exposed.
 - `tls status` shows configuration and certificate expiry, `trust` performs interactive CA trust setup, `regenerate` replaces the CA and server certificate, and `export-ca [PATH]` writes the CA to a file or standard output.
 
 The configuration supports `data_root`, `listen_address`, `server_port`, `bare_port`, `tls.enabled`, `tls.cert_file`, and `tls.key_file`. Custom certificate and key paths must be supplied together. Set `auto_update: false` to disable release update checks and omit the `update` command.
@@ -98,18 +98,14 @@ A run without `collection-complete.txt` is rejected. Generation and validation h
 
 ## Viewing the atlas
 
-The packaged `network-map.html` fetches `network-data/latest.json` with browser caching disabled. Its source is stored under `projects/network-atlas/internal/resources/` and embedded in the executable, so no separate HTML file is required at runtime. The page supports:
+The dashboard is a page of plain HTML, CSS and JavaScript modules. Its source is stored under `projects/network-atlas/internal/resources/ui/` and embedded in the executable, so no separate files are required at runtime. It reads `/api/devices` and follows `/api/events`; until the server provides those routes it shows an error with a button to try again. The devices view has:
 
-- all observed nodes in one graph, with additional rings as the inventory grows;
-- category cards that filter the graph;
-- text search across names, addresses, services, facts, and evidence;
-- device selection with details beside the graph on wide screens;
-- manual snapshot reload;
-- collection-time, snapshot-ID, and partial-collection status displays.
+- a contact scope that places devices by type and by how recently they were seen;
+- counts, a banner for new devices and the state of AI enrichment;
+- filters, and a search across names, addresses, vendors, tags and services;
+- a table of devices, with the selected device's details beside it on wide screens.
 
-Missing JSON, malformed JSON, unsupported schema major versions, and incomplete snapshots produce visible error messages. If a reload fails after a successful load, the last valid graph remains visible.
-
-![Filtered network graph and fictional device details](docs/static/images/network-atlas-device-details.png)
+`/network-map.html`, the address of the earlier page, shows the dashboard too. The snapshot stays available at `/network-data/latest.json`.
 
 ## Data layout
 

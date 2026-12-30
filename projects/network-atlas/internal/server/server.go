@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"udit.ca/network-atlas/internal/hostsetup"
-	"udit.ca/network-atlas/internal/resources"
 	localtls "udit.ca/network-atlas/internal/tls"
 )
 
@@ -38,6 +37,9 @@ var (
 	hostCheckFn  = hostsetup.Check
 )
 
+// The dashboard has no inline script or style, so neither is allowed.
+const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+
 func Handler(dataRoot, version string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -48,9 +50,6 @@ func Handler(dataRoot, version string) http.Handler {
 		var content []byte
 		contentType := ""
 		switch r.URL.Path {
-		case "/", "/network-map.html":
-			content = resources.NetworkMap
-			contentType = "text/html; charset=utf-8"
 		case "/network-data/latest.json":
 			var err error
 			content, err = os.ReadFile(filepath.Join(dataRoot, "latest.json"))
@@ -64,8 +63,12 @@ func Handler(dataRoot, version string) http.Handler {
 			content = append(content, '\n')
 			contentType = "application/json; charset=utf-8"
 		default:
-			http.NotFound(w, r)
-			return
+			var found bool
+			content, contentType, found = dashboardFile(r.URL.Path)
+			if !found {
+				http.NotFound(w, r)
+				return
+			}
 		}
 		header := w.Header()
 		header.Set("Content-Type", contentType)
@@ -74,7 +77,7 @@ func Handler(dataRoot, version string) http.Handler {
 		header.Set("X-Content-Type-Options", "nosniff")
 		header.Set("X-Frame-Options", "DENY")
 		header.Set("Referrer-Policy", "no-referrer")
-		header.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")
+		header.Set("Content-Security-Policy", contentSecurityPolicy)
 		w.WriteHeader(http.StatusOK)
 		if r.Method == http.MethodGet {
 			_, _ = w.Write(content)

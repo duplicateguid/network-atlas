@@ -1,19 +1,15 @@
 ---
 title: "Viewing the atlas"
-description: "What the map page shows and how to find your way around it"
+description: "What the dashboard shows and how to find your way around it"
 icon: "hub"
 weight: 330
 ---
 
-The packaged `network-map.html` fetches `network-data/latest.json` with browser caching disabled. Its source is stored under `projects/network-atlas/internal/resources/` and embedded in the executable, so no separate HTML file is required at runtime. The page supports:
+The dashboard is a page of plain HTML, CSS and JavaScript modules. Its source is stored under `projects/network-atlas/internal/resources/ui/` and embedded in the executable, so no separate files are required at runtime. It reads `/api/devices` and follows `/api/events`; until the server provides those routes it shows an error with a button to try again. The devices view has:
 
-- all observed nodes in one graph, with additional rings as the inventory grows;
-- category cards that filter the graph;
-- text search across names, addresses, services, facts, and evidence;
-- device selection with details beside the graph on wide screens;
-- manual snapshot reload;
-- collection-time, snapshot-ID, and partial-collection status displays.
+- a contact scope that places devices by type and by how recently they were seen;
+- counts, a banner for new devices and the state of AI enrichment;
+- filters, and a search across names, addresses, vendors, tags and services;
+- a table of devices, with the selected device's details beside it on wide screens.
 
-Missing JSON, malformed JSON, unsupported schema major versions, and incomplete snapshots produce visible error messages. If a reload fails after a successful load, the last valid graph remains visible.
-
-![Filtered network graph and fictional device details](/images/network-atlas-device-details.png)
+`/network-map.html`, the address of the earlier page, shows the dashboard too. The snapshot stays available at `/network-data/latest.json`.
