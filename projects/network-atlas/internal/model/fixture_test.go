@@ -196,12 +196,10 @@ func (u fieldUse) visitStruct(value reflect.Value) {
 }
 
 func TestFixtureShowsEveryField(t *testing.T) {
-	// The fixture's settings do not allow the full MAC to be sent.
-	exempt := []string{"EnrichDevice.mac"}
 	used := fieldUse{}
 	used.visit(reflect.ValueOf(decodeFixture(t)))
 	for name, set := range used {
-		if !set && !slices.Contains(exempt, name) {
+		if !set {
 			t.Errorf("no value in the fixture sets %s", name)
 		}
 	}
@@ -369,5 +367,49 @@ func TestFixtureHoldsOnlyFictionalAddresses(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// fullMAC matches a whole MAC address wherever it sits in a string: separated
+// by colons, hyphens or dots, or as 12 bare hex digits. A vendor prefix of
+// three octets does not match.
+var fullMAC = regexp.MustCompile(`(?i)(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}|(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}|[0-9a-f]{12}`)
+
+func TestFullMACMatchesEverySpelling(t *testing.T) {
+	cases := []struct {
+		name, text string
+		found      bool
+	}{
+		{"colons", "00:00:5e:00:53:01", true},
+		{"hyphens in upper case", "00-00-5E-00-53-01", true},
+		{"dots", "0000.5e00.5301", true},
+		{"bare digits", "00005e005301", true},
+		{"in a hostname", "speaker-00005E005301.local", true},
+		{"in an advertised name", "Sensor [00:00:5e:00:53:01]", true},
+		{"inside a longer identifier", "RINCON_00005E00530101400", true},
+		{"vendor prefix", "00:00:5e", false},
+		{"address and time", "192.168.50.21 at 13:19:00", false},
+		{"short hex suffix", "nest-mini-5301.local", false},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := fullMAC.MatchString(testCase.text); got != testCase.found {
+				t.Fatalf("MatchString(%q) = %v, want %v", testCase.text, got, testCase.found)
+			}
+		})
+	}
+}
+
+func TestFixtureEnrichmentPayloadHoldsNoFullMAC(t *testing.T) {
+	preview := decodeFixture(t).Scans.AI.Preview
+	if preview == nil || len(preview.Devices) == 0 {
+		t.Fatal("the fixture has no enrichment payload to check")
+	}
+	payload, err := json.Marshal(preview)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, found := range fullMAC.FindAllString(string(payload), -1) {
+		t.Errorf("the enrichment payload holds the MAC address %s", found)
 	}
 }
