@@ -13,14 +13,15 @@ network-data/
 │   ├── metadata.txt
 │   ├── ip-addresses.txt
 │   ├── ... other raw command captures ...
-│   ├── collection-complete.txt
-│   └── snapshot.json
-└── latest.json
+│   └── collection-complete.txt
+├── atlas.db
+├── latest.json
+└── snapshot.json
 artifacts/
 └── network-atlas
 ```
 
-Each collection gets a new directory and earlier raw runs are never overwritten. Command captures include the command, start and finish times, output, and exit status where available.
+Each collection gets a new directory and earlier raw runs are never overwritten. The raw captures of a run are deleted after 7 days; what was read from them stays in `atlas.db`. Command captures include the command, start and finish times, output, and exit status where available.
 
 | Raw file | Source or purpose |
 | --- | --- |
