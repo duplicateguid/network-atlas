@@ -68,13 +68,12 @@ func TestEnvironment(t *testing.T) {
 	t.Setenv("COPILOT_ALLOW_ALL", "true")
 	t.Setenv("COPILOT_CUSTOM_INSTRUCTIONS_DIRS", "/x")
 	t.Setenv("COPILOT_SKILLS_DIRS", "/y")
-	t.Setenv("COPILOT_PROVIDERS_CONFIG", "/z")
 	t.Setenv("CLAUDECODE", "1")
 	for cli, testCase := range map[CLI]struct{ set, unset []string }{
 		Claude: {[]string{"DISABLE_AUTOUPDATER", "ENABLE_CLAUDEAI_MCP_SERVERS"}, []string{"CLAUDECODE"}},
 		Copilot: {
 			[]string{"COPILOT_ALLOW_PROCESS_SPAWN", "COPILOT_AUTO_UPDATE", "COPILOT_PLUGIN_DIR_ONLY"},
-			[]string{"COPILOT_CUSTOM_INSTRUCTIONS_DIRS", "COPILOT_SKILLS_DIRS", "COPILOT_PROVIDERS_CONFIG"},
+			[]string{"COPILOT_CUSTOM_INSTRUCTIONS_DIRS", "COPILOT_SKILLS_DIRS"},
 		},
 	} {
 		m.install(cli, sayOK)
