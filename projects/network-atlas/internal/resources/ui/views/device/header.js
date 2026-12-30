@@ -5,7 +5,7 @@ import { displayName, evidenceText, isUnanswered, primaryAddress, sourceLabel, s
 import { ago, date } from '../../format.js';
 import { neighbours } from '../../place.js';
 import { deviceHref } from '../../routes.js';
-import { reviewItem, suggestionsOf } from '../../suggestions.js';
+import { listed, replacesSentence, reviewItem, suggestionsOf } from '../../suggestions.js';
 import { enrichmentMark } from '../devices/table.js';
 import { fieldLabel } from './facts.js';
 
@@ -71,9 +71,6 @@ export function header(device, actions) {
   ];
 }
 
-/** "a", "a and b", "a, b and c". */
-const listed = (words) => [words.slice(0, -1).join(', '), words.at(-1)].filter(Boolean).join(' and ');
-
 const phrases = { name: 'a name', type: 'a type', model: 'a model' };
 
 function phrase(fact, tags) {
@@ -98,8 +95,7 @@ export function aiStrip(device, onAcceptAll) {
   return [panel({ tone: 'violet', class: 'row ai-strip', role: 'group', 'aria-label': 'AI suggestions' },
     chip('AI suggestions', 'violet'),
     el('span', { class: 'grow wrap' }, suggestionText(suggestionsOf(device), item),
-      item.replaces.length > 0 && el('div', { class: 'tone-amber' },
-        `Replaces your ${listed(item.replaces.map((label) => label.toLowerCase()))}.`)),
+      item.replaces.length > 0 && el('div', { class: 'tone-amber' }, replacesSentence(item))),
     count > 1 && button(`Accept all ${count}`, onAcceptAll, { kind: 'violet' }))];
 }
 

@@ -4,6 +4,7 @@ import * as api from '../api.js';
 import { button, el, empty, failure, loading, redraw } from '../components.js';
 import { saveEdit } from '../device-actions.js';
 import { byPresence, filters, isNew, matches, primaryAddress, shortAddress } from '../device-info.js';
+import { onEscape } from '../escape.js';
 import { AI_STATUS, DEVICE_CHANGED, DEVICE_REMOVED, RESYNC, SCAN_PROGRESS } from '../events.js';
 import { plural } from '../format.js';
 import { place, rememberList, takeReturn } from '../place.js';
@@ -75,6 +76,8 @@ class DevicesView {
 
   mount() {
     this.root.append(loading('Reading the stored devices'));
+    // Esc only leaves a field: there is nowhere else to go from here.
+    this.stopEscape = onEscape(() => {});
     this.listen();
     this.load();
   }
@@ -276,6 +279,7 @@ class DevicesView {
 
   leave() {
     if (this.loaded) rememberList(this.shown, scrollY);
+    this.stopEscape();
     this.list.stop();
     cancelAnimationFrame(this.frame);
   }
