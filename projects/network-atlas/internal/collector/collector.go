@@ -76,8 +76,11 @@ func New(options Options) *Runner {
 }
 
 // Run runs the collectors of one tier into a new run directory. It probes
-// request.Subnets and looks up names there only; without any, it sends nothing.
-// A tool that fails is no error, but a state.
+// request.Subnets and asks for the names of their addresses only; without any
+// private one, it sends nothing. With one, the inventory tier also runs
+// avahi-browse and avahi-resolve-address, and avahi sends their mDNS queries on
+// every interface it uses, not only on the approved subnets. A tool that fails
+// is no error, but a state.
 //
 // When ctx ends, Run stops the tools and returns what it has together with
 // ctx.Err(). The directory then lacks the marker of a complete run.

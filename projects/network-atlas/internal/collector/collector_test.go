@@ -357,7 +357,7 @@ func TestCollectRunsCommandsOnPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	contains(t, readCapture(t, directory, "ip-links"), "said -details -s link show")
-	contains(t, readCapture(t, directory, homeScan), "probed -sn -R --max-retries 1 --host-timeout 10s "+home, "Exit status: 2")
+	contains(t, readCapture(t, directory, homeScan), "probed -sn --max-retries 1 --host-timeout 10s "+home, "Exit status: 2")
 	contains(t, readCapture(t, directory, "usb-devices"), "Unavailable command: lsusb")
 	equal(t, "networkctl capture", hasCapture(directory, "networkctl-status"), true)
 
