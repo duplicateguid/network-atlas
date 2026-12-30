@@ -218,8 +218,9 @@ func (d upnpDescription) described(location upnpLocation) (upnpDescribed, bool) 
 }
 
 // upnpOrder sorts by address, and then puts first the description that tells
-// most of the device there. Neither the order of the answers nor the port,
-// which many devices change, decides what is stated.
+// most of the device there. Of the descriptions that are read, which are those
+// of the first upnpMaxPerAddress answers of an address, neither the order of the
+// answers nor the port, which many devices change, decides what is stated.
 func upnpOrder(a, b upnpDescribed) int {
 	return cmp.Or(
 		a.location.host.Addr().Compare(b.location.host.Addr()),
