@@ -24,4 +24,7 @@ Edits use `PATCH`, `POST` and `DELETE` routes, on loopback only. Each edit is ch
 
 - A request is refused when its `Host` is not one the server serves. An edit is also refused when its `Origin` is missing or foreign, or when it comes from another machine.
 - Scripts that call these routes have to send a valid `Origin`.
+- `GET /api/ai/models` may run the agent CLI, so it is refused when the request comes from another site. A refresh also needs a loopback address and the header `X-Network-Atlas: 1`.
+- Browsing by the machine's own LAN address is read-only, since such a request does not come from a loopback address.
+- A reverse proxy on this machine makes remote clients look local, and a client that is not a browser can send any `Host` and `Origin`. Behind such a proxy these checks do not keep other machines from editing.
 - The server is no longer read-only, so every new write route needs the same checks.

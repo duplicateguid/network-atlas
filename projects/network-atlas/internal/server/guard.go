@@ -19,6 +19,10 @@ const (
 	// fetchSiteHeader is how a browser says which site a request comes from.
 	fetchSiteHeader = "Sec-Fetch-Site"
 	jsonMediaType   = "application/json"
+	// clientHeader marks a request as sent by a client of this server. A page of
+	// another site cannot set it without a preflight, which is refused.
+	clientHeader      = "X-Network-Atlas"
+	clientHeaderValue = "1"
 
 	// maxBody is the most bytes that the body of an edit may have.
 	maxBody = 64 << 10
@@ -39,6 +43,10 @@ var (
 	errMediaType = &requestError{http.StatusUnsupportedMediaType, "the body must be " + jsonMediaType}
 	errTooLarge  = &requestError{http.StatusRequestEntityTooLarge, "the body is too large"}
 	errBody      = &requestError{http.StatusBadRequest, "the body is not the expected JSON"}
+	errClient    = &requestError{http.StatusForbidden, "the " + clientHeader + " header is missing"}
+
+	errNotApplied = &requestError{http.StatusInternalServerError, "the settings were saved but not applied"}
+	errCLITimeout = &requestError{http.StatusGatewayTimeout, "the agent CLI did not answer in time"}
 )
 
 // servedNames are the hosts that a request may name, in lower case. They include
@@ -114,7 +122,7 @@ func hostOf(host string) string {
 
 func fromLoopback(r *http.Request) bool {
 	remote, err := netip.ParseAddrPort(r.RemoteAddr)
-	return err == nil && remote.Addr().Unmap().IsLoopback()
+	return err == nil && remote.Addr().IsLoopback() // IPv4-mapped too
 }
 
 // sameOrigin reports whether a request names the origin that it is sent to,
@@ -128,14 +136,16 @@ func sameOrigin(r *http.Request) bool {
 	return len(origins) == 1 && strings.EqualFold(origins[0], scheme+r.Host)
 }
 
-// fromOtherSite reports whether the browser says that another site caused a
-// request. It is for a GET that does work, which has no Origin to check.
-func fromOtherSite(r *http.Request) bool {
+// fromThisSite reports whether nothing says that another site caused a request.
+// It is for a GET that does work, which need not have an Origin. Browsers leave
+// out Sec-Fetch-Site on plain HTTP to a host other than localhost, so it cannot
+// show on its own that a request is this site's.
+func fromThisSite(r *http.Request) bool {
 	switch r.Header.Get(fetchSiteHeader) {
 	case "", "same-origin", "none":
-		return false
+		return len(r.Header.Values(originHeader)) == 0 || sameOrigin(r)
 	}
-	return true
+	return false
 }
 
 func isJSON(r *http.Request) bool {
@@ -143,20 +153,21 @@ func isJSON(r *http.Request) bool {
 	return err == nil && mediaType == jsonMediaType
 }
 
-// decode reads the body of a request, which must hold one JSON value without
-// unknown fields. The guard limits its size.
+// decode reads the body of a request, which must hold one JSON value that is not
+// null, without unknown fields. The guard limits its size.
 func decode[T any](r *http.Request) (T, error) {
-	var value T
+	var value *T
+	var none T
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	err := decoder.Decode(&value)
-	if err == nil {
+	if err == nil && value != nil {
 		if _, err = decoder.Token(); err == io.EOF {
-			return value, nil
+			return *value, nil
 		}
 	}
 	if tooLarge := (*http.MaxBytesError)(nil); errors.As(err, &tooLarge) {
-		return value, errTooLarge
+		return none, errTooLarge
 	}
-	return value, errBody
+	return none, errBody
 }

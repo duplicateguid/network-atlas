@@ -124,37 +124,103 @@ func TestEnrich(t *testing.T) {
 }
 
 func TestModels(t *testing.T) {
+	const lan = "192.168.50.9:50000"
 	want := loadAnswers(t)
 	for _, test := range []struct {
-		query, site string
+		name, query string
+		headers     map[string]string
+		remote      string
 		status      int
 		asked       []string
 	}{
-		{"", "", http.StatusOK, []string{" false"}},
-		{"?cli=copilot&refresh=true", "same-origin", http.StatusOK, []string{"copilot true"}},
-		{"?refresh=true", "none", http.StatusOK, []string{" true"}},
-		{"?refresh=maybe", "", http.StatusBadRequest, nil},
-		{"?refresh=true", "cross-site", http.StatusForbidden, nil},
-		{"?refresh=1", "same-site", http.StatusForbidden, nil},
-		{"", "cross-site", http.StatusOK, []string{" false"}},
+		{"listing", "", nil, "", http.StatusOK, []string{" false"}},
+		{"listing from the LAN", "", nil, lan, http.StatusOK, []string{" false"}},
+		{"listing with its origin", "", map[string]string{originHeader: pageOrigin}, "", http.StatusOK, []string{" false"}},
+		{"listing for another site", "", map[string]string{fetchSiteHeader: "cross-site"}, "", http.StatusForbidden, nil},
+		{"listing for the same site", "", map[string]string{fetchSiteHeader: "same-site"}, "", http.StatusForbidden, nil},
+		{"listing for a foreign origin", "", map[string]string{originHeader: "http://" + foreign}, "", http.StatusForbidden, nil},
+		{"refresh", "?cli=copilot&refresh=true", map[string]string{clientHeader: clientHeaderValue, fetchSiteHeader: "same-origin"},
+			"", http.StatusOK, []string{"copilot true"}},
+		{"refresh without fetch metadata", "?refresh=true", map[string]string{clientHeader: clientHeaderValue},
+			"", http.StatusOK, []string{" true"}},
+		{"refresh without the header", "?refresh=true", nil, "", http.StatusForbidden, nil},
+		{"refresh from an address bar", "?refresh=true", map[string]string{fetchSiteHeader: "none"}, "", http.StatusForbidden, nil},
+		{"refresh with another value", "?refresh=true", map[string]string{clientHeader: "yes"}, "", http.StatusForbidden, nil},
+		{"refresh from the LAN", "?refresh=1", map[string]string{clientHeader: clientHeaderValue}, lan, http.StatusForbidden, nil},
+		{"refresh for another site", "?refresh=true",
+			map[string]string{clientHeader: clientHeaderValue, fetchSiteHeader: "cross-site"}, "", http.StatusForbidden, nil},
+		{"neither", "?refresh=maybe", nil, "", http.StatusBadRequest, nil},
 	} {
-		e := newEditing(t)
-		e.cli.list = want.Models
-		request := pageRequest(http.MethodGet, modelsRoute+test.query, "")
-		if test.site != "" {
-			request.Header.Set(fetchSiteHeader, test.site)
-		}
-		recorder := send(t, e.h, request, test.status)
-		if test.status == http.StatusOK {
-			sameJSON(t, "models", recorder.Body.Bytes())
-		}
-		if !reflect.DeepEqual(e.cli.asked, test.asked) {
-			t.Errorf("%q: asked %q", test.query, e.cli.asked)
-		}
+		t.Run(test.name, func(t *testing.T) {
+			e := newEditing(t)
+			e.cli.list = want.Models
+			request := pageRequest(http.MethodGet, modelsRoute+test.query, "")
+			for name, value := range test.headers {
+				request.Header.Set(name, value)
+			}
+			if test.remote != "" {
+				request.RemoteAddr = test.remote
+			}
+			recorder := send(t, e.h, request, test.status)
+			if test.status == http.StatusOK {
+				sameJSON(t, "models", recorder.Body.Bytes())
+			}
+			if !reflect.DeepEqual(e.cli.asked, test.asked) {
+				t.Errorf("asked %q", e.cli.asked)
+			}
+		})
 	}
 	e := newEditing(t)
 	if body := string(get(t, e.h, modelsRoute)); !strings.Contains(body, `"models":[]`) {
 		t.Errorf("no models answered %s", body)
+	}
+}
+
+// With AI off nothing connects outward, but the models are still listed.
+func TestNothingRunsWhileAIIsOff(t *testing.T) {
+	e := newEditing(t)
+	e.settings.settings.AI.Enabled = false
+	expectError(t, send(t, e.h, pageRequest(http.MethodPost, enrichRoute, testBody), http.StatusConflict), model.ErrDisabled)
+	refresh := pageRequest(http.MethodGet, modelsRoute+"?refresh=true", "")
+	refresh.Header.Set(clientHeader, clientHeaderValue)
+	expectError(t, send(t, e.h, refresh, http.StatusConflict), model.ErrDisabled)
+	if len(e.cli.asked) != 0 {
+		t.Errorf("asked %q", e.cli.asked)
+	}
+	get(t, e.h, modelsRoute)
+	if want := []string{" false"}; !reflect.DeepEqual(e.cli.asked, want) {
+		t.Errorf("asked %q", e.cli.asked)
+	}
+}
+
+func TestOneTestOfTheCLIAtATime(t *testing.T) {
+	e := newEditing(t)
+	e.cli.during = func() {
+		recorder := send(t, e.h, pageRequest(http.MethodPost, enrichRoute, testBody), http.StatusConflict)
+		expectError(t, recorder, model.ErrBusy)
+	}
+	for range 2 {
+		send(t, e.h, pageRequest(http.MethodPost, enrichRoute, testBody), http.StatusOK)
+	}
+}
+
+// The approval is stored, and each run reads it.
+func TestApprovalSurvivesAFailedReload(t *testing.T) {
+	e := newEditing(t)
+	e.scheduler.failure["Reload"] = errors.New("no schedule")
+	sendFor[model.Settings](t, e, http.MethodPost, subnetsRoute, `{"cidr":"192.168.60.0/24"}`)
+	if e.scheduler.reloads != 1 || !strings.Contains(e.log.String(), "no schedule") {
+		t.Errorf("%d reloads, logged %q", e.scheduler.reloads, e.log)
+	}
+}
+
+func TestSettingsSavedButNotApplied(t *testing.T) {
+	e := newEditing(t)
+	e.scheduler.failure["Reload"] = errors.New("no schedule")
+	recorder := send(t, e.h, pageRequest(http.MethodPatch, settingsRoute, `{}`), errNotApplied.status)
+	expectError(t, recorder, errNotApplied)
+	if len(e.settings.patches) != 1 || !strings.Contains(e.log.String(), "no schedule") {
+		t.Errorf("%d patches, logged %q", len(e.settings.patches), e.log)
 	}
 }
 
@@ -177,10 +243,8 @@ func TestRefusalsOfTheBackend(t *testing.T) {
 		{http.MethodGet, modelsRoute + "?cli=other", "", model.ErrInvalid, failCLI, http.StatusBadRequest},
 		{http.MethodGet, settingsRoute, "", broken, failSettings, http.StatusInternalServerError},
 		{http.MethodPatch, settingsRoute, `{}`, model.ErrInvalid, failSettings, http.StatusBadRequest},
-		{http.MethodPatch, settingsRoute, `{}`, broken, failScheduler("Reload"), http.StatusInternalServerError},
 		{http.MethodPost, subnetsRoute, approval, model.ErrNotEligible, failSettings, http.StatusUnprocessableEntity},
 		{http.MethodPost, subnetsRoute, approval, broken, failScheduler("Subnets"), http.StatusInternalServerError},
-		{http.MethodPost, subnetsRoute, approval, broken, failScheduler("Reload"), http.StatusInternalServerError},
 	} {
 		t.Run(test.method+" "+test.target+" "+test.err.Error(), func(t *testing.T) {
 			e := newEditing(t)
@@ -214,8 +278,9 @@ func TestReloadOutlivesTheClient(t *testing.T) {
 	}
 }
 
-// A test of the CLI takes longer than the timeouts of the server.
-func TestEnrichWaitsForTheCLI(t *testing.T) {
+// The CLI takes longer than the timeouts of the server, to test it or to list
+// its models.
+func TestRoutesWaitForTheCLI(t *testing.T) {
 	forEachProtocol(t, func(t *testing.T, server *streamServer) {
 		origin := strings.TrimSuffix(server.url, eventsPath)
 		handler := server.Config.Handler
@@ -223,15 +288,19 @@ func TestEnrichWaitsForTheCLI(t *testing.T) {
 			r.RemoteAddr = "127.0.0.1:50000" // an in-memory connection has none
 			handler.ServeHTTP(w, r)
 		})
+		server.backend.Settings = &fakeSettings{settings: model.Settings{AI: model.AISettings{Enabled: true}}}
 		for _, test := range []struct {
-			takes  time.Duration
-			status int
+			method, path, body string
+			takes              time.Duration
+			status             int
 		}{
-			{cliTimeout - time.Second, http.StatusOK},
-			{cliTimeout + time.Second, http.StatusInternalServerError},
+			{http.MethodPost, enrichRoute, testBody, cliTimeout - time.Second, http.StatusOK},
+			{http.MethodPost, enrichRoute, testBody, cliTimeout + time.Second, http.StatusGatewayTimeout},
+			{http.MethodGet, modelsRoute, "", cliTimeout - time.Second, http.StatusOK},
+			{http.MethodGet, modelsRoute, "", cliTimeout + time.Second, http.StatusGatewayTimeout},
 		} {
 			server.backend.CLI = &fakeCLI{takes: test.takes, check: model.CLICheck{OK: true}}
-			request, err := http.NewRequest(http.MethodPost, origin+enrichRoute, strings.NewReader(testBody))
+			request, err := http.NewRequest(test.method, origin+test.path, strings.NewReader(test.body))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -244,7 +313,7 @@ func TestEnrichWaitsForTheCLI(t *testing.T) {
 			body, _ := io.ReadAll(response.Body)
 			_ = response.Body.Close()
 			if response.StatusCode != test.status {
-				t.Errorf("after %s: %s %s", test.takes, response.Status, body)
+				t.Errorf("%s after %s: %s %s", test.path, test.takes, response.Status, body)
 			}
 		}
 	})
