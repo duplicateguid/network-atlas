@@ -60,18 +60,15 @@ func readSSHBanner(_ context.Context, conn net.Conn, _ netip.AddrPort) []bannerT
 	}
 }
 
-// bannerTLSConfig accepts any certificate, version and cipher suite that can be
-// spoken. The certificate is read to learn what the device calls itself, not to
-// trust it. Devices on a home network sign their own, and are reached by
-// address, so verification would hide nearly every subject. Old ones offer only
-// old versions and suites, which protect poorly, but nothing is trusted and
-// nothing secret is sent. What comes back is treated as hostile.
+// bannerTLSConfig accepts any certificate, but only TLS 1.2 or later with the
+// default cipher suites of Go. The certificate is read to learn what the device
+// calls itself, not to trust it. Devices on a home network sign their own, and
+// are reached by address, so verification would hide nearly every subject. A
+// device that offers only older versions or weaker suites fails the handshake
+// and shows no certificate or page on that port. What comes back is treated as
+// hostile.
 func bannerTLSConfig() *tls.Config {
-	var suites []uint16
-	for _, suite := range append(tls.CipherSuites(), tls.InsecureCipherSuites()...) {
-		suites = append(suites, suite.ID)
-	}
-	return &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS10, CipherSuites: suites}
+	return &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}
 }
 
 // readTLSBanner reads the subject of the certificate, then the page over the
