@@ -12,10 +12,13 @@ task test     # gofmt, go vet, race tests, and 85% statement-coverage gate
 task build    # native CGO-disabled build into artifacts/
 gol build projects # what CI runs: test, release build, smoke test
 task          # build, then test
+task dev      # test, build, install to ~/bin and restart the service
 task snapshot # build and collect
 task serve    # foreground server
 task status   # daemon status
 ```
+
+`task dev` replaces `~/bin/network-atlas` and restarts your service. The first time, it also points the service at that program and keeps its data directory. When a test or the build fails, nothing is installed.
 
 Direct development commands:
 
