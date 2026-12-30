@@ -155,6 +155,11 @@ class Element extends Listeners {
     if (focusable.has(this.localName) || this.attributes.has('tabindex')) focused = this;
   }
 
+  /** Selects the text of a field. */
+  select() {
+    this.selected = true;
+  }
+
   blur() {
     if (focused === this) focused = null;
   }

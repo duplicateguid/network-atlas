@@ -18,6 +18,8 @@ function ask(title, build, describedBy) {
     });
     document.body.append(dialog);
     dialog.showModal();
+    // The focus alone puts the cursor before a value that is already there.
+    dialog.querySelector('input')?.select();
   });
 }
 

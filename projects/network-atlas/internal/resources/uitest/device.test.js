@@ -187,7 +187,7 @@ test('setting a model edits only the user\'s own', async () => {
   }
 });
 
-test('an answer is told to bring nothing only when it was asked for and has arrived', () => {
+test('an answer is told to bring nothing once, when it has arrived', () => {
   const device = (enrichment, ...values) => ({
     enrichment, facts: values.map((value) => ({ id: value, field: 'name', value, level: 'suggested' })),
   });
@@ -197,8 +197,6 @@ test('an answer is told to bring nothing only when it was asked for and has arri
   ];
   for (const [answer, nothing] of cases) {
     const watch = watchAnswer(device('suggested', 'a'));
-    assert.equal(watch.isAnsweredWithNothing(answer), false, 'before the request was accepted');
-    watch.sent();
     assert.equal(watch.isAnsweredWithNothing(device('analysing', 'a')), false);
     assert.equal(watch.isAnsweredWithNothing(answer), nothing);
     assert.equal(watch.isAnsweredWithNothing(answer), false, 'told once');

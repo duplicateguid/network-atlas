@@ -62,17 +62,15 @@ const proposals = (device) => suggestionsOf(device).map(({ field, value }) => JS
 
 /**
  * Follows one request to suggest again, to say when its answer brought nothing
- * new. Returns { sent(), isAnsweredWithNothing(device) }; call sent() once the
- * request was accepted, and give the second each device fetched after that.
+ * new. Create it before the request. Returns { isAnsweredWithNothing(device) };
+ * give that each device fetched after the request was accepted.
  */
 export function watchAnswer(device) {
   const before = new Set(proposals(device));
-  let out = false;
   let over = false;
   return {
-    sent: () => { out = true; },
     isAnsweredWithNothing(now) {
-      if (!out || over || now.enrichment === 'analysing') return false;
+      if (over || now.enrichment === 'analysing') return false;
       over = true;
       // A failure says so itself.
       return now.enrichment !== 'failed' && proposals(now).every((proposal) => before.has(proposal));
