@@ -1838,7 +1838,6 @@
             "key": "b2",
             "vendor": "LG",
             "privateMac": false,
-            "macPrefix": "00:00:5e",
             "names": [
               {
                 "value": "Office TV",
@@ -1863,7 +1862,6 @@
             "key": "c3",
             "vendor": "Google",
             "privateMac": false,
-            "macPrefix": "00:00:5e",
             "names": [
               {
                 "value": "Kitchen Speaker",

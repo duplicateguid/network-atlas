@@ -65,18 +65,19 @@ type NamedValue struct {
 // A full MAC address is never sent, and no setting allows it. MAC addresses are
 // always stripped from every string, whether separated by colons, hyphens or
 // dots, or 12 bare hex digits, including ones embedded in hostnames or advertised
-// names. The local username is always removed too. AISend.Names covers Vendor
-// and Names, and AISend.Services covers Services and Probes.
+// names. No vendor prefix is sent as a field, and the prefixes of recorded
+// devices are stripped from strings, as one would complete the tail that a device
+// may advertise of an interface that is not recorded (ADR 014 lists the limits).
+// The local username is always removed too. AISend.Names covers Vendor and Names,
+// and AISend.Services covers Services and Probes.
 type EnrichDevice struct {
 	// Key is opaque and only matches the answer to the device.
-	Key        string `json:"key"`
-	Vendor     string `json:"vendor,omitempty"`
-	PrivateMAC bool   `json:"privateMac"`
-	// MACPrefix is the vendor part of the MAC, and empty for a private one.
-	MACPrefix string       `json:"macPrefix,omitempty"`
-	Names     []NamedValue `json:"names"`
-	Services  []string     `json:"services"`
-	Probes    []NamedValue `json:"probes"`
+	Key        string       `json:"key"`
+	Vendor     string       `json:"vendor,omitempty"`
+	PrivateMAC bool         `json:"privateMac"`
+	Names      []NamedValue `json:"names"`
+	Services   []string     `json:"services"`
+	Probes     []NamedValue `json:"probes"`
 }
 
 // EnrichRequest is one prompt's worth of devices.
