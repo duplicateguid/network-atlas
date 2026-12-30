@@ -20,7 +20,7 @@ There is no API key anywhere in Network Atlas: it does not read one and does not
 
 ## Rejected alternatives
 
-- **A direct API call with a key in the environment**: Network Atlas would have to handle a key.
+- **A direct API call with a key in the environment**: no reason was recorded. One effect would be that Network Atlas has to handle a key.
 
 ## Consequences
 

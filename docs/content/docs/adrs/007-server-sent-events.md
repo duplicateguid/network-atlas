@@ -19,7 +19,7 @@ The server pushes updates as server-sent events on `/api/events`.
 ## Rejected alternatives
 
 - **WebSocket**: it is two-way, which is not needed.
-- **Polling**: the plan rejected it without recording a reason.
+- **Polling**: no reason was recorded.
 
 ## Consequences
 

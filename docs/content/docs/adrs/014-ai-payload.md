@@ -18,7 +18,7 @@ A request holds only the vendor, names, services and probe results of each devic
 
 ## Rejected alternatives
 
-- **Sending the device record whole**: it includes the MAC address and other details that the decision keeps on the machine.
+- **Sending the device record whole**: no reason was recorded. The whole record includes the MAC address and other details that the decision keeps on the machine.
 
 ## Consequences
 
