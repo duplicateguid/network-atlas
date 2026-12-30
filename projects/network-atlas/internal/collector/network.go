@@ -2,12 +2,8 @@ package collector
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io/fs"
 	"net/netip"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -52,26 +48,6 @@ func (t target) addresses() int {
 	return size
 }
 
-// connectedSubnets reads the subnets of this machine from the captured routes.
-func connectedSubnets(directory string) ([]model.Subnet, error) {
-	routes, err := os.ReadFile(filepath.Join(directory, captureConnectedRoutes+captureExtension))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
-	}
-	var cidrs []string
-	for _, line := range strings.Split(string(routes), "\n") {
-		if fields := strings.Fields(line); len(fields) > 0 && fields[0][0] >= '0' && fields[0][0] <= '9' {
-			cidrs = append(cidrs, fields[0])
-		}
-	}
-	slices.Sort(cidrs)
-	var subnets []model.Subnet
-	for _, cidr := range slices.Compact(cidrs) {
-		subnets = append(subnets, model.Subnet{CIDR: cidr})
-	}
-	return subnets, nil
-}
-
 // targets are the subnets of the run that are private, each once. In a sweep it
 // leaves a note about the others.
 func (r *run) targets() ([]target, error) {
@@ -89,7 +65,7 @@ func (r *run) targets() ([]target, error) {
 		}
 	}
 	if len(r.subnets) == 0 {
-		return nil, r.note("discovery", r.noSubnets)
+		return nil, r.note("discovery", noApprovedSubnets)
 	}
 	return result, nil
 }
@@ -122,7 +98,7 @@ func (r *run) probe(ctx context.Context, targets []target) error {
 		return nil
 	}
 	if len(targets) == 0 {
-		r.skip(hostProbes, r.noSubnets)
+		r.skip(hostProbes, noApprovedSubnets)
 		return nil
 	}
 	if r.paused(hostProbes) {
@@ -207,8 +183,8 @@ func combine(targets []target, attempts []attempt) attempt {
 
 // browse lists the services on mDNS. It is left out when nothing may be asked.
 func (r *run) browse(ctx context.Context, targets []target) error {
-	if len(targets) == 0 && !r.connected && serviceBrowse.inAny(r.tiers) {
-		r.skip(serviceBrowse.collector, r.noSubnets)
+	if len(targets) == 0 && serviceBrowse.inAny(r.tiers) {
+		r.skip(serviceBrowse.collector, noApprovedSubnets)
 		return nil
 	}
 	_, err := r.capture(ctx, serviceBrowse)
@@ -227,7 +203,7 @@ func (r *run) lookUpNames(ctx context.Context, neighbours string, targets []targ
 		return writeCapture(r.directory, nameLookups.name, unavailableText(toolLookup))
 	}
 	if len(targets) == 0 {
-		r.skip(nameLookups, r.noSubnets)
+		r.skip(nameLookups, noApprovedSubnets)
 		return nil
 	}
 	addresses := neighbourAddresses(neighbours, targets)

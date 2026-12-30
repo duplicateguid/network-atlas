@@ -3,7 +3,6 @@ package collector
 import (
 	"context"
 	"errors"
-	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -42,6 +41,9 @@ func TestTiersRunTheirCollectors(t *testing.T) {
 			}
 			var names, states []string
 			for _, entry := range entries {
+				if entry.Name() == runMarkerFile {
+					continue
+				}
 				names = append(names, strings.TrimSuffix(entry.Name(), captureExtension))
 			}
 			equalLists(t, "captures", names, test.captures)
@@ -307,44 +309,24 @@ func TestRunsCanBeParsed(t *testing.T) {
 	equalLists(t, "browse", tools.ran("avahi-browse"), []string{"avahi-browse -artk"})
 }
 
-func TestCollect(t *testing.T) {
-	tools := &fakeTools{answers: map[string]commandResult{
-		"ip -4 route show proto": {stdout: "192.168.50.0/24 dev eth0\n8.8.8.0/24 dev eth1\ninvalid\n"},
-		"ip neigh":               {stdout: "192.168.50.2 dev eth0\n192.168.50.3 dev eth0\nfd00::2 dev eth0\n"},
-		toolLookup:               {stdout: "host.local\n"},
-	}}
-	var log strings.Builder
-	runner := newTestRunner(t, tools)
-	runner.log = &log
-	directory, err := runner.collectAll(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	equal(t, "scans", len(tools.ran(toolProbe)), 1)
-	contains(t, readCapture(t, directory, homeScan), "Exit status: 0")
-	contains(t, readCapture(t, directory, "nmap-8.8.8.0_24"), "Skipped non-private")
-	equal(t, "names", strings.Count(readCapture(t, directory, nameLookups.name), "host.local"), 2)
-	contains(t, readCapture(t, directory, marker), "Collection finished: ")
-	contains(t, log.String(), "Network discovery output: "+directory, "Saved usb-devices.txt (exit 0)")
-}
-
-func TestCollectWithoutRoutesOrResolver(t *testing.T) {
+func TestRunWithoutSubnetsOrResolver(t *testing.T) {
 	tools := &fakeTools{missing: []string{toolLookup}}
-	directory, err := newTestRunner(t, tools).collectAll(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	contains(t, readCapture(t, directory, "nmap-discovery"), "No directly connected IPv4 subnets")
-	contains(t, readCapture(t, directory, nameLookups.name), "Unavailable command")
-	equal(t, "browses", len(tools.ran("avahi-browse")), 1)
+	runner := newTestRunner(t, tools)
+	result := mustRun(t, runner, request(sweep))
+	contains(t, readCapture(t, result.Directory, "nmap-discovery"), noApprovedSubnets)
+	equal(t, "scans", len(tools.ran(toolProbe)), 0)
+
+	result = mustRun(t, runner, request(inventory))
+	contains(t, readCapture(t, result.Directory, nameLookups.name), "Unavailable command")
+	equal(t, "browses", len(tools.ran("avahi-browse")), 0)
 }
 
 // The tools are scripts on PATH here, so that nothing reaches the network.
-func TestCollectRunsCommandsOnPath(t *testing.T) {
+func TestRunRunsCommandsOnPath(t *testing.T) {
 	path := t.TempDir()
 	t.Setenv("PATH", path)
 	for name, script := range map[string]string{
-		"ip":        `case "$*" in *proto*) echo "192.168.50.0/24 dev eth0";; *) echo "said $*";; esac`,
+		"ip":        `echo "said $*"`,
 		toolProbe:   `echo "probed $*"; exit 2`,
 		"systemctl": `echo inactive; echo active; exit 3`,
 	} {
@@ -352,18 +334,19 @@ func TestCollectRunsCommandsOnPath(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	directory, err := Collect(t.Context(), filepath.Join(t.TempDir(), "runs"), io.Discard)
-	if err != nil {
-		t.Fatal(err)
-	}
-	contains(t, readCapture(t, directory, "ip-links"), "said -details -s link show")
-	contains(t, readCapture(t, directory, homeScan), "probed -sn --max-retries 1 --host-timeout 10s "+home, "Exit status: 2")
-	contains(t, readCapture(t, directory, "usb-devices"), "Unavailable command: lsusb")
-	equal(t, "networkctl capture", hasCapture(directory, "networkctl-status"), true)
+	var log strings.Builder
+	runner := New(Options{Root: filepath.Join(t.TempDir(), "runs"), Log: &log})
+	result := mustRun(t, runner, request(sweep, home))
+	contains(t, readCapture(t, result.Directory, homeScan), "probed -sn --max-retries 1 --host-timeout 10s "+home, "Exit status: 2")
+	contains(t, log.String(), "Network discovery output: "+result.Directory)
+	inventoried := mustRun(t, runner, request(inventory, home))
+	contains(t, readCapture(t, inventoried.Directory, "ip-links"), "said -details -s link show")
+	contains(t, readCapture(t, inventoried.Directory, "usb-devices"), "Unavailable command: lsusb")
+	equal(t, "networkctl capture", hasCapture(inventoried.Directory, "networkctl-status"), true)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if directory, err := Collect(ctx, t.TempDir(), nil); directory != "" || !errors.Is(err, context.Canceled) {
-		t.Errorf("cancelled: %q, %v", directory, err)
+	if result, err := New(Options{Root: t.TempDir()}).Run(ctx, request(sweep, home), nil); result.Directory != "" || !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled: %q, %v", result.Directory, err)
 	}
 }
