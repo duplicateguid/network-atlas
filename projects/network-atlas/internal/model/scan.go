@@ -7,7 +7,7 @@ type Tier string
 
 // The discovery tiers.
 const (
-	TierListen    Tier = "listen"    // sends nothing
+	TierListen    Tier = "listen"    // sends no probes
 	TierSweep     Tier = "sweep"     // probes approved subnets
 	TierInventory Tier = "inventory" // the slow, rarely changing parts
 )

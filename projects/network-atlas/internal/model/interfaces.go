@@ -17,7 +17,8 @@ type Sink interface {
 	Report(ctx context.Context, state CollectorState) error
 }
 
-// Listener watches the network without sending anything.
+// Listener watches the network without probing it. A tool it runs may make a
+// system daemon send ordinary traffic, such as mDNS queries.
 type Listener interface {
 	Name() string
 	// Listen blocks until ctx ends, restarting what it supervises as needed.
