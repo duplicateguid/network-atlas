@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"udit.ca/network-atlas/internal/events"
 	"udit.ca/network-atlas/internal/model"
 )
 
@@ -174,7 +175,7 @@ type fakes struct {
 }
 
 func (f fakes) backend() *Backend {
-	return &Backend{Store: f.store, Scheduler: f.scheduler, Queue: f.queue, CLI: f.cli}
+	return &Backend{Store: f.store, Scheduler: f.scheduler, Queue: f.queue, CLI: f.cli, Events: events.New()}
 }
 
 // sightingsOf turns presence blocks back into one sweep sighting each.

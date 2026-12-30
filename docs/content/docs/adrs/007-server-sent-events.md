@@ -26,3 +26,4 @@ The server pushes updates as server-sent events on `/api/events`.
 - Edits do not use the stream; they go through [ordinary requests](008-guarded-edit-routes.md).
 - The stream stays open, so the server's 15-second write timeout must not apply to this route.
 - The server has to handle a client that reads too slowly without holding up the others.
+- At most 64 streams are open at once, because each stays open and holds a buffer; a request beyond that gets 503.
