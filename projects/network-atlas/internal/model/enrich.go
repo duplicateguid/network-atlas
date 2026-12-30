@@ -12,7 +12,10 @@ const (
 	EnrichmentAnalysing EnrichmentStatus = "analysing"
 	EnrichmentSuggested EnrichmentStatus = "suggested" // suggestions wait for the user
 	EnrichmentDone      EnrichmentStatus = "done"      // answered, nothing waiting
-	EnrichmentFailed    EnrichmentStatus = "failed"
+	// EnrichmentFailed means the whole request holding this device failed. It
+	// is sent again in the next run and is not counted in AIStatus.Waiting. A
+	// device whose entry in an answer is missing or invalid stays queued.
+	EnrichmentFailed EnrichmentStatus = "failed"
 )
 
 // Enrichment is the stored enrichment state of one device. The Store fills
@@ -55,7 +58,10 @@ type NamedValue struct {
 // It is built from the stated and derived facts and the services, never from
 // the resolved fields of Device, which may hold what the user typed. Facts at
 // LevelYours (so notes and tags), Fact.Detail and Evidence are never included.
-// Services holds Service.Name only, never Instance, Process or Binds. Every
+// Services holds Service.Name only, never Instance, Process or Binds, and
+// never a service from SourceSockets, whose Name is a local process name.
+// Probes carries only facts of the fields listed under Device.EvidenceHash.
+// Every
 // string has MAC addresses removed, whether colon separated, hyphen separated
 // or 12 bare hex digits, unless AISend.FullMAC is set, and always has the local
 // username removed. AISend.Names covers Vendor and Names, AISend.Services

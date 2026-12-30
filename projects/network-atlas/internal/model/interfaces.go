@@ -46,7 +46,8 @@ type Classifier interface {
 	// Classify returns the device with its derived facts from SourceRules
 	// replaced and its service labels filled. Other facts are not touched. It
 	// reads Facts, Services and the identity flags, never the resolved fields,
-	// which are empty for a new device. It does not modify the slices it is
+	// which are empty for a new device. It ignores facts at LevelSuggested and
+	// its own earlier SourceRules facts. It does not modify the slices it is
 	// given.
 	Classify(device Device) Device
 }
