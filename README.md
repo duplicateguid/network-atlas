@@ -8,11 +8,13 @@
 
 The local network, at a glance.
 
+https://github.com/user-attachments/assets/4952b3f6-aa8a-4e7c-ac6e-9aa7836e8c35
+
 Network Atlas is a native Go CLI and local web dashboard for Linux. It remembers the devices on your network in a local database: when each one first appeared, when it was last seen and what changed. While it runs, it listens for devices, scans on a schedule and updates the page without a reload. It probes only the subnets that you approve.
 
 ![The Network Atlas devices view with fictional demonstration data](docs/static/images/network-atlas-overview.png)
 
-The screenshots in this README and the documentation use entirely fictional hostnames, addresses, hardware, and services.
+The video and the screenshots in this README and the documentation use entirely fictional hostnames, addresses, hardware, and services.
 
 ## Documentation
 
